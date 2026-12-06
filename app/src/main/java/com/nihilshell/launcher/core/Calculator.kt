@@ -53,7 +53,7 @@ object Calculator {
     }
 
     fun isConversion(raw: String): Boolean {
-        val s = raw.trim().lowercase()
+        val s = units(raw)
         if (TO_BASE.matches(s)) return true
         val m = CONVERSION.matchEntire(s) ?: return false
         return m.groupValues[1].any { it.isDigit() } && m.groupValues[2] in UNITS && m.groupValues[3] in UNITS
@@ -62,20 +62,22 @@ object Calculator {
     fun format(value: Double): String {
         if (value.isInfinite()) return if (value > 0) "∞" else "-∞"
         if (value == 0.0) return "0"
+        if (value == floor(value) && abs(value) < 1e15) return value.toLong().toString()
         val rounded = BigDecimal(value).round(MathContext(12)).stripTrailingZeros()
-        return if (abs(value) >= 1e15 || abs(value) < 1e-9) {
-            String.format(java.util.Locale.ROOT, "%.6e", value)
-        } else {
-            rounded.toPlainString()
-        }
+        if (rounded.abs() < BigDecimal("1e15") && abs(value) >= 1e-9) return rounded.toPlainString()
+        val exponent = rounded.precision() - rounded.scale() - 1
+        val mantissa = rounded.movePointLeft(exponent).toPlainString()
+        return mantissa + (if (exponent < 0) "e-" else "e+") + abs(exponent).toString().padStart(2, '0')
     }
 
-    private const val UNIT = "[a-zµ°][a-z0-9µ°/²³]*"
+    private const val UNIT = "[\\p{L}°][\\p{L}0-9°/²³]*"
     private val CONVERSION = Regex("^(.*?)\\s*($UNIT)\\s+(?:to|in|a|en|->|→)\\s+($UNIT)\\s*$")
     private val TO_BASE = Regex("^(.*\\S)\\s+(?:to|in|a|en|->|→)\\s+(hex|hexadecimal|bin|binary|binario|oct|octal|dec|decimal)\\s*$")
 
+    private fun units(raw: String) = raw.trim().lowercase().replace('μ', 'µ')
+
     private fun convert(raw: String): Answer? {
-        val s = raw.trim().lowercase()
+        val s = units(raw)
         TO_BASE.matchEntire(s)?.let { m ->
             val value = Parser(m.groupValues[1]).parse()
             if (value != floor(value) || abs(value) > 9.007199254740992e15) throw Error("not a whole number")
@@ -283,7 +285,7 @@ object Calculator {
             if (eat('+')) return factor()
             val base = postfix()
             if (!eat('^')) return base
-            val power = base.pow(factor())
+            val power = Symbolic.power(base, factor())
             percent = false
             return power
         }
@@ -427,6 +429,6 @@ object Calculator {
             hypot(args[0], args[1])
         },
         "gcd" to { args -> args.map { whole(it) }.reduce { a, b -> gcd(a, b) }.toDouble() },
-        "lcm" to { args -> args.map { whole(it) }.reduce { a, b -> if (a == 0L || b == 0L) 0 else a / gcd(a, b) * b }.toDouble() },
+        "lcm" to { args -> args.map { whole(it) }.reduce { a, b -> if (a == 0L || b == 0L) 0 else Math.multiplyExact(a / gcd(a, b), b) }.toDouble() },
     )
 }

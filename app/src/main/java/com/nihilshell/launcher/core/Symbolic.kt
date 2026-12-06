@@ -127,7 +127,7 @@ object Symbolic {
             if (i < s.length && (s[i].isDigit() || s[i] == '.')) {
                 val start = i
                 while (i < s.length && (s[i].isDigit() || s[i] == '.')) i++
-                if (i + 1 < s.length && s[i] == 'e' && (s[i + 1].isDigit() || s[i + 1] == '-' && i + 2 < s.length && s[i + 2].isDigit())) {
+                if (i + 1 < s.length && s[i] == 'e' && (s[i + 1].isDigit() || (s[i + 1] == '-' || s[i + 1] == '+') && i + 2 < s.length && s[i + 2].isDigit())) {
                     i += 2
                     while (i < s.length && s[i].isDigit()) i++
                 }
@@ -165,10 +165,16 @@ object Symbolic {
         is Node.Fn -> (FUNCTIONS[n.name] ?: throw Error("unknown ${n.name}"))(eval(n.a, env))
     }
 
-    private fun power(x: Double, y: Double): Double {
-        if (x < 0 && y != floor(y)) {
+    fun power(x: Double, y: Double): Double {
+        if (x < 0 && y != floor(y) && y.isFinite()) {
+            // An odd denominator up to a million: 1e-20 is no root.
             val inverse = 1 / y
-            if (abs(inverse - Math.rint(inverse)) < 1e-9 && Math.rint(inverse).toLong() % 2 != 0L) return -(-x).pow(y)
+            val q = Math.rint(inverse)
+            if (abs(inverse - q) < 1e-9 && abs(q) in 3.0..1e6 && q.toLong() % 2 != 0L) return -(-x).pow(y)
+            for (d in 3..9 step 2) {
+                val p = Math.rint(y * d)
+                if (p != 0.0 && abs(y * d - p) < 1e-9) return if (p.toLong() % 2 != 0L) -(-x).pow(y) else (-x).pow(y)
+            }
         }
         return x.pow(y)
     }
@@ -664,19 +670,84 @@ object Symbolic {
         val at = args.drop(if (named != null) 2 else 1).firstOrNull() ?: throw Error("where to")
         val g = function(f, v)
         val a = number(at)
-        val value = if (a.isInfinite()) {
-            val near = g(if (a > 0) 1e8 else -1e8)
-            val far = g(if (a > 0) 1e10 else -1e10)
-            if (abs(near - far) > 1e-6 * max(1.0, abs(far))) throw Error("it doesn't settle")
-            far
-        } else {
-            val h = 1e-7 * max(1.0, abs(a))
-            val left = g(a - h)
-            val right = g(a + h)
-            if (!left.isFinite() || !right.isFinite() || abs(left - right) > 1e-4 * max(1.0, abs(left))) throw Error("no limit")
-            (left + right) / 2
+        val precise = settled(g, a)
+        val value = precise?.first ?: rough(g, a)
+        val near = precise?.let { (x, err) -> max(16 * err, 1e-12 * max(1.0, abs(x))) } ?: 1e-6
+        val clean = when {
+            abs(value - Math.rint(value)) < near -> Math.rint(value)
+            precise != null -> fraction(value, near) ?: trusted(value, precise.second)
+            else -> value
         }
-        val clean = if (abs(value - Math.rint(value)) < 1e-6) Math.rint(value) else value
         return Calculator.Answer(clean, Calculator.format(clean))
+    }
+
+    private fun rough(g: (Double) -> Double, a: Double): Double = if (a.isInfinite()) {
+        val near = g(if (a > 0) 1e8 else -1e8)
+        val far = g(if (a > 0) 1e10 else -1e10)
+        if (abs(near - far) > 1e-6 * max(1.0, abs(far))) throw Error("it doesn't settle")
+        far
+    } else {
+        val h = 1e-7 * max(1.0, abs(a))
+        val left = g(a - h)
+        val right = g(a + h)
+        if (!left.isFinite() || !right.isFinite() || abs(left - right) > 1e-4 * max(1.0, abs(left))) throw Error("no limit")
+        // Still moving a hundred times further out: it grows without bound, or never settles.
+        val wide = (g(a - 100 * h) + g(a + 100 * h)) / 2
+        if (!(abs(wide - (left + right) / 2) <= 1e-2 * max(1.0, abs(left)))) throw Error("no limit")
+        (left + right) / 2
+    }
+
+    // Extrapolated to the point from both sides, with how far it can be off; null if it doesn't settle.
+    private fun settled(g: (Double) -> Double, a: Double): Pair<Double, Double>? {
+        if (a.isInfinite()) {
+            val (value, err) = towardsZero { t -> g(if (a > 0) 1 / t else -1 / t) } ?: return null
+            return if (err <= 1e-8 * max(1.0, abs(value))) value to err else null
+        }
+        val s = max(1.0, abs(a))
+        val (left, errLeft) = towardsZero { t -> g(a - t * s) } ?: return null
+        val (right, errRight) = towardsZero { t -> g(a + t * s) } ?: return null
+        val err = max(errLeft, errRight)
+        if (err > 1e-8 * max(1.0, max(abs(left), abs(right)))) return null
+        if (abs(left - right) > 64 * err + 1e-9 * max(1.0, abs(left))) throw Error("no limit")
+        return (left + right) / 2 to max(err, abs(left - right) / 2)
+    }
+
+    // Neville's table on t = 2^-k (exact steps), seven points at a time; the estimate that agrees best with the two before.
+    private fun towardsZero(g: (Double) -> Double): Pair<Double, Double>? {
+        var row = DoubleArray(0)
+        var last = Double.NaN
+        var change = Double.NaN
+        var best: Pair<Double, Double>? = null
+        for (k in 3..40) {
+            val y = g(Math.scalb(1.0, -k))
+            if (!y.isFinite()) {
+                row = DoubleArray(0)
+                last = Double.NaN
+                change = Double.NaN
+                continue
+            }
+            // The same value twice: floating point says nothing more about the limit.
+            if (row.isNotEmpty() && y == row[0]) break
+            val next = DoubleArray(minOf(row.size + 1, 7))
+            next[0] = y
+            for (j in 1 until next.size) next[j] = next[j - 1] + (next[j - 1] - row[j - 1]) / (Math.scalb(1.0, j) - 1)
+            row = next
+            val estimate = row[row.size - 1]
+            val err = max(abs(estimate - last), change)
+            if (row.size == 7 && !err.isNaN() && (best == null || err < best.second)) best = estimate to err
+            change = abs(estimate - last)
+            last = estimate
+        }
+        return best
+    }
+
+    // A fraction with a small denominator it can't be told from, as 1/2 or 1/6.
+    private fun fraction(value: Double, near: Double): Double? =
+        (2..12).firstOrNull { q -> abs(value * q - Math.rint(value * q)) < near * q }?.let { q -> Math.rint(value * q) / q }
+
+    private fun trusted(value: Double, err: Double): Double {
+        if (err <= 0.0 || value == 0.0) return value
+        val digits = floor(log10(abs(value) / err)).toInt() + 1
+        return if (digits >= 12) value else java.math.BigDecimal(value).round(java.math.MathContext(max(1, digits))).toDouble()
     }
 }

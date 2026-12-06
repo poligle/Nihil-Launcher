@@ -7,6 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import kotlin.math.E
 import kotlin.math.PI
+import kotlin.math.pow
 import kotlin.math.sqrt
 
 class CalculatorTest {
@@ -59,9 +60,60 @@ class CalculatorTest {
         assertEquals("-2.5", Calculator.format(-2.5))
         assertEquals("0.333333333333", Calculator.format(1 / 3.0))
         assertEquals("1000000", Calculator.format(1e6))
-        assertEquals("1.000000e+20", Calculator.format(1e20))
+        assertEquals("1e+20", Calculator.format(1e20))
         assertEquals("∞", Calculator.format(eval("1/0")))
         assertEquals("0", Calculator.format(0.0))
+    }
+
+    @Test
+    fun wholeNumbersUpTo15DigitsAreExact() {
+        assertEquals("1099511627776", Calculator.calculate("2^40")?.text)
+        assertEquals("35184372088832", Calculator.calculate("2^45")?.text)
+        assertEquals("123457159370367", Calculator.calculate("123456789*1000003")?.text)
+        assertEquals("281474976710655", Calculator.calculate("0xffffffffffff")?.text)
+        assertEquals("999999999999999", Calculator.calculate("999999999999999")?.text)
+        assertEquals("-999999999999999", Calculator.format(-999999999999999.0))
+    }
+
+    @Test
+    fun bigAndTinyNumbersKeepTwelveDigits() {
+        assertEquals("1.12589990684e+15", Calculator.calculate("2^50")?.text)
+        assertEquals("1e+15", Calculator.format(1e15))
+        assertEquals("-1.15292150461e+18", Calculator.format(-1.152921504606847e18))
+        assertEquals("1.23456789012e-10", Calculator.format(1.23456789012345e-10))
+        assertEquals(2.0.pow(50), eval("1.12589990684e+15"), 1e4)
+    }
+
+    @Test
+    fun lcmThatOverflowsGivesNothing() {
+        assertNull(Calculator.calculate("lcm(1099511627776; 205891132094649)"))
+        assertEquals(205891132094649.0 * 4, eval("lcm(4; 205891132094649)"), 0.0)
+    }
+
+    @Test
+    fun oddRootsOfNegativesAsRootDoesThem() {
+        assertEquals("-2", Calculator.calculate("(-8)^(1/3)")?.text)
+        assertEquals(4.0, eval("(-8)^(2/3)"), 1e-12)
+        assertEquals(-0.5, eval("(-8)^(-1/3)"), 1e-12)
+        assertEquals(-2.0, eval("(-32)^(1/5)"), 1e-12)
+        assertNull(Calculator.evaluate("(-8)^0.5"))
+    }
+
+    @Test
+    fun aTinyPowerOfANegativeIsNoRoot() {
+        assertNull(Calculator.evaluate("(-8)^(1e-20)"))
+        assertNull(Calculator.evaluate("(-8)^(1e-10)"))
+        assertEquals(-1.0, eval("(-1)^(1/999)"), 0.0)
+    }
+
+    @Test
+    fun accentedUnitsAndGreekMuConvert() {
+        assertEquals("365.25 d", Calculator.calculate("1 año en días")?.text)
+        assertEquals("24 h", Calculator.calculate("1 día en horas")?.text)
+        assertEquals("30000 m²", Calculator.calculate("3 hectáreas en m2")?.text)
+        assertEquals("1000 nm", Calculator.calculate("1 μm to nm")?.text)
+        assertEquals("1000 nm", Calculator.calculate("1 µm to nm")?.text)
+        assertTrue(Calculator.isConversion("2 años en semanas"))
     }
 
     @Test

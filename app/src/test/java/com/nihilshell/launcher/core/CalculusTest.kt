@@ -3,6 +3,7 @@ package com.nihilshell.launcher.core
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import kotlin.math.exp
 
 class CalculusTest {
     private fun text(expression: String): String? = Calculator.calculate(expression)?.text
@@ -47,6 +48,41 @@ class CalculusTest {
         assertEquals(120.0, value("product(k; k; 1; 5)"), 0.0)
         assertEquals(1.0, value("limit(sin(x)/x; x; 0)"), 1e-9)
         assertEquals(Math.E, value("limit((1 + 1/n)^n; n; inf)"), 1e-6)
+    }
+
+    @Test
+    fun limitsShowTwelveRightDigits() {
+        assertEquals("2.71828182846", text("limit((1+1/n)^n; n; inf)"))
+        assertEquals("2.71828182846", text("limit((1+x)^(1/x); x; 0)"))
+        assertEquals("0.69314718056", text("limit((2^x-1)/x; x; 0)"))
+        assertEquals("0.5", text("limit(sqrt(x^2+x)-x; x; inf)"))
+        assertEquals("0", text("limit(x*sin(1/x); x; 0)"))
+        assertNull(text("limit(abs(x)/x; x; 0)"))
+        assertNull(text("limit(sin(x); x; inf)"))
+    }
+
+    @Test
+    fun limitsWhereFloatingPointRunsOutNearThePoint() {
+        assertEquals("0.166666666667", text("limit((x-sin(x))/x^3; x; 0)"))
+        assertEquals("0.333333333333", text("limit((tan(x)-x)/x^3; x; 0)"))
+        assertEquals("0.5", text("limit((1-cos(x))/x^2; x; 0)"))
+        assertEquals(exp(-0.5), value("limit(cos(x)^(1/x^2); x; 0)"), 1e-10)
+        assertEquals(exp(-0.5), value("limit(cos(1/n)^(n^2); n; inf)"), 1e-10)
+        assertEquals(Math.E, value("limit((1+sin(x)^2)^(1/x^2); x; 0)"), 1e-10)
+        assertNull(text("limit((1-cos(x))/x^4; x; 0)"))
+        assertNull(text("limit(1/x^2; x; 0)"))
+    }
+
+    @Test
+    fun exponentWithPlusInCalculus() {
+        assertEquals("1000", text("integrate(1; 0; 1e+3)"))
+        assertEquals(2e3, value("diff(x^2; 1e+3)"), 1e-9)
+    }
+
+    @Test
+    fun derivativeOfAnOddRootAtANegative() {
+        assertEquals(1.0 / 12, value("diff(x^(1/3); -8)"), 1e-9)
+        assertEquals(1.0 / 12, value("diff(cbrt(x); -8)"), 1e-9)
     }
 
     @Test
