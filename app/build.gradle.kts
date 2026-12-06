@@ -14,6 +14,9 @@ fun versionCodeOf(name: String): Int {
     val match = Regex("""(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?""").matchEntire(name)
         ?: error("nihilVersion must be MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rc.N, not $name")
     val (major, minor, patch, rc) = match.destructured
+    check(minor.toInt() < 100 && patch.toInt() < 100 && (rc.toIntOrNull() ?: 0) < 99) {
+        "nihilVersion needs minor and patch below 100 and rc below 99, not $name"
+    }
     return major.toInt() * 1_000_000 + minor.toInt() * 10_000 + patch.toInt() * 100 + (rc.toIntOrNull() ?: 99)
 }
 
