@@ -108,11 +108,12 @@
     <string name="deck_scan_hint">En el ordenador: Preferencias → Dispositivos → Emparejar un dispositivo. Apunta la cámara a su QR.</string>
     <string name="deck_scan_waiting">Buscando el QR…</string>
     <string name="deck_camera_denied">Sin la cámara, NIHIL no puede leer el QR.</string>
+    <string name="deck_camera_allow">Permitir la cámara</string>
     <string name="deck_camera_none">La cámara no está disponible.</string>
     <string name="deck_not_qr">Ese QR no es de un ordenador NIHIL.</string>
     <string name="deck_pairing">Emparejando con %1$s…</string>
     <string name="deck_error_wrong">%1$s no ha aceptado el código: vuelve a mostrar el QR.</string>
-    <string name="deck_error_expired">El código ha caducado: muestra un QR nuevo en %1$s.</string>
+    <string name="deck_error_declined">%1$s no lo ha permitido: muestra un QR nuevo.</string>
     <string name="deck_error_wait">Demasiados intentos: espera un minuto.</string>
     <string name="deck_error_unreachable">%1$s no responde: ¿estáis en la misma red?</string>
     <string name="deck_pair">Emparejar</string>

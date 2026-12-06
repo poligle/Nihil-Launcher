@@ -15,6 +15,7 @@ import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.params.OutputConfiguration
 import android.hardware.camera2.params.SessionConfiguration
 import android.media.ImageReader
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
@@ -32,6 +33,7 @@ import com.nihilshell.launcher.core.QrDecoder
 import com.nihilshell.launcher.deck.BleLink
 import com.nihilshell.launcher.deck.DeckClient
 import com.nihilshell.launcher.deck.DeckStore
+import com.nihilshell.launcher.deck.Vector
 import com.nihilshell.launcher.ui.KeyButton
 import com.nihilshell.launcher.ui.MATCH
 import com.nihilshell.launcher.ui.Nihil
@@ -62,9 +64,12 @@ class DeckScanActivity : Activity() {
     private var done = false
 
     private var waiting: DeckClient.Invitation? = null
+    private var asked = false
+    private lateinit var allow: KeyButton
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        asked = savedInstanceState?.getBoolean(ASKED) == true
         @Suppress("DEPRECATION")
         window.setDecorFitsSystemWindows(false)
         window.isNavigationBarContrastEnforced = false
@@ -92,6 +97,11 @@ class DeckScanActivity : Activity() {
         }
         status = mono(getString(R.string.deck_scan_waiting), 11f, Nihil.DIM).apply { gravity = Gravity.CENTER }
         bottom.addView(status, llp(MATCH, WRAP))
+        allow = KeyButton(this, getString(R.string.deck_camera_allow), accent = true).apply {
+            visibility = View.GONE
+            setOnClickListener { allowCamera() }
+        }
+        bottom.addView(allow, llp(WRAP, WRAP).apply { topMargin = dp(14) })
         bottom.addView(KeyButton(this, getString(android.R.string.cancel)).apply { setOnClickListener { finish() } },
             llp(WRAP, WRAP).apply { topMargin = dp(14) })
         root.addView(bottom, lp(MATCH, WRAP, Gravity.BOTTOM))
@@ -106,10 +116,42 @@ class DeckScanActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-            start()
-        } else {
+        // Paired while this screen was being made again: the deck has it.
+        if (!done && DeckStore.get(this).computer != null) {
+            finish()
+            return
+        }
+        when {
+            checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED -> {
+                if (allow.visibility == View.VISIBLE) say(getString(R.string.deck_scan_waiting))
+                allow.visibility = View.GONE
+                start()
+            }
+            !asked -> {
+                asked = true
+                requestPermissions(arrayOf(Manifest.permission.CAMERA), CAMERA_REQUEST)
+            }
+            else -> denied()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(ASKED, asked)
+    }
+
+    private fun denied() {
+        if (done) return
+        say(getString(R.string.deck_camera_denied))
+        allow.visibility = View.VISIBLE
+    }
+
+    /** Android asks again while it still may; after that, only NIHIL's page in its settings can allow the camera. */
+    private fun allowCamera() {
+        if (shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
             requestPermissions(arrayOf(Manifest.permission.CAMERA), CAMERA_REQUEST)
+        } else {
+            runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) }
         }
     }
 
@@ -119,7 +161,7 @@ class DeckScanActivity : Activity() {
     }
 
     override fun onDestroy() {
-        worker.shutdownNow()
+        worker.shutdown()       // a pairing on its way still ends, and is kept
         super.onDestroy()
     }
 
@@ -133,7 +175,13 @@ class DeckScanActivity : Activity() {
             return
         }
         if (requestCode != CAMERA_REQUEST) return
-        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) start() else say(getString(R.string.deck_camera_denied))
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            allow.visibility = View.GONE
+            say(getString(R.string.deck_scan_waiting))
+            start()
+        } else {
+            denied()
+        }
     }
 
     private fun start() {
@@ -246,7 +294,7 @@ class DeckScanActivity : Activity() {
         worker.execute {
             val text = runCatching { QrDecoder.decode(lum, w, h) }.getOrNull()
             reading.set(false)
-            if (text != null && !done) runOnUiThread { found(text) }
+            if (text != null && !done) runOnUiThread { if (!isDestroyed) found(text) }
         }
     }
 
@@ -285,20 +333,29 @@ class DeckScanActivity : Activity() {
         say(getString(R.string.deck_pairing, invitation.name))
         val device = Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() }
             ?: android.os.Build.MODEL
+        val app = applicationContext
         worker.execute {
             val result = DeckClient.pair(invitation, device)
+            // The computer has the phone now: kept even if this screen is gone.
+            if (result is DeckClient.Pairing.Paired) {
+                DeckStore.get(app).save(result.computer, result.token)
+                Vector.forget(app)
+                Vector.start(app)
+            }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 when (result) {
                     is DeckClient.Pairing.Paired -> {
-                        DeckStore.get(this).save(result.computer, result.token)
-                        startActivity(Intent(this, DeckActivity::class.java).putExtra(DeckActivity.EXTRA_PAIRED, true))
+                        val deck = Intent(this, DeckActivity::class.java)
+                            .putExtra(DeckActivity.EXTRA_PAIRED, true)
+                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        startActivity(deck)
                         finish()
                     }
                     is DeckClient.Pairing.Failed -> {
                         say(getString(when (result.reason) {
                             "wrong" -> R.string.deck_error_wrong
-                            "closed", "expired" -> R.string.deck_error_expired
+                            "declined" -> R.string.deck_error_declined
                             "wait" -> R.string.deck_error_wait
                             else -> R.string.deck_error_unreachable
                         }, invitation.name))
@@ -317,5 +374,6 @@ class DeckScanActivity : Activity() {
     private companion object {
         const val CAMERA_REQUEST = 4
         const val BLUETOOTH_REQUEST = 5
+        const val ASKED = "asked"
     }
 }

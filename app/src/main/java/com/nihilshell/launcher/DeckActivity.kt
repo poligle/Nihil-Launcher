@@ -98,6 +98,7 @@ class DeckActivity : Activity() {
     private var fullKey: ImageView? = null
     private var full = false
     private var asking = false
+    private var shown: String? = null
     private val poll = object : Runnable {
         override fun run() {
             refreshState()
@@ -124,19 +125,32 @@ class DeckActivity : Activity() {
             (notice.layoutParams as FrameLayout.LayoutParams).bottomMargin = bars.bottom + dp(20)
             insets
         }
-        if (intent?.getBooleanExtra(EXTRA_PAIRED, false) == true) {
-            store.computer?.let { main.postDelayed({ notice.show(getString(R.string.deck_paired, it.name)) }, 300) }
-            Vector.forget(this)
-            Vector.start(this)
-        }
+        if (savedInstanceState == null && intent?.getBooleanExtra(EXTRA_PAIRED, false) == true) showPaired()
         build()
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_PAIRED, false)) {
+            build()
+            showPaired()
+        }
+    }
+
+    private fun showPaired() {
+        store.computer?.let { main.postDelayed({ notice.show(getString(R.string.deck_paired, it.name)) }, 300) }
+    }
+
+    /** Which computer the screen shows: another, or none, when it was paired or forgotten elsewhere. */
+    private fun identity(computer: Computer?): String? = computer?.let { it.pin + " " + it.device }
 
     override fun onResume() {
         super.onResume()
         if (store.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onScreen = true
+        if (identity(store.computer) != shown) build()
         refresh()
         trackpadOn()
         askForBluetooth()
@@ -172,6 +186,7 @@ class DeckActivity : Activity() {
         meter = null
         fullKey = null
         val computer = store.computer
+        shown = identity(computer)
         if (computer == null) {
             val column = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -723,7 +738,8 @@ class DeckActivity : Activity() {
             .setMessage(getString(R.string.deck_forget_confirm, computer.name))
             .setPositiveButton(R.string.deck_forget) { _, _ ->
                 val client = DeckClient(computer, store.token())
-                pool.execute { client.call("POST", "/v1/unpair", JSONObject()) }
+                // Not in the pool: leaving the deck drops what waits there, and the computer has to hear it.
+                Thread({ client.call("POST", "/v1/unpair", JSONObject()) }, "deck-unpair").start()
                 store.forget()
                 Vector.forget(this)
                 DeckCache.dir(this).deleteRecursively()

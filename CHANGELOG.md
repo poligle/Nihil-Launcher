@@ -1,5 +1,11 @@
 # Changelog
 
+- Pairing: with the camera denied, the screen says so and offers **Allow the camera**
+  (Android's question again, or NIHIL's page in the system's settings once Android no longer
+  asks) instead of asking over and over. Once paired, back leaves the deck instead of going
+  to the pairing screen again; a pairing that ends after its screen is gone is kept; and a
+  computer that said no says so, not that it doesn't answer. Forgetting the computer tells
+  it even when the deck is left at once.
 - The deck with no network in common: when none of the computer's addresses answer, the phone
   reaches it over Bluetooth LE, a channel to it (L2CAP) with the same HTTPS on it, pinned the
   same (`deck/BleLink.kt`, `deck/Wire.kt`). Everything goes that way: the keys, the music, the

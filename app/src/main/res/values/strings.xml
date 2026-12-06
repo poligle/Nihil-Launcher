@@ -111,11 +111,12 @@
     <string name="deck_scan_hint">On the computer: Preferences → Devices → Pair a device. Point the camera at its QR.</string>
     <string name="deck_scan_waiting">Looking for the QR…</string>
     <string name="deck_camera_denied">Without the camera NIHIL can’t read the QR.</string>
+    <string name="deck_camera_allow">Allow the camera</string>
     <string name="deck_camera_none">The camera isn’t available.</string>
     <string name="deck_not_qr">That QR isn’t a NIHIL computer’s.</string>
     <string name="deck_pairing">Pairing with %1$s…</string>
     <string name="deck_error_wrong">%1$s didn’t take the code: show the QR again.</string>
-    <string name="deck_error_expired">The code ran out: show a new QR on %1$s.</string>
+    <string name="deck_error_declined">%1$s didn’t allow it: show a new QR.</string>
     <string name="deck_error_wait">Too many tries: wait a minute.</string>
     <string name="deck_error_unreachable">%1$s doesn’t answer: are you on the same network?</string>
     <string name="deck_pair">Pair</string>
