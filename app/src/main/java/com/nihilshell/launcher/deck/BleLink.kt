@@ -40,6 +40,7 @@ object BleLink {
     private const val CONNECT = 6000L       // for a channel to open
     private const val HANDSHAKE = 9000L
     private const val AGAIN = 20_000L       // after the computer wasn't found or didn't open, before trying again
+    private const val AWAY = 10 * 60_000L   // the same, for what runs in the background: a look is a radio on full for seconds
     private const val LATELY = 30_000L      // Bluetooth first, for this long after it answered where the network didn't
     private const val KEEP = 6000L          // a channel kept for the next request: the computer lets one go at 10 s
     private const val SPARE = 2
@@ -98,9 +99,15 @@ object BleLink {
     }
 
     /** A line to the computer: a channel kept from the last answer, or a new one with TLS on it. */
-    fun line(pin: String, psm: Int, engine: () -> SSLEngine): Line? {
+    fun line(pin: String, psm: Int, background: Boolean = false, engine: () -> SSLEngine): Line? {
         kept(pin)?.let { return Line(it, true) }
-        return fresh(pin, psm, engine)?.let { Line(it, false) }
+        return fresh(pin, psm, engine, background)?.let { Line(it, false) }
+    }
+
+    /** Whether to look for the computer again: soon for what someone asked, rarely for the background. */
+    private fun rested(background: Boolean): Boolean {
+        val last = missed
+        return last == 0L || SystemClock.elapsedRealtime() - last >= if (background) AWAY else AGAIN
     }
 
     /** Keeps a channel whose answer was read whole for the next request, a few seconds. */
@@ -126,9 +133,9 @@ object BleLink {
     }
 
     @SuppressLint("MissingPermission")
-    private fun fresh(pin: String, psm: Int, engine: () -> SSLEngine): TlsPipe? {
+    private fun fresh(pin: String, psm: Int, engine: () -> SSLEngine, background: Boolean): TlsPipe? {
         val context = app ?: return null
-        if (!allowed(context) || SystemClock.elapsedRealtime() - missed < AGAIN) return null
+        if (!allowed(context) || !rested(background)) return null
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return null
         if (!adapter.isEnabled) return null
         val uuid = uuid(pin)
@@ -142,6 +149,7 @@ object BleLink {
         return try {
             pipe.idle(HANDSHAKE)
             pipe.handshake()
+            missed = 0L
             pipe
         } catch (e: Exception) {
             pipe.close()

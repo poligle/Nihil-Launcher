@@ -51,11 +51,13 @@ class DeckClient(private val computer: Computer, val token: String?) {
         val receive: (Http.Head, InputStream) -> Reply = { head, input -> Reply(head.status, head.type, Http.body(input, head, MAX_REPLY)) },
     )
 
-    fun call(method: String, path: String, body: JSONObject? = null, context: Context? = null): Reply? =
-        each(method == "GET", context, json(token, method, path, body, CALL_IDLE))
+    /** A request; air, whether Bluetooth may be tried for it. */
+    fun call(method: String, path: String, body: JSONObject? = null, context: Context? = null, air: Boolean = true): Reply? =
+        each(method == "GET", context, json(token, method, path, body, CALL_IDLE), if (air) Air.NOW else Air.NEVER)
 
-    fun listen(path: String, timeout: Int, context: Context? = null): Reply? =
-        each(true, context, Ask("GET", path, fields(token, null, -1), timeout.toLong(), timeout + CALL_TOTAL))
+    /** A request held open by the computer; from the background, Bluetooth is looked for again only now and then. */
+    fun listen(path: String, timeout: Int, context: Context? = null, background: Boolean = false): Reply? =
+        each(true, context, Ask("GET", path, fields(token, null, -1), timeout.toLong(), timeout + CALL_TOTAL), if (background) Air.LATER else Air.NOW)
 
     fun download(path: String, into: File, max: Long): Reply? = each(true, null, Ask("GET", path, fields(token, null, -1), 30000, receive = { head, input ->
         if (head.status != 200) return@Ask Reply(head.status, head.type, Http.body(input, head, MAX_REPLY))
@@ -76,14 +78,16 @@ class DeckClient(private val computer: Computer, val token: String?) {
      * Once a request may have reached the computer, only one that can be asked again (again) is
      * tried another way: a key pressed twice would do twice what it does.
      */
-    private fun each(again: Boolean, context: Context?, ask: Ask): Reply? {
+    private fun each(again: Boolean, context: Context?, ask: Ask, air: Air = Air.NOW): Reply? {
         var stranger: Reply? = null
         fun done(reply: Reply?): Boolean {
             if (reply?.stranger == true) stranger = reply
             return reply != null && !reply.stranger && (reply.status != LOST || !again)
         }
-        val first = BleLink.lately()
-        if (first) air(computer.pin, computer.psm, ask).let { if (done(it)) return it!!.found() }
+        val psm = computer.psm.takeIf { air != Air.NEVER }
+        val background = air == Air.LATER
+        val first = psm != null && BleLink.lately()
+        if (first) air(computer.pin, psm, ask, background).let { if (done(it)) return it!!.found() }
         val tried = LinkedHashSet<String>()
         val hosts = listOfNotNull(computer.last) + computer.hosts
         for (host in hosts.asSequence() + (if (context != null) discovered(context) else emptySequence())) {
@@ -93,7 +97,7 @@ class DeckClient(private val computer: Computer, val token: String?) {
             if (done(reply)) return reply!!.found()
         }
         if (first) return stranger
-        val reply = air(computer.pin, computer.psm, ask)
+        val reply = air(computer.pin, psm, ask, background)
         if (reply != null && !reply.stranger && reply.status != LOST) BleLink.answered()
         if (done(reply)) return reply!!.found()
         return stranger
@@ -102,6 +106,8 @@ class DeckClient(private val computer: Computer, val token: String?) {
     private fun discovered(context: Context): Sequence<String> = sequence { yieldAll(discover(context)) }
 
     private fun Reply.found(): Reply? = takeIf { it.status != LOST }
+
+    private enum class Air { NOW, LATER, NEVER }
 
     /** A connection upgraded to another protocol, over the network or Bluetooth. */
     class Stream(val input: InputStream, val output: OutputStream, private val untime: () -> Unit, private val end: () -> Unit) {
@@ -330,10 +336,10 @@ class DeckClient(private val computer: Computer, val token: String?) {
          * A request over Bluetooth, on a line kept from the last answer or a new one. A kept line
          * the computer had let go fails before any answer: then once more, on a new one.
          */
-        private fun air(pin: String, psm: Int?, ask: Ask): Reply? {
+        private fun air(pin: String, psm: Int?, ask: Ask, background: Boolean = false): Reply? {
             if (psm == null) return null
             for (attempt in 0..1) {
-                val line = line(pin, psm) ?: return if (refused.get() == true) STRANGE else null
+                val line = line(pin, psm, background) ?: return if (refused.get() == true) STRANGE else null
                 val pipe = line.pipe
                 pipe.idle(ask.idle)
                 pipe.until(ask.total)
@@ -352,9 +358,9 @@ class DeckClient(private val computer: Computer, val token: String?) {
             return GONE
         }
 
-        private fun line(pin: String, psm: Int): BleLink.Line? {
+        private fun line(pin: String, psm: Int, background: Boolean = false): BleLink.Line? {
             refused.set(false)
-            return BleLink.line(pin, psm) { engine(pin) }
+            return BleLink.line(pin, psm, background) { engine(pin) }
         }
 
         private fun engine(pin: String): SSLEngine = tls(pin).createSSLEngine(BleLink.HOST, 443).apply { useClientMode = true }
@@ -371,7 +377,14 @@ class DeckClient(private val computer: Computer, val token: String?) {
             }
         }
 
-        private fun tls(pin: String): SSLContext = SSLContext.getInstance("TLS").apply { init(null, arrayOf(Pinned(pin)), null) }
+        @Volatile
+        private var context: Pair<String, SSLContext>? = null
+
+        /** One TLS context for the computer's pin, kept: its sessions are taken up again instead of a whole handshake each time. */
+        private fun tls(pin: String): SSLContext {
+            context?.takeIf { it.first == pin }?.let { return it.second }
+            return SSLContext.getInstance("TLS").apply { init(null, arrayOf(Pinned(pin)), null) }.also { context = pin to it }
+        }
 
         fun discover(context: Context, timeout: Long = 3000): List<String> {
             val nsd = context.getSystemService(NsdManager::class.java) ?: return emptyList()

@@ -1,5 +1,12 @@
 # Changelog
 
+- Away from the computer the phone tries less: the webs' icons, asked for at every return
+  to the home screen while one was missing, are asked for again a quarter of an hour after
+  the computer didn't answer, never over Bluetooth, and nothing of them runs on the main
+  thread. Vector, listening with the screen on, looks for the computer over Bluetooth again
+  ten minutes after it wasn't found instead of every couple of minutes, and goes on over
+  Bluetooth as before once it answers there. A request takes up the last TLS session with
+  the computer instead of a whole handshake.
 - Vector in the share sheet asks first, naming what goes and the computer, as Open on the
   computer does: any app could start it and send the computer what it wanted in this
   phone's name. What is shared is read as soon as it is sent, and when it fails with no

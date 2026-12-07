@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Browser
 import android.util.LruCache
 import com.nihilshell.launcher.deck.DeckCache
@@ -54,6 +55,7 @@ object WebAddress {
 
 object Webs {
     const val CHROME = "com.android.chrome"
+    private const val REST = 15 * 60_000L      // after the computer didn't answer, before its icons are asked for again
 
     private val main = Handler(Looper.getMainLooper())
     private val painter = Executors.newSingleThreadExecutor()
@@ -62,6 +64,7 @@ object Webs {
     private val waiting = HashMap<String, MutableList<(Bitmap) -> Unit>>()
     private val listeners = LinkedHashSet<() -> Unit>()
     private var fetching = false
+    private var resting = 0L
 
     fun listen(listener: () -> Unit) {
         listeners += listener
@@ -110,18 +113,24 @@ object Webs {
         return if (bytes.isEmpty()) null else BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
     }
 
+    /** The webs' icons from the computer, off the main thread; after it didn't answer, not again for a while, and never over Bluetooth. */
     fun fetchIcons(context: Context, webs: List<WebEntry>) {
-        val app = context.applicationContext
-        val store = DeckStore.get(app)
-        val computer = store.computer ?: return
-        val wanted = webs.filter { DeckCache.stale(app, WebEntry.KEY + it.url) }
-        if (fetching || wanted.isEmpty()) return
+        if (fetching || webs.isEmpty() || SystemClock.elapsedRealtime() < resting) return
         fetching = true
-        val token = store.token()
+        val app = context.applicationContext
         fetcher.execute {
+            val store = DeckStore.get(app)
+            val computer = store.computer
+            val token = store.token()
+            val wanted = if (computer == null) emptyList() else webs.filter { DeckCache.stale(app, WebEntry.KEY + it.url) }
             var got = false
+            var missed = false
             for (web in wanted) {
-                val reply = DeckClient(computer, token).call("GET", "/v1/favicon?url=" + URLEncoder.encode(web.url, "UTF-8"))?.takeIf { !it.stranger } ?: break
+                val reply = DeckClient(computer ?: break, token).call("GET", "/v1/favicon?url=" + URLEncoder.encode(web.url, "UTF-8"), air = false)
+                if (reply == null || reply.stranger) {
+                    missed = true
+                    break
+                }
                 if (reply.status == 401) {
                     store.unpaired(token)
                     break
@@ -131,6 +140,7 @@ object Webs {
             }
             main.post {
                 fetching = false
+                if (missed) resting = SystemClock.elapsedRealtime() + REST
                 if (got) {
                     icons.evictAll()
                     listeners.toList().forEach { it() }

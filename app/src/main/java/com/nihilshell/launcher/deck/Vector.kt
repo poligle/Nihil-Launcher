@@ -228,7 +228,7 @@ object Vector {
             val since = seen(app)
             val client = DeckClient(computer, token)
             val last = computer.last
-            val reply = client.listen("/v1/vector?since=${Uri.encode(since)}&wait=$WAIT", (WAIT + 15) * 1000, app.takeIf { failures % 4 == 3 })
+            val reply = client.listen("/v1/vector?since=${Uri.encode(since)}&wait=$WAIT", (WAIT + 15) * 1000, app.takeIf { failures % 4 == 3 }, background = true)
             if (computer.last != last) store.save(computer)
             val json = reply?.json
             when {
