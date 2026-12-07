@@ -2,6 +2,7 @@ package com.nihilshell.launcher.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.exp
 
@@ -40,6 +41,61 @@ class CalculusTest {
         assertEquals("x = -0.5", text("resuelve(2x + 1)"))
         assertEquals("x = 0", text("solve(x^2)"))
         assertNull(text("solve(x^2 = -1)"))
+    }
+
+    @Test
+    fun solveDoesNotInventRootsBesideEvenOnes() {
+        assertEquals("x = 0", text("solve(x^4)"))
+        assertEquals("x = 1", text("solve((x-1)^4)"))
+        assertEquals("x = 0", text("solve(x^6)"))
+        assertEquals("x = 0.12345", text("solve((x-0.12345)^4)"))
+        assertNull(text("solve(x^2 + 1e-14)"))
+    }
+
+    @Test(timeout = 1500)
+    fun solveFindsNothingWhereTheFunctionOnlyUnderflows() {
+        assertNull(text("solve(e^x)"))
+        assertNull(text("solve(e^x = 0)"))
+        assertNull(text("solve(exp(-x^2))"))
+        assertNull(text("solve(2^(-x^2))"))
+    }
+
+    @Test
+    fun solveFindsDoubleRootsBetweenTheSteps() {
+        val third = text("solve(9x^2-6x+1)") ?: error("no root for 9x^2-6x+1")
+        assertTrue(third, third.startsWith("x = 0.33333"))
+        assertEquals("x = 0.1", text("solve(x^2-0.2x+0.01)"))
+        assertEquals("x = -2.5, x = 7", text("solve((x+2.5)^2*(x-7))"))
+        assertEquals("x = 0.3337", text("solve(abs(x-0.3337))"))
+    }
+
+    @Test
+    fun solveFindsARootBesideOneOnTheSteps() {
+        assertEquals("x = 0, x = 0.0005", text("solve(x*(x-0.0005))"))
+        assertEquals("x = 0, x = 0.0005", text("solve(2x^2 - 0.001x)"))
+        assertEquals("x = 0, x = 0.0001", text("solve(x*(x-0.0001))"))
+        assertEquals("x = 0.9999, x = 1", text("solve((x-1)*(x-0.9999))"))
+        assertEquals("x = 1000, x = 1000.01", text("solve((x-1000)*(x-1000.01))"))
+        assertEquals("x = 1000000, x = 1000100", text("solve((x-1e6)*(x-1e6-100))"))
+        assertEquals("x = -1e-10, x = 1e-10", text("solve(x^2 - 1e-20)"))
+    }
+
+    @Test
+    fun solveLooksPastAThousand() {
+        assertEquals("x = 1000", text("solve(x = 1000)"))
+        assertEquals("x = 2000", text("solve(x = 2000)"))
+        assertEquals("x = 1000000", text("solve(x/1e6 - 1)"))
+        assertEquals("x = -1000000, x = 1000000", text("solve(x^2 - 1e12)"))
+        assertEquals("x = 1e-300", text("solve(x - 1e-300)"))
+    }
+
+    @Test(timeout = 1500)
+    fun solveShowsTheRootsNearestZeroQuickly() {
+        val sines = text("solve(sin(x))") ?: error("no roots for sin(x)")
+        assertTrue(sines, sines.startsWith("x = -9.42477796077, x = -6.28318530718, x = -3.14159265359, x = 0, x = 3.14159265359"))
+        val fast = text("solve(sin(1000x))") ?: error("no roots for sin(1000x)")
+        assertTrue(fast, fast.contains("x = -0.00314159265359, x = 0, x = 0.00314159265359"))
+        assertNull(text("solve(sin(1000x) + 2)"))
     }
 
     @Test

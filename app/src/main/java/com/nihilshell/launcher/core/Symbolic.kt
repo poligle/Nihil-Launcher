@@ -490,48 +490,192 @@ object Symbolic {
         return step(a, b, fa, fm, fb, whole, 1e-10, 48)
     }
 
-    fun roots(f: (Double) -> Double): List<Double> {
-        val found = ArrayList<Double>()
-        fun add(x: Double) {
-            val clean = if (abs(x - Math.rint(x)) < 1e-9) Math.rint(x) else x
-            if (found.none { abs(it - clean) < 1e-7 * max(1.0, abs(clean)) }) found += clean
+    private const val EPS = 2.220446049250313e-16
+
+    // The value at x, and how far rounding (and x itself, known to dx) can move it.
+    private fun noisy(n: Node, v: String, x: Double, dx: Double): Pair<Double, Double> {
+        fun rounded(y: Double, e: Double) = y to e + EPS * abs(y)
+        fun both(a: Node, b: Node) = noisy(a, v, x, dx) to noisy(b, v, x, dx)
+        return when (n) {
+            is Node.Num -> n.v to if (n.v == Math.rint(n.v)) 0.0 else EPS * abs(n.v)
+            is Node.Const -> n.v to EPS * abs(n.v)
+            is Node.Var -> if (n.name == v) x to dx else throw Error("no value for ${n.name}")
+            is Node.Neg -> noisy(n.a, v, x, dx).let { (y, e) -> -y to e }
+            is Node.Add -> both(n.a, n.b).let { (p, q) -> rounded(p.first + q.first, p.second + q.second) }
+            is Node.Sub -> both(n.a, n.b).let { (p, q) -> rounded(p.first - q.first, p.second + q.second) }
+            is Node.Mul -> both(n.a, n.b).let { (p, q) ->
+                val (a, ea) = p
+                val (b, eb) = q
+                rounded(a * b, abs(b) * ea + abs(a) * eb + ea * eb)
+            }
+            is Node.Div -> both(n.a, n.b).let { (p, q) ->
+                val (a, ea) = p
+                val (b, eb) = q
+                rounded(a / b, (ea + abs(a / b) * eb) / abs(b))
+            }
+            is Node.Pow -> both(n.a, n.b).let { (p, q) ->
+                val (a, ea) = p
+                val (b, eb) = q
+                val y = power(a, b)
+                val slope = when {
+                    a != 0.0 -> abs(b * y / a)
+                    b > 1 -> 0.0
+                    b == 1.0 -> 1.0
+                    else -> Double.POSITIVE_INFINITY
+                }
+                rounded(y, slope * ea + if (eb == 0.0 || y == 0.0) 0.0 else abs(y * ln(abs(a))) * eb)
+            }
+            is Node.Fn -> noisy(n.a, v, x, dx).let { (u, eu) ->
+                val y = (FUNCTIONS[n.name] ?: throw Error("unknown ${n.name}"))(u)
+                val slope = when (n.name) {
+                    "sqrt" -> 1 / (2 * y)
+                    "cbrt" -> 1 / (3 * y * y)
+                    "abs" -> 1.0
+                    "sign" -> 0.0
+                    "ln" -> 1 / abs(u)
+                    "log" -> 1 / (abs(u) * ln(10.0))
+                    "log2" -> 1 / (abs(u) * ln(2.0))
+                    "exp" -> y
+                    "sin" -> abs(cos(u))
+                    "cos" -> abs(sin(u))
+                    "tan" -> 1 + y * y
+                    "asin", "acos" -> 1 / sqrt(1 - u * u)
+                    "atan" -> 1 / (1 + u * u)
+                    "sinh" -> cosh(u)
+                    "cosh" -> abs(sinh(u))
+                    "tanh" -> 1 - y * y
+                    else -> Double.POSITIVE_INFINITY
+                }
+                rounded(y, slope * eu + EPS * abs(y))
+            }
         }
-        fun scan(from: Double, to: Double, steps: Int) {
-            var x0 = from
-            var y0 = f(x0)
-            for (k in 1..steps) {
-                val x1 = from + (to - from) * k / steps
-                val y1 = f(x1)
-                if (y0 == 0.0) add(x0)
-                if (y0.isFinite() && y1.isFinite() && y0 * y1 < 0) {
-                    var lo = x0
-                    var hi = x1
-                    var flo = y0
-                    repeat(200) {
-                        val mid = (lo + hi) / 2
-                        val fm = f(mid)
-                        if (flo * fm <= 0) hi = mid else {
-                            lo = mid
-                            flo = fm
-                        }
+    }
+
+    // The eight real roots nearest to 0, in order: sign changes, and minima rounding can't tell from 0.
+    fun roots(f: Node, v: String): List<Double> {
+        val budget = 300_000
+        var calls = 0
+        fun at(x: Double): Double {
+            calls++
+            return eval(f, mapOf(v to x))
+        }
+        fun level(x: Double, dx: Double) = noisy(f, v, x, dx).second
+        fun snap(x: Double, lo: Double, hi: Double): Double {
+            if (x == 0.0) return x
+            val fx = abs(at(x))
+            val exact = java.math.BigDecimal(x)
+            for (digits in 0..15) {
+                val c = if (digits == 0) 0.0 else exact.round(java.math.MathContext(digits)).toDouble()
+                if (c == x) return x
+                if (c < lo || c > hi) continue
+                val fc = abs(at(c))
+                if (fc <= fx || fc <= 4 * level(c, EPS * abs(c))) return c
+            }
+            return x
+        }
+        val found = ArrayList<Double>()
+        fun add(x: Double): Boolean {
+            if (found.any { it == x || abs(it - x) < 1e-7 * max(abs(it), abs(x)) }) return false
+            found += x
+            return true
+        }
+        fun bisect(x0: Double, x1: Double, y0: Double, y1: Double): Double? {
+            var lo = x0
+            var hi = x1
+            var flo = y0
+            for (i in 0 until 1100) {
+                val mid = (lo + hi) / 2
+                if (mid == lo || mid == hi) break
+                val fm = at(mid)
+                if (fm == 0.0 || sign(fm) != sign(flo)) hi = mid else {
+                    lo = mid
+                    flo = fm
+                }
+            }
+            val r = (lo + hi) / 2
+            return if (abs(at(r)) < 1e-6 * max(1.0, abs(y0) + abs(y1))) snap(r, minOf(x0, x1), maxOf(x0, x1)) else null
+        }
+        // Golden section on s*f between two points where it is higher: one root, two if it dips through 0, or none.
+        fun deepest(x0: Double, x2: Double, y0: Double, s: Double): List<Double> {
+            var lo = minOf(x0, x2)
+            var hi = maxOf(x0, x2)
+            val g = 0.6180339887498949
+            var c = hi - g * (hi - lo)
+            var d = lo + g * (hi - lo)
+            var fc = s * at(c)
+            var fd = s * at(d)
+            for (i in 0 until 120) {
+                if (fc < fd) {
+                    hi = d
+                    d = c
+                    fd = fc
+                    c = hi - g * (hi - lo)
+                    fc = s * at(c)
+                } else {
+                    lo = c
+                    c = d
+                    fc = fd
+                    d = lo + g * (hi - lo)
+                    fd = s * at(d)
+                }
+                if (!(c < d)) break
+            }
+            val x = if (fc < fd) c else d
+            val y = at(x)
+            if (s * y < 0) return listOfNotNull(bisect(x0, x, y0, y), bisect(x, x2, y, y0))
+            if (abs(y) > 4 * level(x, max(hi - lo, EPS * abs(x)))) return emptyList()
+            return listOf(snap(x, minOf(x0, x2), maxOf(x0, x2)))
+        }
+        // Outwards from x(0) to x(steps); stops at eight roots, the nearest in this stretch.
+        fun scan(steps: Int, x: (Int) -> Double) {
+            var here = 0
+            fun keep(r: Double?) {
+                if (r != null && add(r)) here++
+            }
+            var x0 = x(-1)
+            var y0 = at(x0)
+            var x1 = x(0)
+            var y1 = at(x1)
+            for (k in 0..steps) {
+                if (here >= 8 || calls > budget) return
+                val x2 = x(k + 1)
+                val y2 = at(x2)
+                if (y0.isFinite() && y1.isFinite() && y0 != 0.0 && y1 != 0.0 && sign(y0) != sign(y1)) keep(bisect(x0, x1, y0, y1))
+                if (y1 == 0.0) {
+                    // A 0 among zeros is underflow (e^x far left), not a root: each side must show something.
+                    fun side(far: Double) = at((x1 + far) / 2) != 0.0 || at(x1 + (far - x1) / 4) != 0.0
+                    // Another root in the step on that side, past this one.
+                    fun next(far: Double, yf: Double) {
+                        val by = x1 + (far - x1) / 1048576
+                        val yb = at(by)
+                        if (yb != 0.0 && yb.isFinite() && yf != 0.0 && yf.isFinite() && sign(yb) != sign(yf)) keep(bisect(by, far, yb, yf))
                     }
-                    val r = (lo + hi) / 2
-                    if (abs(f(r)) < 1e-6 * max(1.0, abs(y0) + abs(y1))) add(r)
+                    if (side(x0) && side(x2)) {
+                        keep(x1)
+                        next(x0, y0)
+                        next(x2, y2)
+                    }
+                } else if (y0.isFinite() && y2.isFinite() && sign(y0) == sign(y1) && sign(y1) == sign(y2)) {
+                    val s = sign(y1)
+                    val (a0, a1, a2) = Triple(s * y0, s * y1, s * y2)
+                    if (a1 <= a0 && a1 < a2 && 2 * a1 <= max(a0, a2)) deepest(x0, x2, y0, s).forEach { keep(it) }
                 }
                 x0 = x1
                 y0 = y1
+                x1 = x2
+                y1 = y2
             }
         }
-        scan(-10.0, 10.0, 20000)
-        scan(-1000.0, -10.0, 20000)
-        scan(10.0, 1000.0, 20000)
-        var x = -10.0
-        while (x <= 10.0) {
-            val y = abs(f(x))
-            if (y < 1e-12) add(x)
-            x += 0.0005
+        val near: List<(Int) -> Double> = listOf({ k -> 10.0 * k / 10000 }, { k -> -10.0 * k / 10000 })
+        val mid: List<(Int) -> Double> = listOf({ k -> 10 + 990.0 * k / 20000 }, { k -> -10 - 990.0 * k / 20000 })
+        near.forEach { scan(10000, it) }
+        if (found.size < 8) mid.forEach { scan(20000, it) }
+        for (decade in 3 until 12) {
+            if (found.size >= 8 || calls > budget) break
+            scan(2000) { k -> 10.0.pow(decade + k / 2000.0) }
+            scan(2000) { k -> -(10.0.pow(decade + k / 2000.0)) }
         }
-        return found.sorted()
+        return found.sortedBy { abs(it) }.take(8).sorted()
     }
 
     private val CALL = Regex("^\\s*([a-záéíóú]+)\\s*\\((.*)\\)\\s*$")
@@ -641,9 +785,9 @@ object Symbolic {
         if (sides.size > 2) throw Error("one =")
         val f = if (sides.size == 2) Node.Sub(parse(sides[0]), parse(sides[1])) else parse(sides[0])
         val v = variableOf(f, args.getOrNull(1)?.takeIf { isName(it) })
-        val roots = roots(function(f, v))
+        val roots = roots(f, v)
         if (roots.isEmpty()) throw Error("no real solutions")
-        return Calculator.Answer(roots.first(), roots.take(8).joinToString(", ") { "$v = " + Calculator.format(it) })
+        return Calculator.Answer(roots.first(), roots.joinToString(", ") { "$v = " + Calculator.format(it) })
     }
 
     private fun series(args: List<String>, sum: Boolean): Calculator.Answer {
