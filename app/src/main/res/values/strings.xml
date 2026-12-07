@@ -201,6 +201,11 @@
     <string name="vector" translatable="false">Vector</string>
     <string name="vector_from">Received from %1$s</string>
     <string name="vector_sent">Sent to %1$s</string>
+    <string name="vector_not_sent">Not sent to %1$s</string>
+    <string name="vector_send_confirm">Send %1$s to %2$s?</string>
+    <string name="vector_send_it">Send it to %1$s?</string>
+    <string name="vector_send">Send</string>
+    <string name="vector_secret">Passwords aren’t sent</string>
     <string name="vector_copy">Copy</string>
     <string name="vector_copied">Copied</string>
     <string name="vector_open">Open</string>

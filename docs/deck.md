@@ -80,9 +80,11 @@ Above the kanban, a box of LEDs that carries one thing at a time between this ph
 computer: a text, a picture, a video or any file, up to 100 MB. What the computer sends waits
 in it, and a notification says it came, until it is used: copied (a text or a picture), saved
 in `Download/Vector`, opened, shared or let go. Then the box is empty again. A tap does the
-first of these, and the notification copies and saves too. Empty, a tap picks a picture or a
-file to send, its key sends what this phone copied, and **Vector** in the share sheet sends
-anything shared to it; what goes shrinks out of the box, and a notification says it went. On
+first of these, and the notification copies and saves too, with the phone unlocked. Empty, a
+tap picks a picture or a file to send, its key sends what this phone copied (never what a
+password manager copied), and **Vector** in the share sheet sends anything shared to it, once
+you say yes; what goes shrinks out of the box, and a notification says it went, or that it
+didn't when nothing of NIHIL is left on screen to say so. On
 the computer it is the dashboard's Vector, under the clock, and what it saves goes to
 `~/Vector`. While the phone is on and paired it listens, the request held open by the computer
 until there is something; with the screen off it waits.

@@ -43,6 +43,7 @@ object Vector {
     private const val TEXT = 256 * 1024
     private const val FRESH = 24 * 60 * 60L
     private val KINDS = setOf("text", "image", "video", "file")
+    const val SENSITIVE = "android.content.extra.IS_SENSITIVE"     // ClipDescription.EXTRA_IS_SENSITIVE, set before Android 13 too
 
     class Item(val id: String, val kind: String, val name: String, val mime: String, val from: String, val file: File) {
         val size: Long get() = file.length()
@@ -303,22 +304,31 @@ object Vector {
         val copy = PendingIntent.getBroadcast(app, 0, Intent(app, VectorAction::class.java).setAction(VectorAction.COPY), flags)
         val save = PendingIntent.getBroadcast(app, 1, Intent(app, VectorAction::class.java).setAction(VectorAction.SAVE), flags)
         val text = if (item.kind == "text") item.text(4096) else item.name
+        val title = app.getString(R.string.vector_from, item.from)
         val builder = Notification.Builder(app, CHANNEL)
             .setSmallIcon(R.drawable.mdi_swap)
-            .setContentTitle(app.getString(R.string.vector_from, item.from))
+            .setContentTitle(title)
             .setContentText(text.lineSequence().firstOrNull().orEmpty())
             .setContentIntent(open)
             .setAutoCancel(true)
+            .setPublicVersion(bare(app, title))
         if (item.kind == "text" || item.kind == "image") {
-            builder.addAction(Notification.Action.Builder(Icon.createWithResource(app, R.drawable.mdi_clipboard), app.getString(R.string.vector_copy), copy).build())
+            builder.addAction(action(app, R.drawable.mdi_clipboard, R.string.vector_copy, copy))
         }
-        builder.addAction(Notification.Action.Builder(Icon.createWithResource(app, R.drawable.mdi_download), app.getString(R.string.vector_save), save).build())
+        builder.addAction(action(app, R.drawable.mdi_download, R.string.vector_save, save))
         when (item.kind) {
             "image" -> thumbnail(item.file, 512)?.let { builder.setLargeIcon(it).setStyle(Notification.BigPictureStyle().bigPicture(it)) }
             "text" -> builder.setStyle(Notification.BigTextStyle().bigText(text))
         }
         manager.notify(NOTIFICATION, builder.build())
     }
+
+    /** With the phone locked, only who sent it; its keys ask for the phone to be unlocked first. */
+    private fun bare(app: Context, title: String): Notification =
+        Notification.Builder(app, CHANNEL).setSmallIcon(R.drawable.mdi_swap).setContentTitle(title).build()
+
+    private fun action(app: Context, icon: Int, label: Int, intent: PendingIntent): Notification.Action =
+        Notification.Action.Builder(Icon.createWithResource(app, icon), app.getString(label), intent).setAuthenticationRequired(true).build()
 
     fun notifies(context: Context): Boolean =
         context.getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() == true
@@ -332,12 +342,29 @@ object Vector {
 
     private fun notifySent(app: Context, computer: String, payload: Payload) {
         val manager = channel(app) ?: return
+        val title = app.getString(R.string.vector_sent, computer)
         val builder = Notification.Builder(app, CHANNEL)
             .setSmallIcon(R.drawable.mdi_swap)
-            .setContentTitle(app.getString(R.string.vector_sent, computer))
+            .setContentTitle(title)
             .setContentText(payload.label)
             .setTimeoutAfter(5000)
             .setOnlyAlertOnce(true)
+            .setPublicVersion(bare(app, title))
+        manager.notify(NOTIFICATION + 1, builder.build())
+    }
+
+    /** What didn't go, said where it is seen when no screen of NIHIL is left to say it. */
+    private fun notifyFailed(app: Context, computer: String, outcome: Outcome) {
+        val manager = channel(app) ?: return
+        val title = app.getString(R.string.vector_not_sent, computer)
+        val open = PendingIntent.getActivity(app, 0, Intent(app, TasksActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+        val builder = Notification.Builder(app, CHANNEL)
+            .setSmallIcon(R.drawable.mdi_swap)
+            .setContentTitle(title)
+            .setContentText(say(app, outcome, computer))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setPublicVersion(bare(app, title))
         manager.notify(NOTIFICATION + 1, builder.build())
     }
 
@@ -412,6 +439,12 @@ object Vector {
         return Payload(name, mime, size, uri = uri) { resolver.openInputStream(uri) }
     }
 
+    /** Whether what this phone copied is marked a secret, as password managers do. */
+    fun secret(context: Context): Boolean {
+        val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip ?: return false
+        return clip.description?.extras?.getBoolean(SENSITIVE) == true
+    }
+
     fun clipboard(context: Context): Payload? {
         val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip ?: return null
         if (clip.itemCount == 0) return null
@@ -422,8 +455,11 @@ object Vector {
         return if (text.isEmpty()) null else text(text)
     }
 
-    /** Sends what it is given; slow, when it is big and the computer is reached over Bluetooth, before it goes. */
-    fun send(context: Context, payload: Payload, slow: () -> Unit = {}, done: (Outcome, String) -> Unit) {
+    /**
+     * Sends what it is given; slow, when it is big and the computer is reached over Bluetooth,
+     * before it goes. Done says whether a screen said the outcome; if not, a failure is notified.
+     */
+    fun send(context: Context, payload: Payload, slow: () -> Unit = {}, done: (Outcome, String) -> Boolean) {
         val app = context.applicationContext
         val store = DeckStore.get(app)
         val computer = store.computer
@@ -434,20 +470,24 @@ object Vector {
                 sending = true
                 emit("sending")
                 pool.execute {
-                    if (payload.size > SLOW && DeckClient(computer, store.token()).call("GET", "/v1/hello")?.air == true) main.post(slow)
                     val part = File(app.cacheDir, "vector-out").apply { mkdirs() }.let { File.createTempFile("send", ".part", it) }
-                    val outcome = runCatching { upload(app, store, computer, payload, part) }.getOrDefault(Outcome.UNREACHABLE)
+                    // Read first, while what shared it is still there to let it be read.
+                    val outcome = copy(payload, part) ?: runCatching {
+                        if (part.length() > SLOW && DeckClient(computer, store.token()).call("GET", "/v1/hello")?.air == true) main.post(slow)
+                        upload(app, store, computer, payload, part)
+                    }.getOrDefault(Outcome.UNREACHABLE)
                     part.delete()
                     sending = false
                     if (outcome == Outcome.SENT) notifySent(app, computer.name, payload)
                     emit(if (outcome == Outcome.SENT) "sent" else "failed")
-                    main.post { done(outcome, computer.name) }
+                    main.post { if (!done(outcome, computer.name) && outcome != Outcome.SENT) notifyFailed(app, computer.name, outcome) }
                 }
             }
         }
     }
 
-    private fun upload(app: Context, store: DeckStore, computer: Computer, payload: Payload, part: File): Outcome {
+    /** What is to be sent, in part; why not, if it can't be. */
+    private fun copy(payload: Payload, part: File): Outcome? {
         val copied = try {
             payload.open()?.use { input -> part.outputStream().use { output -> DeckClient.copy(input, output, MAX) } }
         } catch (big: DeckClient.TooBig) {
@@ -455,7 +495,10 @@ object Vector {
         } catch (failed: Exception) {
             return Outcome.UNREADABLE
         }
-        if (copied == null || copied == 0L) return Outcome.EMPTY
+        return if (copied == null || copied == 0L) Outcome.EMPTY else null
+    }
+
+    private fun upload(app: Context, store: DeckStore, computer: Computer, payload: Payload, part: File): Outcome {
         val last = computer.last
         val token = store.token()
         val reply = DeckClient(computer, token).upload("/v1/vector", payload.mime, payload.name, part, app)

@@ -83,6 +83,7 @@ class TasksActivity : Activity() {
     private val syncSoon = Runnable { sync() }
     private var column = 0
     private var syncing = false
+    private var visible = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -145,6 +146,7 @@ class TasksActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        visible = true
         box.visibility = if (DeckStore.get(this).computer != null) View.VISIBLE else View.GONE
         Vector.listen(vector)
         Vector.start(this)
@@ -164,6 +166,7 @@ class TasksActivity : Activity() {
     }
 
     override fun onStop() {
+        visible = false
         Vector.unlisten(vector)
         super.onStop()
     }
@@ -211,7 +214,7 @@ class TasksActivity : Activity() {
         texts.addView(vectorDetail, llp(MATCH, WRAP).apply { topMargin = dp(4) })
         row.addView(texts, llp(0, WRAP, 1f))
         emptyKeys = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        emptyKeys.addView(vectorKey(getDrawable(R.drawable.mdi_clipboard), R.string.vector_paste) { send(Vector.clipboard(this)) }, llp(dp(40), dp(40)).apply { marginStart = dp(8) })
+        emptyKeys.addView(vectorKey(getDrawable(R.drawable.mdi_clipboard), R.string.vector_paste) { paste() }, llp(dp(40), dp(40)).apply { marginStart = dp(8) })
         emptyKeys.addView(vectorKey(LineIcon(LineIcon.Shape.PLUS, Nihil.DIM), R.string.vector_pick) { pick() }, llp(dp(40), dp(40)).apply { marginStart = dp(8) })
         row.addView(emptyKeys, llp(WRAP, WRAP))
         content.addView(row, llp(MATCH, WRAP))
@@ -399,6 +402,11 @@ class TasksActivity : Activity() {
         }
     }
 
+    /** What this phone copied, unless a password manager says it is a secret: as on the computer. */
+    private fun paste() {
+        if (Vector.secret(this)) notice.show(getString(R.string.vector_secret)) else send(Vector.clipboard(this))
+    }
+
     private fun send(payload: Vector.Payload?) {
         if (payload == null) {
             notice.show(getString(R.string.vector_nothing))
@@ -406,7 +414,9 @@ class TasksActivity : Activity() {
         }
         launch(payload)
         Vector.send(this, payload, slow = { if (!isDestroyed) notice.show(getString(R.string.vector_slow)) }) { outcome, computer ->
-            if (!isDestroyed && (outcome != Vector.Outcome.SENT || !Vector.notifies(this))) notice.show(Vector.say(this, outcome, computer))
+            if (isDestroyed || !visible) return@send false
+            if (outcome != Vector.Outcome.SENT || !Vector.notifies(this)) notice.show(Vector.say(this, outcome, computer))
+            true
         }
     }
 

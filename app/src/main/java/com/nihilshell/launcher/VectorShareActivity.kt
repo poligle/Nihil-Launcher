@@ -1,6 +1,7 @@
 package com.nihilshell.launcher
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -32,7 +33,8 @@ class VectorShareActivity : Activity() {
             (notice.layoutParams as FrameLayout.LayoutParams).bottomMargin = bars.bottom + dp(28)
             insets
         }
-        if (DeckStore.get(this).computer == null) {
+        val computer = DeckStore.get(this).computer
+        if (computer == null) {
             startActivity(Intent(this, DeckActivity::class.java))
             finish()
             return
@@ -43,15 +45,31 @@ class VectorShareActivity : Activity() {
             main.postDelayed({ finish() }, 1800)
             return
         }
+        // Any app can start this, not only the share sheet: nothing goes without a yes.
+        val label = payload.label.trim().let { if (it.length > 60) it.take(59).trimEnd() + "…" else it }
+        var confirmed = false
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setMessage(if (label.isEmpty()) getString(R.string.vector_send_it, computer.name) else getString(R.string.vector_send_confirm, label, computer.name))
+            .setPositiveButton(R.string.vector_send) { _, _ ->
+                confirmed = true
+                send(payload)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setOnDismissListener { if (!confirmed) finish() }
+            .show()
+    }
+
+    private fun send(payload: Vector.Payload) {
         Vector.start(this)
         Vector.send(this, payload, slow = { if (!isDestroyed) notice.show(getString(R.string.vector_slow)) }) { outcome, computer ->
-            if (isDestroyed) return@send
+            if (isDestroyed || isFinishing) return@send false
             if (outcome == Vector.Outcome.SENT && Vector.notifies(this)) {
                 finish()
             } else {
                 notice.show(Vector.say(this, outcome, computer))
                 main.postDelayed({ finish() }, 1800)
             }
+            true
         }
     }
 

@@ -197,6 +197,11 @@
     <string name="deck_full_screen_leave">Salir de pantalla completa</string>
     <string name="vector_from">Recibido de %1$s</string>
     <string name="vector_sent">Enviado a %1$s</string>
+    <string name="vector_not_sent">No se ha enviado a %1$s</string>
+    <string name="vector_send_confirm">¿Enviar %1$s a %2$s?</string>
+    <string name="vector_send_it">¿Enviarlo a %1$s?</string>
+    <string name="vector_send">Enviar</string>
+    <string name="vector_secret">Las contraseñas no se envían</string>
     <string name="vector_copy">Copiar</string>
     <string name="vector_copied">Copiado</string>
     <string name="vector_open">Abrir</string>

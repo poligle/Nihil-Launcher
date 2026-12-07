@@ -1,5 +1,12 @@
 # Changelog
 
+- Vector in the share sheet asks first, naming what goes and the computer, as Open on the
+  computer does: any app could start it and send the computer what it wanted in this
+  phone's name. What is shared is read as soon as it is sent, and when it fails with no
+  screen of NIHIL left to say so, a notification says it didn't go and why. The
+  notification of what came asks for the phone to be unlocked before it copies or saves,
+  and with the lock screen hiding what notifications say, it shows only who sent it. What a
+  password manager copied isn't sent: "Passwords aren't sent", as on the computer.
 - The deck's requests go by hand over the network too, as over Bluetooth, so the phone knows
   how far each one went: a key whose answer is lost is not pressed again another way (the
   volume went up twice, caffeine and night light undid themselves), only a question is
