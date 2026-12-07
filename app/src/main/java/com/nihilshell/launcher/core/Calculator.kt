@@ -38,7 +38,7 @@ object Calculator {
 
     fun evaluate(expression: String): Double? = calculate(expression)?.value
 
-    fun calculate(expression: String): Answer? = try {
+    fun calculate(expression: String): Answer? = if (expression.length > 1000) null else try {
         Symbolic.calculate(expression)
             ?: convert(expression)
             ?: Parser(expression).parse().takeIf { !it.isNaN() }?.let { Answer(it, format(it)) }
@@ -49,6 +49,8 @@ object Calculator {
     } catch (e: ArithmeticException) {
         null
     } catch (e: NumberFormatException) {
+        null
+    } catch (e: StackOverflowError) {
         null
     }
 
@@ -218,6 +220,7 @@ object Calculator {
             .replace(DECIMAL_COMMA, ".")
             .replace(',', ';')
         private var i = 0
+        private var depth = 0
         private var percent = false
 
         fun parse(): Double {
@@ -281,13 +284,18 @@ object Calculator {
         }
 
         private fun factor(): Double {
-            if (eat('-')) return -factor()
-            if (eat('+')) return factor()
-            val base = postfix()
-            if (!eat('^')) return base
-            val power = Symbolic.power(base, factor())
-            percent = false
-            return power
+            if (++depth > 200) throw Error("too deep")
+            try {
+                if (eat('-')) return -factor()
+                if (eat('+')) return factor()
+                val base = postfix()
+                if (!eat('^')) return base
+                val power = Symbolic.power(base, factor())
+                percent = false
+                return power
+            } finally {
+                depth--
+            }
         }
 
         private fun postfix(): Double {

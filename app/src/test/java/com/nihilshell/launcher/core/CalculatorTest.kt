@@ -107,6 +107,45 @@ class CalculatorTest {
     }
 
     @Test
+    fun deepNestingGivesNothingAndNoCrash() {
+        val inputs = listOf(
+            "(".repeat(3000) + "1" + ")".repeat(3000),
+            "(".repeat(300) + "1" + ")".repeat(300),
+            "-".repeat(20000) + "1",
+            "-".repeat(999) + "1",
+            "diff(" + "(".repeat(3000) + "x" + ")".repeat(3000) + ")",
+            "diff(" + List(300) { "x" }.joinToString("/") + ")",
+        )
+        for (input in inputs) {
+            var escaped: Throwable? = null
+            val thread = Thread(null, {
+                try {
+                    Calculator.calculate(input)
+                } catch (e: Throwable) {
+                    escaped = e
+                }
+            }, "calc", 1L shl 20)
+            thread.start()
+            thread.join()
+            assertNull("escaped from calculate(${input.take(12)}…)", escaped)
+        }
+        assertEquals("1", Calculator.calculate("(".repeat(150) + "1" + ")".repeat(150))?.text)
+    }
+
+    @Test
+    fun aCalculationStopsWhenItsThreadIsInterrupted() {
+        var answer: Calculator.Answer? = Calculator.Answer(0.0, "")
+        val thread = Thread {
+            Thread.currentThread().interrupt()
+            answer = Calculator.calculate("sum(i; i; 1; 1000000)")
+        }
+        thread.start()
+        thread.join()
+        assertNull(answer)
+        assertEquals("500000500000", Calculator.calculate("sum(i; i; 1; 1000000)")?.text)
+    }
+
+    @Test
     fun accentedUnitsAndGreekMuConvert() {
         assertEquals("365.25 d", Calculator.calculate("1 año en días")?.text)
         assertEquals("24 h", Calculator.calculate("1 día en horas")?.text)

@@ -26,6 +26,12 @@ import com.nihilshell.launcher.core.Entry
 import com.nihilshell.launcher.core.Calculator
 import com.nihilshell.launcher.core.IconStyle
 import com.nihilshell.launcher.core.Search
+import java.util.concurrent.Callable
+import java.util.concurrent.FutureTask
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 class DrawerView(context: Context, private val host: Host) : FrameLayout(context) {
     interface Host {
@@ -64,6 +70,23 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
     private var columns = 4
     private var topInset = 0
     private var bottomInset = 0
+
+    // The calculator on a thread of its own: what is typed next drops what came before, and two seconds is the most it gets.
+    private val worker = ThreadPoolExecutor(0, 1, 10, TimeUnit.SECONDS, LinkedBlockingQueue()) {
+        Thread(null, it, "calculator", 8L shl 20).apply { isDaemon = true }
+    }
+    private var job: FutureTask<Calculator.Answer?>? = null
+    private var asked: String? = null
+    private var answer: Calculator.Answer? = null
+    private var answered = true
+    private var waiting = false
+    private val giveUp = Runnable {
+        job?.cancel(true)
+        if (!answered) {
+            answered = true
+            refresh()
+        }
+    }
 
     init {
         clipChildren = true
@@ -252,17 +275,62 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
         }
     }
 
+    private fun calculate(expression: String): Calculator.Answer? {
+        if (expression == asked) {
+            waiting = !answered
+            return answer
+        }
+        job?.cancel(true)
+        removeCallbacks(giveUp)
+        asked = expression
+        answer = null
+        answered = false
+        val task = object : FutureTask<Calculator.Answer?>(Callable { Calculator.calculate(expression) }) {
+            override fun done() {
+                if (isCancelled) return
+                val task = this
+                val value = try {
+                    get()
+                } catch (e: Exception) {
+                    null
+                }
+                post {
+                    if (job === task && !answered) {
+                        answer = value
+                        answered = true
+                        removeCallbacks(giveUp)
+                        refresh()
+                    }
+                }
+            }
+        }
+        job = task
+        worker.execute(task)
+        try {
+            answer = task.get(50, TimeUnit.MILLISECONDS)
+            answered = true
+        } catch (e: TimeoutException) {
+            waiting = true
+            postDelayed(giveUp, 2000)
+        } catch (e: Exception) {
+            answered = true
+        }
+        return answer
+    }
+
     private fun refresh() {
         val q = query
         clear.visibility = if (q.isEmpty()) View.GONE else View.VISIBLE
-        val result = Search.run(q, apps, hidden, actions)
-        rows = result.rows
+        waiting = false
+        val result = Search.run(q, apps, hidden, actions, ::calculate)
         count.text = when (result.mode) {
             Search.Mode.APPS -> context.getString(R.string.apps_count, apps.count { it is AppEntry && it.key !in hidden })
             Search.Mode.ACTIONS -> context.getString(R.string.mode_actions)
             Search.Mode.CALCULATOR -> context.getString(R.string.mode_calculator)
             Search.Mode.SEARCH -> context.resources.getQuantityString(R.plurals.results, result.matches, result.matches)
         }
+        if (result.mode == Search.Mode.CALCULATOR && waiting) return
+        rows = result.rows
         items = group(rows)
         adapter.notifyDataSetChanged()
         if (q.isNotEmpty()) list.setSelection(0)
@@ -295,6 +363,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
 
     private fun activate(index: Int, view: View?) {
         val row = rows.getOrNull(index) ?: return
+        if (row is Search.Row.Calc && waiting) return
         when (row) {
             is Search.Row.App -> host.launch(row.entry, view ?: firstTile() ?: list)
             is Search.Row.Act -> host.run(row.action)

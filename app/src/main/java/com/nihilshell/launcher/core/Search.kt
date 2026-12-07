@@ -18,13 +18,19 @@ object Search {
 
     private const val LIMIT = 60
 
-    fun run(query: String, apps: List<Entry>, hidden: Set<String>, actions: List<Action>): Result {
+    fun run(
+        query: String,
+        apps: List<Entry>,
+        hidden: Set<String>,
+        actions: List<Action>,
+        calculate: (String) -> Calculator.Answer? = Calculator::calculate,
+    ): Result {
         val raw = query.trim()
         return when {
             raw.isEmpty() -> everything(apps, hidden)
-            raw.startsWith("=") -> calculator(raw.drop(1))
+            raw.startsWith("=") -> calculator(raw.drop(1), calculate)
             raw.startsWith(">") -> actionsOnly(Fuzzy.normalize(raw.drop(1).trim()), actions)
-            else -> search(raw, apps, actions)
+            else -> search(raw, apps, actions, calculate)
         }
     }
 
@@ -45,8 +51,8 @@ object Search {
         return Result(Mode.APPS, rows, count)
     }
 
-    private fun calculator(expression: String): Result {
-        val answer = if (expression.isBlank()) null else Calculator.calculate(expression)
+    private fun calculator(expression: String, calculate: (String) -> Calculator.Answer?): Result {
+        val answer = if (expression.isBlank()) null else calculate(expression)
         return if (answer != null) {
             Result(Mode.CALCULATOR, listOf(Row.Calc(expression, answer.value, answer.text)), 1)
         } else {
@@ -64,7 +70,7 @@ object Search {
         return Result(Mode.ACTIONS, rows.ifEmpty { listOf(Row.Message(R.string.no_results)) }, list.size)
     }
 
-    private fun search(raw: String, apps: List<Entry>, actions: List<Action>): Result {
+    private fun search(raw: String, apps: List<Entry>, actions: List<Action>, calculate: (String) -> Calculator.Answer?): Result {
         val q = Fuzzy.normalize(raw)
         val scored = ArrayList<Pair<Row, Int>>()
         for (app in apps) {
@@ -82,7 +88,7 @@ object Search {
         scored.sortByDescending { it.second }
 
         val rows = ArrayList<Row>()
-        if (isMath(raw) || Calculator.isConversion(raw)) Calculator.calculate(raw)?.let { rows += Row.Calc(raw, it.value, it.text) }
+        if (isMath(raw) || Calculator.isConversion(raw)) calculate(raw)?.let { rows += Row.Calc(raw, it.value, it.text) }
         scored.asSequence().take(LIMIT).mapTo(rows) { it.first }
         if (rows.isEmpty() || raw.length >= 2) rows += Row.Web(raw)
         return Result(Mode.SEARCH, rows, scored.size)

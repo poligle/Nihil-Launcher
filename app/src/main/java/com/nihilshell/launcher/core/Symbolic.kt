@@ -65,6 +65,7 @@ object Symbolic {
 
     private class TreeParser(private val s: String) {
         private var i = 0
+        private var depth = 0
 
         fun parse(): Node {
             val n = expression()
@@ -111,10 +112,15 @@ object Symbolic {
         }
 
         private fun factor(): Node {
-            if (eat('-')) return Node.Neg(factor())
-            if (eat('+')) return factor()
-            val base = primary()
-            return if (eat('^')) Node.Pow(base, factor()) else base
+            if (++depth > 200) throw Error("too deep")
+            try {
+                if (eat('-')) return Node.Neg(factor())
+                if (eat('+')) return factor()
+                val base = primary()
+                return if (eat('^')) Node.Pow(base, factor()) else base
+            } finally {
+                depth--
+            }
         }
 
         private fun primary(): Node {
@@ -316,6 +322,7 @@ object Symbolic {
     fun simplify(n: Node): Node {
         var current = n
         repeat(8) {
+            alive()
             val next = step(current)
             if (next == current) return current
             current = next
@@ -629,6 +636,7 @@ object Symbolic {
         var calls = 0
         fun at(x: Double): Double {
             calls++
+            alive()
             return eval(f, mapOf(v to x))
         }
         fun level(x: Double, dx: Double) = noisy(f, v, x, dx).second
@@ -809,7 +817,15 @@ object Symbolic {
 
     private fun number(arg: String): Double = eval(parse(arg), emptyMap())
 
-    private fun function(f: Node, v: String): (Double) -> Double = { x -> eval(f, mapOf(v to x)) }
+    private fun function(f: Node, v: String): (Double) -> Double = { x ->
+        alive()
+        eval(f, mapOf(v to x))
+    }
+
+    // A calculation the drawer no longer wants stops at its next step.
+    private fun alive() {
+        if (Thread.currentThread().isInterrupted) throw Error("stopped")
+    }
 
     private fun diff(args: List<String>): Calculator.Answer {
         val f = parse(args[0])
@@ -872,6 +888,7 @@ object Symbolic {
         var acc = if (sum) 0.0 else 1.0
         var k = from
         while (k <= to) {
+            alive()
             val term = eval(f, mapOf(i to k))
             acc = if (sum) acc + term else acc * term
             k += 1.0
