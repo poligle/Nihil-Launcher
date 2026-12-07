@@ -4,7 +4,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.sqrt
 
 class CalculusTest {
     private fun text(expression: String): String? = Calculator.calculate(expression)?.text
@@ -33,6 +36,47 @@ class CalculusTest {
         assertEquals(2.0, value("integrate(sin(x); 0; pi)"), 1e-9)
         assertEquals(1.0, value("integrate(e^(-x); 0; inf)"), 1e-6)
         assertEquals(Math.sqrt(Math.PI), value("integra(e^(-x^2); -inf; inf)"), 1e-6)
+    }
+
+    @Test
+    fun divergentIntegralsSaySo() {
+        assertNull(text("integrate(1/x; -1; 1)"))
+        assertNull(text("integrate(1/x^2; -1; 1)"))
+        assertNull(text("integrate(1/x; 1; inf)"))
+        assertNull(text("integrate(1/x; 0; 1)"))
+        assertNull(text("integrate(tan(x); 0; 3)"))
+    }
+
+    @Test
+    fun oscillatingImproperIntegralsGiveNoFalseNumber() {
+        Calculator.calculate("integrate(sin(x)/x; 0; inf)")?.let { assertEquals(PI / 2, it.value, 1e-6) }
+        Calculator.calculate("integrate(sin(x^2); 0; inf)")?.let { assertEquals(sqrt(PI / 8), it.value, 1e-6) }
+        assertNull(text("integrate(cos(x); 0; inf)"))
+    }
+
+    @Test
+    fun singularitiesAtTheEndsAndKinksInside() {
+        assertEquals("2", text("integrate(1/sqrt(x); 0; 1)"))
+        assertEquals("4", text("integrate(1/sqrt(abs(x)); -1; 1)"))
+        assertEquals("-1", text("integrate(ln(x); 0; 1)"))
+        assertEquals("10", text("integrate(x^(-0.9); 0; 1)"))
+        assertEquals("0.29", text("integrate(abs(x-0.3); 0; 1)"))
+        assertEquals("2", text("integrate(x^2*e^(-x); 0; inf)"))
+    }
+
+    @Test
+    fun powersOfEPrintAsTheyRead() {
+        assertEquals("(e^x - x*e^x)/e^(2x)", text("diff(x/e^x)"))
+        assertEquals("(-0.5)^2", Symbolic.print(Symbolic.Node.Pow(Symbolic.Node.Num(-0.5), Symbolic.Node.Num(2.0))))
+        assertEquals("(e^x)^x", Symbolic.print(Symbolic.Node.Pow(Symbolic.Node.Fn("exp", Symbolic.Node.Var("x")), Symbolic.Node.Var("x"))))
+        for (input in listOf("x/e^x", "1/e^x", "sin(x)/e^x", "x^2/e^(3x)")) {
+            val d = Symbolic.derivative(Symbolic.parse(input), "x")
+            val again = Symbolic.parse(Symbolic.print(d))
+            for (x in listOf(-1.3, 0.4, 2.2)) {
+                val want = Symbolic.eval(d, mapOf("x" to x))
+                assertEquals("${Symbolic.print(d)} at $x", want, Symbolic.eval(again, mapOf("x" to x)), 1e-9 * maxOf(1.0, abs(want)))
+            }
+        }
     }
 
     @Test

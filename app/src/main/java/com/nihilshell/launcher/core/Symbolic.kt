@@ -406,6 +406,7 @@ object Symbolic {
                 y == 1.0 -> a
                 x != null && y != null && whole(x) && whole(y) && y > 0 -> Node.Num(x.pow(y))
                 a is Node.Const && a.name == "e" -> Node.Fn("exp", b)
+                a is Node.Fn && a.name == "exp" -> Node.Fn("exp", Node.Mul(b, a.a))
                 else -> Node.Pow(a, b)
             }
         }
@@ -450,29 +451,95 @@ object Symbolic {
         }
         is Node.Div -> wrap(n.a, n.a is Node.Add || n.a is Node.Sub) + "/" +
             wrap(n.b, n.b !is Node.Num && n.b !is Node.Var && n.b !is Node.Const && n.b !is Node.Fn)
-        is Node.Pow -> wrap(n.a, n.a !is Node.Num && n.a !is Node.Var && n.a !is Node.Const && n.a !is Node.Fn) + "^" +
+        is Node.Pow -> wrap(n.a, !(n.a is Node.Num && n.a.v >= 0) && n.a !is Node.Var && n.a !is Node.Const && !(n.a is Node.Fn && n.a.name != "exp")) + "^" +
             wrap(n.b, n.b !is Node.Num && n.b !is Node.Var && n.b !is Node.Const)
         is Node.Fn -> if (n.name == "exp") "e^" + wrap(n.a, n.a !is Node.Num && n.a !is Node.Var) else "${n.name}(${print(n.a)})"
     }
 
     private fun wrap(n: Node, parentheses: Boolean): String = if (parentheses) "(${print(n)})" else print(n)
 
-    fun definite(f: (Double) -> Double, a: Double, b: Double): Double {
-        if (a == b) return 0.0
-        if (a > b) return -definite(f, b, a)
-        if (a.isInfinite() && b.isInfinite()) return definite(f, a, 0.0) + definite(f, 0.0, b)
-        if (b.isInfinite()) return simpson({ t -> f(a + t / (1 - t)) / ((1 - t) * (1 - t)) }, 0.0, 1.0 - 1e-12)
-        if (a.isInfinite()) return simpson({ t -> f(b - t / (1 - t)) / ((1 - t) * (1 - t)) }, 0.0, 1.0 - 1e-12)
-        return simpson(f, a, b)
+    // The integral and how far off it may be.
+    fun definite(f: (Double) -> Double, a: Double, b: Double): Pair<Double, Double> {
+        if (a == b) return 0.0 to 0.0
+        if (a > b) return definite(f, b, a).let { (v, e) -> -v to e }
+        if (a.isInfinite() && b.isInfinite()) {
+            val (left, errLeft) = definite(f, a, 0.0)
+            val (right, errRight) = definite(f, 0.0, b)
+            return left + right to errLeft + errRight
+        }
+        if (a.isInfinite() || b.isInfinite()) {
+            val from = if (a.isInfinite()) b else a
+            val way = if (a.isInfinite()) -1.0 else 1.0
+            // What is left past 1e10 must be nothing for Simpson's cut at 1e12 to hold.
+            val tail = listOf(1e10, 1e11, 1e12).maxOf { x -> abs(f(from + way * x) * x) }.let { if (it.isNaN()) Double.POSITIVE_INFINITY else it }
+            return settle({ t -> f(from + way * t / (1 - t)) / ((1 - t) * (1 - t)) }, 0.0, 1.0, 1.0 - 1e-12, tail, 0)
+        }
+        return settle(f, a, b, b, 0.0, 0)
     }
 
-    private fun simpson(f: (Double) -> Double, a: Double, b: Double): Double {
+    private fun settle(f: (Double) -> Double, a: Double, b: Double, end: Double, tail: Double, splits: Int): Pair<Double, Double> {
+        val m = (a + b) / 2
+        if (splits < 3 && f(m).isInfinite()) {
+            val (left, errLeft) = settle(f, a, m, m, 0.0, splits + 1)
+            val (right, errRight) = settle(f, m, b, end, tail, splits + 1)
+            return left + right to errLeft + errRight
+        }
+        val fine = tanhSinh(f, a, b)
+        if (fine.second <= 1e-12 * max(1.0, abs(fine.first))) return fine
+        val rough = simpson(f, a, end).let { (v, e) -> v to e + tail }
+        return if (rough.second < fine.second) rough else fine
+    }
+
+    // Tanh-sinh: the nodes crowd toward both ends, so a singularity there costs nothing.
+    private fun tanhSinh(f: (Double) -> Double, a: Double, b: Double): Pair<Double, Double> {
+        val r = (b - a) / 2
+        var sum = f(a + r) * PI / 2 * r
+        var h = 1.0
+        var last = Double.NaN
+        var err = Double.POSITIVE_INFINITY
+        if (!sum.isFinite()) return Double.NaN to err
+        for (level in 0..10) {
+            var edgeLeft = 0.0
+            var edgeRight = 0.0
+            var k = 1
+            while (true) {
+                val t = k * h
+                val u = PI / 2 * sinh(t)
+                val d = 2 * r / (1 + exp(2 * u))
+                if (d < 1e-150 || (a + d == a && b - d == b)) break
+                val w = r * PI / 2 * cosh(t) / (cosh(u) * cosh(u))
+                if (a + d != a) {
+                    val y = w * f(a + d)
+                    if (!y.isFinite()) return Double.NaN to Double.POSITIVE_INFINITY
+                    sum += y
+                    edgeLeft = abs(y)
+                }
+                if (b - d != b) {
+                    val y = w * f(b - d)
+                    if (!y.isFinite()) return Double.NaN to Double.POSITIVE_INFINITY
+                    sum += y
+                    edgeRight = abs(y)
+                }
+                k += if (level == 0) 1 else 2
+            }
+            val estimate = sum * h
+            err = max(abs(estimate - last), max(edgeLeft, edgeRight))
+            if (level >= 6 && err <= 1e-12 * max(1.0, abs(estimate))) return estimate to err
+            last = estimate
+            h /= 2
+        }
+        return last to err
+    }
+
+    // Adaptive Simpson, for kinks and jumps inside; what didn't settle by the end counts as error.
+    private fun simpson(f: (Double) -> Double, a: Double, b: Double): Pair<Double, Double> {
         fun safe(x: Double): Double = f(x).let { if (it.isFinite()) it else f(x + 1e-12 * max(1.0, abs(x))) }
         val fa = safe(a)
         val fb = safe(b)
         val m = (a + b) / 2
         val fm = safe(m)
         var calls = 0
+        var unsettled = 0.0
         fun step(a: Double, b: Double, fa: Double, fm: Double, fb: Double, whole: Double, eps: Double, depth: Int): Double {
             val m = (a + b) / 2
             val lm = (a + m) / 2
@@ -483,11 +550,16 @@ object Symbolic {
             val left = (m - a) / 6 * (fa + 4 * flm + fm)
             val right = (b - m) / 6 * (fm + 4 * frm + fb)
             val delta = left + right - whole
-            if (depth <= 0 || calls > 200000 || abs(delta) <= 15 * eps) return left + right + delta / 15
+            if (abs(delta) <= 15 * eps) return left + right + delta / 15
+            if (depth <= 0 || calls > 200000 || !delta.isFinite()) {
+                unsettled += abs(delta)
+                return left + right + delta / 15
+            }
             return step(a, m, fa, flm, fm, left, eps / 2, depth - 1) + step(m, b, fm, frm, fb, right, eps / 2, depth - 1)
         }
         val whole = (b - a) / 6 * (fa + 4 * fm + fb)
-        return step(a, b, fa, fm, fb, whole, 1e-10, 48)
+        val value = step(a, b, fa, fm, fb, whole, 1e-10, 48)
+        return value to if (unsettled.isNaN()) Double.POSITIVE_INFINITY else unsettled + 1e-10
     }
 
     private const val EPS = 2.220446049250313e-16
@@ -773,9 +845,9 @@ object Symbolic {
         if (bounds.size != 2) throw Error("two bounds")
         val a = number(bounds[0])
         val b = number(bounds[1])
-        val value = definite(function(f, v), a, b)
-        if (!value.isFinite()) throw Error("it doesn't converge")
-        val exact = if (abs(value - Math.rint(value)) < 1e-9) Math.rint(value) else value
+        val (value, err) = definite(function(f, v), a, b)
+        if (!value.isFinite() || !(err <= 1e-6 * max(1.0, abs(value)))) throw Error("it doesn't converge")
+        val exact = if (abs(value - Math.rint(value)) < max(1e-9, 10 * err)) Math.rint(value) else trusted(value, 10 * err)
         return Calculator.Answer(exact, Calculator.format(exact))
     }
 
