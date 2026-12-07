@@ -36,7 +36,6 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── QrDecoder.kt       the deck's QR reader
 │   ├── TaskBoard.kt       the kanban and how two boards merge
 │   ├── Actions.kt         the "> actions"
-│   ├── LedFont.kt         5 × 7 LED digits
 │   ├── DotMatrix.kt       a photo as LEDs (pure Kotlin)
 │   ├── DotRender.kt       decoding and drawing for the studio
 │   ├── Prefs.kt           everything NIHIL remembers

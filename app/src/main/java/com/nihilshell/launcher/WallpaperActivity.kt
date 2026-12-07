@@ -48,6 +48,8 @@ class WallpaperActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var controls: LinearLayout
     private lateinit var dots: Choice
+    private lateinit var again: KeyButton
+    private lateinit var applyKey: KeyButton
 
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -78,7 +80,7 @@ class WallpaperActivity : Activity() {
         setContentView(column)
         column.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            column.setPadding(bars.left + dp(20), bars.top + dp(16), bars.right + dp(20), bars.bottom + dp(16))
+            column.setPadding(bars.left + dp(Nihil.Space.DRAWER_PADDING), bars.top + dp(16), bars.right + dp(Nihil.Space.DRAWER_PADDING), bars.bottom + dp(16))
             insets
         }
 
@@ -86,17 +88,18 @@ class WallpaperActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(text(getString(R.string.studio_title), 22f, Nihil.INK, Nihil.fonts(this).sans), llp(0, WRAP, 1f))
-        header.addView(KeyButton(this, getString(R.string.studio_pick)).apply { setOnClickListener { pick() } })
+        header.addView(text(getString(R.string.studio_title), Nihil.Text.HEADING, Nihil.INK, Nihil.fonts(this).sans), llp(0, WRAP, 1f))
+        again = KeyButton(this, getString(R.string.studio_pick)).apply { setOnClickListener { pick() } }
+        header.addView(again)
         column.addView(header, llp(MATCH, WRAP))
 
         val stage = AspectFrame(this, screenW.toFloat() / screenH)
         preview = ImageView(this).apply {
             scaleType = ImageView.ScaleType.FIT_CENTER
-            background = rounded(Nihil.VOID, dp(22f), dp(1), Nihil.LINE)
+            background = rounded(Nihil.VOID, dp(Nihil.Radius.DRAWER), dp(1), Nihil.LINE)
             outlineProvider = object : ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) =
-                    outline.setRoundRect(0, 0, view.width, view.height, dp(22f))
+                    outline.setRoundRect(0, 0, view.width, view.height, dp(Nihil.Radius.DRAWER))
             }
             clipToOutline = true
         }
@@ -105,7 +108,7 @@ class WallpaperActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(28), 0, dp(28), 0)
-            addView(text(getString(R.string.studio_empty), 15f, Nihil.DIM, Nihil.fonts(this@WallpaperActivity).sans).apply {
+            addView(text(getString(R.string.studio_empty), Nihil.Text.BODY, Nihil.DIM, Nihil.fonts(this@WallpaperActivity).sans).apply {
                 gravity = Gravity.CENTER
                 setLineSpacing(dp(4f), 1f)
             })
@@ -132,6 +135,7 @@ class WallpaperActivity : Activity() {
         controls.addView(labelled(R.string.studio_dots, dots))
 
         val apply = KeyButton(this, getString(R.string.studio_apply_button), accent = true)
+        applyKey = apply
         apply.setOnClickListener {
             AppMenu(this).show(anchor = apply, title = getString(R.string.studio_where), items = listOf(
                 AppMenu.Item(LineIcon.Shape.HOME, getString(R.string.apply_home)) { apply(WallpaperManager.FLAG_SYSTEM) },
@@ -142,12 +146,12 @@ class WallpaperActivity : Activity() {
             ))
         }
         controls.addView(apply, llp(WRAP, WRAP).apply { topMargin = dp(16) })
-        status = mono("", 11f, Nihil.DIM).apply {
+        status = mono(color = Nihil.DIM).apply {
             gravity = Gravity.CENTER
             minHeight = dp(18)
         }
-        controls.addView(status, llp(MATCH, WRAP).apply { topMargin = dp(14) })
         column.addView(controls, llp(MATCH, WRAP))
+        column.addView(status, llp(MATCH, WRAP).apply { topMargin = dp(14) })
         showControls(false)
     }
 
@@ -159,19 +163,15 @@ class WallpaperActivity : Activity() {
     private fun labelled(label: Int, control: View): View = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        addView(mono(getString(label), 11f, Nihil.MUTED), llp(dp(92), WRAP))
+        addView(mono(getString(label)), llp(dp(92), WRAP))
         addView(control, llp(WRAP, WRAP))
     }
 
+    // Nothing to set before there is a photo; while one renders, nothing to apply.
     private fun showControls(on: Boolean) {
-        controls.alpha = if (on) 1f else 0.35f
-        setEnabledDeep(controls, on)
+        controls.visibility = if (on) View.VISIBLE else View.GONE
+        again.visibility = if (on || cover != null) View.VISIBLE else View.GONE
         empty.visibility = if (on || cover != null) View.GONE else View.VISIBLE
-    }
-
-    private fun setEnabledDeep(view: View, enabled: Boolean) {
-        view.isEnabled = enabled
-        if (view is android.view.ViewGroup) for (i in 0 until view.childCount) setEnabledDeep(view.getChildAt(i), enabled)
     }
 
     @Suppress("DEPRECATION")
@@ -214,6 +214,7 @@ class WallpaperActivity : Activity() {
         val job = ++generation
         val pitch = pitches[dots.selected]
         status.text = getString(R.string.studio_rendering)
+        applyKey.isEnabled = false
         worker.execute {
             val bitmap = runCatching { DotRender.render(DotRender.grid(photo, pitch), screenW, screenH) }.getOrNull()
             main.post {
@@ -225,6 +226,7 @@ class WallpaperActivity : Activity() {
                 result = bitmap
                 preview.setImageBitmap(bitmap)
                 status.text = ""
+                applyKey.isEnabled = true
                 showControls(true)
             }
         }

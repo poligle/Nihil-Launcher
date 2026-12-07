@@ -1,5 +1,18 @@
 # Changelog
 
+- The desktop's design tokens, by name (`ui/Nihil.kt`): muted is #858585, as on the desktop,
+  so the sums' line and the fields' placeholders read at 4.5:1 or more, and there are faint,
+  code, the scrim, the pulse and the scales of text, dots, radii and spacing, one pixel of
+  the desktop to one dp. Each piece measures what the desktop's does: the drawer's field in
+  Space Mono at 13, its rows and the menu's at 48 with the text at 14 and the chosen one in
+  Medium, the sums in dots at 56, the favourites at 22, the keys' hints, the cards and the
+  menu rounded as there, a task on a card of its own, the day and date on one line, the
+  cover of what plays in dots, and the pages 24 from their sides. A key is drawn 36 high in
+  48 to the touch, and what can't be used is faint: the studio shows its settings once
+  there is a photo and greys out Apply while it renders. Pressing is the desktop's hover,
+  not a white flash. One scrim, black at 60%, darkens the wallpaper and the favourites, and
+  the QR's bands are black. The motion is the desktop's: one curve everywhere, Vector's
+  arrival, exit and flash, the charging sweep a step every half second and the light's rise.
 - Away from the computer the phone tries less: the webs' icons, asked for at every return
   to the home screen while one was missing, are asked for again a quarter of an hour after
   the computer didn't answer, never over Bluetooth, and nothing of them runs on the main

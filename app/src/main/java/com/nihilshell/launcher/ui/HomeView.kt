@@ -45,16 +45,15 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
         gravity = Gravity.CENTER
         maxLines = 1
     }
-    private val day = context.mono(size = 12f, color = Nihil.DIM)
-    private val date = context.text("", 14f, Nihil.MUTED)
+    private val date = context.text("", Nihil.Text.LARGE, Nihil.DIM)
     private val gauge = LedGauge(context)
-    private val battery = context.mono(size = 11f, color = Nihil.DIM)
-    private val alarm = context.mono(size = 11f, color = Nihil.DIM)
+    private val battery = context.mono(color = Nihil.DIM)
+    private val alarm = context.mono(color = Nihil.DIM)
     private val unread = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
     }
-    private val unreadMore = context.mono(size = 11f, color = Nihil.DIM)
+    private val unreadMore = context.mono(color = Nihil.DIM)
     private val favorites = ReorderGrid(context, 1, context.dp(52))
     private val favoritesHolder = FrameLayout(context)
     private val favoritesScroll = object : ScrollView(context) {
@@ -69,7 +68,7 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
         clipToOutline = true
     }
     private var shownKeys: List<String> = emptyList()
-    private val empty = context.mono(context.getString(R.string.favorites_empty), 11f, Nihil.DIM)
+    private val empty = context.mono(context.getString(R.string.favorites_empty), color = Nihil.DIM)
 
     private val scrim = Paint()
     private var bottomShade: Shader? = null
@@ -88,11 +87,10 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
         header.clipChildren = false
         header.clipToPadding = false
 
-        card.background = rounded(Nihil.VOID, context.dp(22f), context.dp(1), Nihil.LINE)
+        card.background = rounded(Nihil.VOID, context.dp(Nihil.Radius.DRAWER), context.dp(1), Nihil.LINE)
         card.setPadding(context.dp(20), context.dp(18), context.dp(20), context.dp(16))
         card.addView(clock, llp(MATCH, WRAP))
-        card.addView(day, llp(WRAP, WRAP).apply { topMargin = context.dp(6) })
-        card.addView(date, llp(WRAP, WRAP).apply { topMargin = context.dp(4) })
+        card.addView(date, llp(WRAP, WRAP).apply { topMargin = context.dp(6) })
         card.addView(context.rule(), llp(MATCH, context.dp(1)).apply {
             topMargin = context.dp(16)
             bottomMargin = context.dp(12)
@@ -109,7 +107,7 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
 
         unread.addView(unreadMore)
         unread.setOnClickListener { host.openShade() }
-        unread.background = ripple(context.dp(12f))
+        unread.background = ripple(context.dp(Nihil.Radius.CONTROL))
         unread.setPadding(0, context.dp(6), context.dp(6), context.dp(2))
         card.addView(unread, llp(MATCH, WRAP).apply { topMargin = context.dp(8) })
 
@@ -160,8 +158,8 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
             }
         }
         val locale = Locale.getDefault()
-        day.text = SimpleDateFormat("EEEE", locale).format(now).replaceFirstChar { it.titlecase(locale) }
-        date.text = SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale).format(now)
+        date.text = SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale).format(now)
+            .replaceFirstChar { it.titlecase(locale) }
     }
 
     fun updateBattery(level: Int, charging: Boolean) {
@@ -257,7 +255,7 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(context.dp(8), 0, context.dp(14), 0)
-                background = ripple(context.dp(16f))
+                background = ripple(context.dp(Nihil.Radius.ROW))
                 contentDescription = entry.label
                 setOnClickListener { host.launch(entry, this) }
                 setOnLongClickListener {
@@ -272,7 +270,7 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
                 icon.bindIcon(entry, size, style)
                 row.addView(icon, llp(size, size).apply { marginEnd = context.dp(16) })
             }
-            val label = context.text(entry.label, 24f, Nihil.INK, fonts.sans, -0.01f).apply {
+            val label = context.text(entry.label, Nihil.Text.HEADING, Nihil.INK, fonts.sans, -0.01f).apply {
                 maxLines = 1
                 setShadowLayer(context.dp(8f), 0f, 0f, 0x80000000.toInt())
             }
@@ -285,7 +283,7 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
         val w = width.toFloat()
         val h = height.toFloat()
         if (dim) {
-            canvas.drawColor(0x8C000000.toInt())
+            canvas.drawColor(Nihil.SCRIM)
             return
         }
         val cardEnd = h - bandBottom
@@ -294,7 +292,7 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
         val key = "$w $h $bandBottom $shadeLeft"
         if (key != shadeFor) {
             shadeFor = key
-            val rising = LinearGradient(0f, bottomStart, 0f, cardEnd, 0, 0xA6000000.toInt(), Shader.TileMode.CLAMP)
+            val rising = LinearGradient(0f, bottomStart, 0f, cardEnd, 0, Nihil.SCRIM, Shader.TileMode.CLAMP)
             bottomShade = if (shadeLeft <= 0) rising else ComposeShader(
                 rising,
                 LinearGradient(fadeFrom, 0f, shadeLeft + context.dp(8f), 0f, 0, 0xFF000000.toInt(), Shader.TileMode.CLAMP),

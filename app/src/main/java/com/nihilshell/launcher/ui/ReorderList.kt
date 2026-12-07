@@ -74,7 +74,7 @@ class ReorderList(context: Context, private val gap: Int) : ViewGroup(context) {
         target = from
         grabY = downY - child.top
         child.translationZ = 8 * resources.displayMetrics.density
-        child.animate().scaleX(1.03f).scaleY(1.03f).alpha(0.92f).setDuration(Nihil.FAST).start()
+        child.animate().scaleX(1.03f).scaleY(1.03f).alpha(0.92f).setDuration(Nihil.FAST).setInterpolator(EASE).start()
         child.performHapticFeedback(HapticFeedbackConstants.DRAG_START)
         parent?.requestDisallowInterceptTouchEvent(true)
     }

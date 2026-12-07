@@ -145,7 +145,7 @@ class Halo(private val view: View) {
 
     private companion object {
         const val SWEEP = 1100L
-        const val RISE = 1500L
+        const val RISE = 1800L
         val IN_OUT_CUBIC = PathInterpolator(0.65f, 0f, 0.35f, 1f)
     }
 }

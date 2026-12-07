@@ -12,6 +12,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.util.TypedValue
 import android.view.Gravity
@@ -25,10 +26,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 val EASE = PathInterpolator(0.2f, 0f, 0f, 1f)
+val OUT_CUBIC = PathInterpolator(0.33f, 1f, 0.68f, 1f)
+val IN_CUBIC = PathInterpolator(0.32f, 0f, 0.67f, 0f)
 
 fun Context.text(
     value: CharSequence = "",
-    size: Float = 16f,
+    size: Float = Nihil.Text.LARGE,
     color: Int = Nihil.INK,
     face: Typeface = Nihil.fonts(this).sans,
     spacing: Float = 0f,
@@ -41,7 +44,7 @@ fun Context.text(
     includeFontPadding = false
 }
 
-fun Context.mono(value: CharSequence = "", size: Float = 11f, color: Int = Nihil.MUTED): TextView =
+fun Context.mono(value: CharSequence = "", size: Float = Nihil.Text.LABEL, color: Int = Nihil.MUTED): TextView =
     text(value, size, color, Nihil.fonts(this).mono)
 
 fun rounded(color: Int, radius: Float, strokeWidth: Int = 0, strokeColor: Int = 0): GradientDrawable =
@@ -53,7 +56,7 @@ fun rounded(color: Int, radius: Float, strokeWidth: Int = 0, strokeColor: Int = 
 
 fun ripple(radius: Float, content: Drawable? = null): RippleDrawable =
     RippleDrawable(
-        ColorStateList.valueOf(0x24FFFFFF),
+        ColorStateList.valueOf(withAlpha(Nihil.INK, 0.11f)),
         content,
         GradientDrawable().apply {
             setColor(Nihil.INK)
@@ -70,26 +73,46 @@ fun llp(width: Int, height: Int, weight: Float = 0f) = LinearLayout.LayoutParams
 const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
 const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
-class KeyButton(context: Context, label: CharSequence, accent: Boolean = false, danger: Boolean = false) : TextView(context) {
+// Drawn as the desktop's, 36 high, in 48 to the touch. Armed, a second tap does it: ringed in red then, never at rest.
+class KeyButton(context: Context, label: CharSequence, private val accent: Boolean = false) : TextView(context) {
+    private val ready = true
+    private val radius = context.dp(Nihil.Radius.CONTROL)
+    private val inset = context.dp((Nihil.TOUCH - 36) / 2)
+
+    var armed = false
+        set(value) {
+            field = value
+            paint()
+        }
+
     init {
         text = label
         typeface = Nihil.fonts(context).mono
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, Nihil.Text.LABEL)
         includeFontPadding = false
         gravity = Gravity.CENTER
-        minHeight = context.dp(38)
-        minWidth = context.dp(38)
-        setPadding(context.dp(16), 0, context.dp(16), 0)
-        val radius = context.dp(8f)
+        minHeight = context.dp(Nihil.TOUCH)
+        minWidth = context.dp(Nihil.TOUCH)
+        setPadding(context.dp(14), 0, context.dp(14), 0)
+        isClickable = true
+        isFocusable = true
+        paint()
+    }
+
+    override fun setEnabled(enabled: Boolean) {
+        super.setEnabled(enabled)
+        if (ready) paint()
+    }
+
+    private fun paint() {
         val (fill, edge, ink) = when {
-            danger -> Triple(Nihil.SIGNAL, Nihil.SIGNAL, Nihil.INK)
+            !isEnabled -> Triple(Nihil.SURFACE, Nihil.LINE, Nihil.FAINT)
+            armed -> Triple(Nihil.SURFACE, Nihil.SIGNAL, Nihil.INK)
             accent -> Triple(Nihil.INK, Nihil.INK, Nihil.VOID)
             else -> Triple(Nihil.SURFACE, Nihil.LINE, Nihil.DIM)
         }
         setTextColor(ink)
-        background = ripple(radius, rounded(fill, radius, context.dp(1), edge))
-        isClickable = true
-        isFocusable = true
+        background = InsetDrawable(ripple(radius, rounded(fill, radius, context.dp(1), edge)), 0, inset, 0, inset)
     }
 }
 
@@ -186,7 +209,7 @@ class Choice(
     init {
         orientation = HORIZONTAL
         options.forEachIndexed { index, label ->
-            val item = context.text(label, 14f, Nihil.MUTED).apply {
+            val item = context.text(label, Nihil.Text.BODY, Nihil.MUTED).apply {
                 gravity = Gravity.CENTER
                 minHeight = context.dp(36)
                 setOnClickListener { select(index, notify = true) }
@@ -199,17 +222,27 @@ class Choice(
 
     fun select(index: Int, notify: Boolean) {
         selected = index
-        items.forEachIndexed { i, item ->
-            val on = i == index
-            item.setTextColor(if (on) Nihil.INK else Nihil.MUTED)
-            item.isSelected = on
-            item.background = if (on) Underline(context.dp(2f)) else null
-        }
+        paint()
         if (notify) onSelect(index)
     }
 
-    private class Underline(private val thickness: Float) : Drawable() {
-        private val paint = Paint().apply { color = Nihil.INK }
+    override fun setEnabled(enabled: Boolean) {
+        super.setEnabled(enabled)
+        items.forEach { it.isEnabled = enabled }
+        paint()
+    }
+
+    private fun paint() {
+        items.forEachIndexed { i, item ->
+            val on = i == selected
+            item.setTextColor(if (!isEnabled) Nihil.FAINT else if (on) Nihil.INK else Nihil.MUTED)
+            item.isSelected = on
+            item.background = if (on) Underline(context.dp(2f), if (isEnabled) Nihil.INK else Nihil.OFF) else null
+        }
+    }
+
+    private class Underline(private val thickness: Float, color: Int) : Drawable() {
+        private val paint = Paint().apply { this.color = color }
         override fun draw(canvas: Canvas) {
             val b = bounds
             canvas.drawRect(b.left.toFloat(), b.bottom - thickness, b.right.toFloat(), b.bottom.toFloat(), paint)
@@ -222,14 +255,14 @@ class Choice(
 }
 
 class Notice(context: Context) : LinearLayout(context) {
-    private val message = context.text("", 14f, Nihil.INK)
-    private val hide = Runnable { animate().alpha(0f).translationY(context.dp(8f)).setDuration(Nihil.NORMAL).start() }
+    private val message = context.text("", Nihil.Text.BODY, Nihil.INK)
+    private val hide = Runnable { animate().alpha(0f).translationY(context.dp(8f)).setDuration(Nihil.NORMAL).setInterpolator(EASE).start() }
 
     init {
         orientation = VERTICAL
-        setPadding(context.dp(16), context.dp(12), context.dp(18), context.dp(13))
-        background = rounded(Nihil.VOID, context.dp(16f), context.dp(1), Nihil.LINE)
-        addView(context.mono(context.getString(com.nihilshell.launcher.R.string.app_name), 11f, Nihil.MUTED))
+        setPadding(context.dp(Nihil.Space.ROW_PADDING), context.dp(Nihil.Space.FIELD_PADDING), context.dp(Nihil.Space.ROW_PADDING), context.dp(Nihil.Space.FIELD_PADDING))
+        background = rounded(Nihil.VOID, context.dp(Nihil.Radius.CARD), context.dp(1), Nihil.LINE)
+        addView(context.mono(context.getString(com.nihilshell.launcher.R.string.app_name)))
         addView(message, llp(WRAP, WRAP).apply { topMargin = context.dp(6) })
         alpha = 0f
         isClickable = false
@@ -246,14 +279,14 @@ class Notice(context: Context) : LinearLayout(context) {
     override fun onTouchEvent(event: MotionEvent?): Boolean = false
 }
 
-fun Context.rule(): View = View(this).apply { background = ColorDrawable(withAlpha(Nihil.LINE, 0.6f)) }
+fun Context.rule(): View = View(this).apply { background = ColorDrawable(Nihil.LINE) }
 
-fun Context.keycap(key: String): TextView = mono(key, 10f, Nihil.DIM).apply {
+fun Context.keycap(key: String): TextView = mono(key, Nihil.Text.LABEL, Nihil.DIM).apply {
     gravity = Gravity.CENTER
-    minWidth = dp(22)
-    minHeight = dp(22)
-    setPadding(dp(6), 0, dp(6), 0)
-    background = rounded(Nihil.SURFACE, dp(5f), dp(1), Nihil.LINE)
+    minWidth = dp(20)
+    minHeight = dp(20)
+    setPadding(dp(Nihil.Space.GRID_GAP), 0, dp(Nihil.Space.GRID_GAP), 0)
+    background = rounded(Nihil.SURFACE, dp(Nihil.Radius.SMALL), dp(1), Nihil.LINE)
 }
 
 fun blend(from: Int, to: Int, t: Float): Int {

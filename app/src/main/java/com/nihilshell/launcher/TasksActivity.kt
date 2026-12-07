@@ -23,8 +23,6 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.WindowInsets
-import android.view.animation.AccelerateInterpolator
-import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -40,10 +38,13 @@ import com.nihilshell.launcher.deck.Vector
 import com.nihilshell.launcher.deck.VectorAction
 import com.nihilshell.launcher.ui.AppMenu
 import com.nihilshell.launcher.ui.Choice
+import com.nihilshell.launcher.ui.EASE
+import com.nihilshell.launcher.ui.IN_CUBIC
 import com.nihilshell.launcher.ui.LineIcon
 import com.nihilshell.launcher.ui.MATCH
 import com.nihilshell.launcher.ui.Nihil
 import com.nihilshell.launcher.ui.Notice
+import com.nihilshell.launcher.ui.OUT_CUBIC
 import com.nihilshell.launcher.ui.ReorderList
 import com.nihilshell.launcher.ui.VectorBox
 import com.nihilshell.launcher.ui.WRAP
@@ -93,8 +94,8 @@ class TasksActivity : Activity() {
         window.isNavigationBarContrastEnforced = false
         val fonts = Nihil.fonts(this)
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        column.addView(text(getString(R.string.tasks_title), 22f, Nihil.INK), llp(MATCH, WRAP))
-        status = mono("", 11f, Nihil.MUTED)
+        column.addView(text(getString(R.string.tasks_title), Nihil.Text.HEADING, Nihil.INK), llp(MATCH, WRAP))
+        status = mono()
         column.addView(status, llp(MATCH, WRAP).apply { topMargin = dp(6) })
         column.addView(vectorBox(), llp(MATCH, WRAP).apply { topMargin = dp(18) })
         tabs = Choice(this, titles(), 0) { show(it) }
@@ -107,16 +108,19 @@ class TasksActivity : Activity() {
         column.addView(scroll, llp(MATCH, 0, 1f).apply { topMargin = dp(12) })
 
         field = EditText(this).apply {
-            typeface = fonts.sans
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            typeface = fonts.mono
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, Nihil.Text.SMALL)
             setTextColor(Nihil.INK)
             setHintTextColor(Nihil.MUTED)
             hint = "+ " + getString(R.string.tasks_new)
             isSingleLine = true
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             imeOptions = EditorInfo.IME_ACTION_DONE
-            setPadding(dp(16), 0, dp(16), 0)
-            background = rounded(Nihil.SURFACE, dp(12f), dp(1), Nihil.LINE)
+            setPadding(dp(Nihil.Space.FIELD_PADDING), 0, dp(Nihil.Space.FIELD_PADDING), 0)
+            background = rounded(Nihil.SURFACE, dp(Nihil.Radius.CONTROL), dp(1), Nihil.LINE)
+            setOnFocusChangeListener { _, focused ->
+                background = rounded(Nihil.SURFACE, dp(Nihil.Radius.CONTROL), dp(1), if (focused) Nihil.MUTED else Nihil.LINE)
+            }
             setOnEditorActionListener { _, _, _ ->
                 val typed = text.toString()
                 if (typed.isNotBlank()) {
@@ -127,7 +131,7 @@ class TasksActivity : Activity() {
                 true
             }
         }
-        column.addView(field, llp(MATCH, dp(50)).apply { topMargin = dp(10) })
+        column.addView(field, llp(MATCH, dp(Nihil.TOUCH)).apply { topMargin = dp(10) })
 
         notice = Notice(this)
         val root = FrameLayout(this).apply { setBackgroundColor(Nihil.VOID) }
@@ -135,7 +139,7 @@ class TasksActivity : Activity() {
         root.addView(notice, lp(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         root.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout())
-            column.setPadding(bars.left + dp(24), bars.top + dp(24), bars.right + dp(24), bars.bottom + dp(16))
+            column.setPadding(bars.left + dp(Nihil.Space.DRAWER_PADDING), bars.top + dp(Nihil.Space.DRAWER_PADDING), bars.right + dp(Nihil.Space.DRAWER_PADDING), bars.bottom + dp(16))
             (notice.layoutParams as FrameLayout.LayoutParams).bottomMargin = bars.bottom + dp(84)
             insets
         }
@@ -204,13 +208,13 @@ class TasksActivity : Activity() {
         preview = picture()
         row.addView(preview, llp(dp(48), dp(48)).apply { marginEnd = dp(14) })
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        texts.addView(mono(getString(R.string.vector), 11f, Nihil.MUTED), llp(WRAP, WRAP))
-        vectorTitle = text("", 14f, Nihil.INK).apply {
+        texts.addView(mono(getString(R.string.vector)), llp(WRAP, WRAP))
+        vectorTitle = text("", Nihil.Text.BODY, Nihil.INK).apply {
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
         }
         texts.addView(vectorTitle, llp(MATCH, WRAP).apply { topMargin = dp(5) })
-        vectorDetail = mono("", 10f, Nihil.MUTED)
+        vectorDetail = mono()
         texts.addView(vectorDetail, llp(MATCH, WRAP).apply { topMargin = dp(4) })
         row.addView(texts, llp(0, WRAP, 1f))
         emptyKeys = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -233,7 +237,7 @@ class TasksActivity : Activity() {
         }
         outgoingPicture = picture()
         outgoing.addView(outgoingPicture, llp(dp(48), dp(48)).apply { marginEnd = dp(14) })
-        outgoingTitle = text("", 14f, Nihil.INK).apply {
+        outgoingTitle = text("", Nihil.Text.BODY, Nihil.INK).apply {
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
         }
@@ -246,7 +250,7 @@ class TasksActivity : Activity() {
         scaleType = ImageView.ScaleType.CENTER_CROP
         clipToOutline = true
         outlineProvider = object : ViewOutlineProvider() {
-            override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, dp(8f))
+            override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, dp(Nihil.Radius.SMALL))
         }
     }
 
@@ -270,21 +274,25 @@ class TasksActivity : Activity() {
         if (shown && item?.id == shownId) return
         when {
             !animate || !shown -> render(item)
-            item == null -> content.animate().scaleX(0.6f).scaleY(0.6f).alpha(0f).setDuration(260)
-                .setInterpolator(AccelerateInterpolator())
+            item == null -> content.animate().scaleX(0.25f).scaleY(0.25f).alpha(0f).setDuration(LEAVE)
+                .setInterpolator(IN_CUBIC)
                 .withEndAction {
                     if (isDestroyed) return@withEndAction
                     render(Vector.waiting(this))
                     content.scaleX = 1f
                     content.scaleY = 1f
-                    content.animate().alpha(1f).setDuration(200).setInterpolator(DecelerateInterpolator()).start()
+                    content.alpha = 1f
                 }.start()
             else -> {
                 render(item)
-                content.scaleX = 0.85f
-                content.scaleY = 0.85f
+                content.scaleX = 0.82f
+                content.scaleY = 0.82f
                 content.alpha = 0f
-                content.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(320).setInterpolator(DecelerateInterpolator()).start()
+                content.animate().scaleX(1f).scaleY(1f).setDuration(Nihil.DRAWER).setInterpolator(OUT_CUBIC).start()
+                android.animation.ObjectAnimator.ofFloat(content, View.ALPHA, 1f).apply {
+                    duration = Nihil.NORMAL
+                    interpolator = OUT_CUBIC
+                }.start()
             }
         }
     }
@@ -447,11 +455,11 @@ class TasksActivity : Activity() {
         outgoing.alpha = 1f
         outgoing.visibility = View.VISIBLE
         content.alpha = 0f
-        outgoing.animate().scaleX(0.06f).scaleY(0.06f).alpha(0f).setStartDelay(220).setDuration(520)
-            .setInterpolator(AccelerateInterpolator())
+        outgoing.animate().scaleX(0.06f).scaleY(0.06f).alpha(0f).setStartDelay(160).setDuration(520)
+            .setInterpolator(IN_CUBIC)
             .withEndAction {
                 outgoing.visibility = View.GONE
-                content.animate().alpha(1f).setDuration(200).start()
+                content.animate().alpha(1f).setDuration(Nihil.NORMAL).setInterpolator(EASE).start()
             }.start()
     }
 
@@ -478,7 +486,7 @@ class TasksActivity : Activity() {
         list.removeAllViews()
         val cards = tasks.board.cards.filter { it.column == index }
         if (cards.isEmpty()) {
-            list.addView(text(getString(R.string.tasks_empty), 14f, Nihil.MUTED), llp(MATCH, WRAP).apply { topMargin = dp(16) })
+            list.addView(text(getString(R.string.tasks_empty), Nihil.Text.BODY, Nihil.MUTED), llp(MATCH, WRAP).apply { topMargin = dp(16) })
         }
         val rows = ReorderList(this, dp(8))
         rows.onReorder = { from, to ->
@@ -510,17 +518,17 @@ class TasksActivity : Activity() {
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(48)
         setPadding(dp(14), dp(6), dp(6), dp(6))
-        val r = dp(10f)
-        background = ripple(r, rounded(Nihil.VOID, r, dp(1), Nihil.LINE))
+        val r = dp(Nihil.Radius.ROW)
+        background = ripple(r, rounded(Nihil.SURFACE, r, dp(1), Nihil.LINE))
         val dot = View(this@TasksActivity).apply {
             background = when (card.column) {
-                0 -> rounded(0, dp(4f), dp(1), Nihil.DIM)
-                1 -> rounded(Nihil.INK, dp(4f))
-                else -> rounded(Nihil.MUTED, dp(4f))
+                0 -> rounded(0, dp(3f), dp(1), Nihil.MUTED)
+                1 -> rounded(Nihil.INK, dp(3f))
+                else -> rounded(Nihil.MUTED, dp(3f))
             }
         }
-        addView(dot, llp(dp(8), dp(8)).apply { marginEnd = dp(12) })
-        addView(text(card.text, 15f, if (card.column == 2) Nihil.MUTED else Nihil.INK).apply {
+        addView(dot, llp(dp(6), dp(6)).apply { marginEnd = dp(12) })
+        addView(text(card.text, Nihil.Text.BODY, if (card.column == 2) Nihil.MUTED else Nihil.INK).apply {
             setPadding(0, dp(4), 0, dp(4))
             if (card.column == 2) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
         }, llp(0, WRAP, 1f))
@@ -635,5 +643,6 @@ class TasksActivity : Activity() {
     private companion object {
         const val REQUEST_PICK = 11
         const val REQUEST_NOTIFY = 12
+        const val LEAVE = 300L
     }
 }

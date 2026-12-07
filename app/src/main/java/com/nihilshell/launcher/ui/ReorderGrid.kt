@@ -95,7 +95,7 @@ class ReorderGrid(context: Context, columns: Int, private val cellHeight: Int) :
         grabX = downX - child.left
         grabY = downY - child.top
         child.translationZ = 8 * resources.displayMetrics.density
-        child.animate().scaleX(1.06f).scaleY(1.06f).alpha(0.92f).setDuration(Nihil.FAST).start()
+        child.animate().scaleX(1.06f).scaleY(1.06f).alpha(0.92f).setDuration(Nihil.FAST).setInterpolator(EASE).start()
         child.performHapticFeedback(android.view.HapticFeedbackConstants.DRAG_START)
         parent?.requestDisallowInterceptTouchEvent(true)
         onStart?.invoke()
@@ -166,6 +166,6 @@ class ReorderGrid(context: Context, columns: Int, private val cellHeight: Int) :
     }
 
     private fun makeRoomBack() {
-        for (i in 0 until childCount) getChildAt(i).animate().translationX(0f).translationY(0f).setDuration(Nihil.FAST).start()
+        for (i in 0 until childCount) getChildAt(i).animate().translationX(0f).translationY(0f).setDuration(Nihil.FAST).setInterpolator(EASE).start()
     }
 }

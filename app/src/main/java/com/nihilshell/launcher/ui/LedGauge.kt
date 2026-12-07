@@ -93,6 +93,6 @@ class LedGauge(context: Context, private val count: Int = 10, private val warns:
     }
 
     private companion object {
-        const val STEP = 160L
+        const val STEP = 500L
     }
 }

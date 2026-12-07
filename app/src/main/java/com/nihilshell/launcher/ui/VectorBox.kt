@@ -10,6 +10,7 @@ import android.graphics.Path
 import android.graphics.PathMeasure
 import android.graphics.RectF
 import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 
 class VectorBox(context: Context) : FrameLayout(context) {
@@ -48,10 +49,13 @@ class VectorBox(context: Context) : FrameLayout(context) {
         })
     }
 
-    private val flare = ValueAnimator.ofFloat(0f, 1f, 0f).apply {
-        duration = 520
+    // Up in 90 ms, down in 420 easing out, as the desktop's.
+    private val flare = ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = 510
+        interpolator = LinearInterpolator()
         addUpdateListener {
-            flash = it.animatedValue as Float
+            val t = it.animatedValue as Float * 510f
+            flash = if (t < 90f) t / 90f else 1f - OUT_CUBIC.getInterpolation((t - 90f) / 420f)
             invalidate()
         }
     }
@@ -72,7 +76,7 @@ class VectorBox(context: Context) : FrameLayout(context) {
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         val inset = context.dp(2f)
-        val radius = context.dp(14f)
+        val radius = context.dp(Nihil.Radius.CARD)
         outline.reset()
         outline.addRoundRect(RectF(inset, inset, w - inset, h - inset), radius, radius, Path.Direction.CW)
         measure.setPath(outline, true)

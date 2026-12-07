@@ -66,7 +66,7 @@ class SettingsActivity : Activity() {
         setContentView(scroll)
         scroll.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            column.setPadding(bars.left + dp(24), bars.top + dp(28), bars.right + dp(24), bars.bottom + dp(40))
+            column.setPadding(bars.left + dp(Nihil.Space.DRAWER_PADDING), bars.top + dp(28), bars.right + dp(Nihil.Space.DRAWER_PADDING), bars.bottom + dp(40))
             insets
         }
 
@@ -87,7 +87,7 @@ class SettingsActivity : Activity() {
 
     private fun build() {
         column.addView(Wordmark(this, dp(30)), llp(WRAP, WRAP))
-        column.addView(mono(getString(R.string.prefs_title), 11f, Nihil.MUTED), llp(WRAP, WRAP).apply { topMargin = dp(6) })
+        column.addView(mono(getString(R.string.prefs_title)), llp(WRAP, WRAP).apply { topMargin = dp(6) })
 
         homeLed = View(this)
         homeStatus = body("")
@@ -226,7 +226,7 @@ class SettingsActivity : Activity() {
         hiddenList.removeAllViews()
         val hidden = prefs.hidden.mapNotNull { Apps.find(it) }.sortedBy { it.label.lowercase() }
         if (hidden.isEmpty()) {
-            hiddenList.addView(mono(getString(R.string.set_hidden_none), 11f, Nihil.MUTED), llp(WRAP, WRAP).apply {
+            hiddenList.addView(mono(getString(R.string.set_hidden_none)), llp(WRAP, WRAP).apply {
                 topMargin = dp(8)
                 bottomMargin = dp(8)
             })
@@ -250,13 +250,13 @@ class SettingsActivity : Activity() {
     }
 
     private fun section(title: Int) {
-        column.addView(text(getString(title), 22f, Nihil.INK, fonts.sans), llp(MATCH, WRAP).apply {
+        column.addView(text(getString(title), Nihil.Text.HEADING, Nihil.INK, fonts.sans), llp(MATCH, WRAP).apply {
             topMargin = dp(40)
             bottomMargin = dp(8)
         })
     }
 
-    private fun body(value: String): TextView = text(value, 12f, Nihil.MUTED, fonts.sans).apply {
+    private fun body(value: String): TextView = text(value, Nihil.Text.CAPTION, Nihil.MUTED, fonts.sans).apply {
         setLineSpacing(dp(3f), 1f)
     }
 
@@ -275,7 +275,7 @@ class SettingsActivity : Activity() {
     private fun row(title: String, sub: TextView?, trailing: View?, rule: Boolean = true, onClick: (() -> Unit)?): LinearLayout {
         val texts = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(text(title, 15f, Nihil.INK, fonts.sans).apply {
+            addView(text(title, Nihil.Text.BODY, Nihil.INK, fonts.sans).apply {
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
             })
@@ -293,7 +293,7 @@ class SettingsActivity : Activity() {
                 addView(trailing, params)
             }
             if (onClick != null) {
-                background = ripple(dp(10f))
+                background = ripple(dp(Nihil.Radius.ROW))
                 setOnClickListener { onClick() }
             }
         }

@@ -28,6 +28,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.nihilshell.launcher.core.DotRender
 import com.nihilshell.launcher.core.IconStyle
 import com.nihilshell.launcher.core.Prefs
 import com.nihilshell.launcher.deck.BleLink
@@ -119,7 +120,7 @@ class DeckActivity : Activity() {
         setContentView(root)
         root.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            val side = dp(if (full) 8 else 20)
+            val side = dp(if (full) 8 else Nihil.Space.DRAWER_PADDING)
             content.setPadding(bars.left + side, bars.top + dp(if (full) 8 else 14), bars.right + side, bars.bottom + dp(8))
             (notice.layoutParams as FrameLayout.LayoutParams).bottomMargin = bars.bottom + dp(20)
             insets
@@ -192,7 +193,7 @@ class DeckActivity : Activity() {
                 gravity = Gravity.CENTER_HORIZONTAL
             }
             column.addView(Wordmark(this, dp(36)), llp(WRAP, WRAP))
-            column.addView(text(getString(R.string.deck_pair_title), 22f, Nihil.INK), llp(WRAP, WRAP).apply { topMargin = dp(22) })
+            column.addView(text(getString(R.string.deck_pair_title), Nihil.Text.HEADING, Nihil.INK), llp(WRAP, WRAP).apply { topMargin = dp(22) })
             column.addView(KeyButton(this, getString(R.string.deck_pair), accent = true).apply {
                 setOnClickListener { startActivity(Intent(this@DeckActivity, DeckScanActivity::class.java)) }
             }, llp(WRAP, WRAP).apply { topMargin = dp(22) })
@@ -211,8 +212,8 @@ class DeckActivity : Activity() {
         }
         deckHeader = header
         val names = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        names.addView(text(computer.name, 16f, Nihil.INK))
-        status = mono(getString(R.string.deck_looking, computer.name), 11f, Nihil.MUTED)
+        names.addView(text(computer.name, Nihil.Text.LARGE, Nihil.INK))
+        status = mono(getString(R.string.deck_looking, computer.name))
         names.addView(status, llp(WRAP, WRAP).apply { topMargin = dp(2) })
         header.addView(names, llp(0, WRAP, 1f))
         caffeineKey = key(R.drawable.mdi_coffee, R.string.deck_caffeine) {
@@ -247,7 +248,7 @@ class DeckActivity : Activity() {
 
     private fun trackpadPage(): View {
         val card = FrameLayout(this).apply {
-            background = rounded(Nihil.VOID, dp(22f), dp(1), Nihil.LINE)
+            background = rounded(Nihil.VOID, dp(Nihil.Radius.DRAWER), dp(1), Nihil.LINE)
             clipToOutline = true
             isMotionEventSplittingEnabled = false
         }
@@ -255,7 +256,7 @@ class DeckActivity : Activity() {
         pad.onFrame = { time, count, ids, xs, ys -> link.frame(time, count, ids, xs, ys) }
         pad.onSize = { trackpadOn() }
         card.addView(pad, lp(MATCH, MATCH))
-        trackpadStatus = mono("", 11f, Nihil.MUTED).apply { maxWidth = dp(360) }
+        trackpadStatus = mono().apply { maxWidth = dp(360) }
         card.addView(trackpadStatus, lp(WRAP, WRAP, Gravity.TOP or Gravity.START).apply {
             leftMargin = dp(20)
             topMargin = dp(18)
@@ -374,19 +375,18 @@ class DeckActivity : Activity() {
         cover = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
             clipToOutline = true
-            background = rounded(Nihil.SURFACE, dp(14f), dp(1), Nihil.LINE)
-            colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
+            background = rounded(Nihil.SURFACE, dp(Nihil.Radius.CARD), dp(1), Nihil.LINE)
             contentDescription = getString(R.string.deck_cover)
         }
-        playingRow.addView(cover, llp(dp(104), dp(104)).apply { marginEnd = dp(18) })
+        playingRow.addView(cover, llp(dp(COVER), dp(COVER)).apply { marginEnd = dp(18) })
         val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        words.addView(mono(getString(R.string.deck_music), 11f, Nihil.MUTED))
-        track = text(getString(R.string.deck_nothing_playing), 22f, Nihil.INK).apply {
+        words.addView(mono(getString(R.string.deck_music)))
+        track = text(getString(R.string.deck_nothing_playing), Nihil.Text.LARGE, Nihil.INK, fonts.sansMedium).apply {
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
         }
         words.addView(track, llp(MATCH, WRAP).apply { topMargin = dp(8) })
-        artist = text("", 15f, Nihil.MUTED).apply {
+        artist = text("", Nihil.Text.BODY, Nihil.DIM).apply {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
@@ -409,15 +409,15 @@ class DeckActivity : Activity() {
         page.addView(music, llp(0, MATCH, 3f).apply { marginEnd = dp(14) })
 
         val sound = card()
-        sound.addView(mono(getString(R.string.deck_volume_title), 11f, Nihil.MUTED))
+        sound.addView(mono(getString(R.string.deck_volume_title)))
         sound.addView(View(this), llp(MATCH, 0, 1f))
         val level = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.BOTTOM
         }
-        volume = text("--", 64f, Nihil.INK, fonts.dot)
+        volume = text("--", Nihil.Dots.LARGE, Nihil.INK, fonts.dot)
         level.addView(volume)
-        volumeUnit = mono("%", 13f, Nihil.MUTED)
+        volumeUnit = mono("%")
         level.addView(volumeUnit, llp(WRAP, WRAP).apply {
             marginStart = dp(6)
             bottomMargin = dp(14)
@@ -448,9 +448,9 @@ class DeckActivity : Activity() {
 
     private fun panel(title: Int, grid: LinearLayout): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = rounded(Nihil.VOID, dp(22f), dp(1), Nihil.LINE)
+        background = rounded(Nihil.VOID, dp(Nihil.Radius.DRAWER), dp(1), Nihil.LINE)
         setPadding(dp(14), dp(12), dp(14), dp(4))
-        addView(mono(getString(title), 11f, Nihil.MUTED), llp(WRAP, WRAP).apply { marginStart = dp(4) })
+        addView(mono(getString(title)), llp(WRAP, WRAP).apply { marginStart = dp(4) })
         addView(ScrollView(this@DeckActivity).apply {
             isVerticalScrollBarEnabled = false
             addView(grid, llp(MATCH, WRAP))
@@ -459,7 +459,7 @@ class DeckActivity : Activity() {
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = rounded(Nihil.VOID, dp(22f), dp(1), Nihil.LINE)
+        background = rounded(Nihil.VOID, dp(Nihil.Radius.DRAWER), dp(1), Nihil.LINE)
         setPadding(dp(20), dp(16), dp(20), dp(16))
     }
 
@@ -542,11 +542,18 @@ class DeckActivity : Activity() {
         val computer = store.computer ?: return
         pool.execute {
             val bytes = DeckClient(computer, store.token()).call("GET", "/v1/cover?c=" + Uri.encode(token))?.takeIf { it.status == 200 }?.bytes
-            val bitmap = bytes?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() }
+            val bitmap = bytes?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size)?.let { picture -> dotted(picture) } }.getOrNull() }
             main.post {
                 if (!isDestroyed && coverShown == token) view.setImageBitmap(bitmap)
             }
         }
+    }
+
+    /** The cover in dots, as on the desktop's dashboard. */
+    private fun dotted(picture: Bitmap): Bitmap {
+        val size = dp(COVER)
+        val square = Bitmap.createScaledBitmap(picture, size, size, true)
+        return DotRender.render(DotRender.grid(square, dp(4)), size, size)
     }
 
     private fun showVolume(level: JSONObject?) {
@@ -623,15 +630,15 @@ class DeckActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(4), dp(14), dp(4), 0)
-            background = ripple(dp(18f))
+            background = ripple(dp(Nihil.Radius.CARD))
             contentDescription = label
             setOnClickListener { onTap() }
         }
         val size = dp(46)
         val holder = FrameLayout(this)
-        val letter = text(letterOf.trim().take(1).uppercase(), 20f, Nihil.DIM).apply {
+        val letter = text(letterOf.trim().take(1).uppercase(), Nihil.Text.HEADING, Nihil.DIM).apply {
             gravity = Gravity.CENTER
-            background = rounded(Nihil.SURFACE, dp(14f), dp(1), Nihil.LINE)
+            background = rounded(Nihil.SURFACE, dp(Nihil.Radius.CARD), dp(1), Nihil.LINE)
         }
         val icon = ImageView(this).apply { visibility = View.GONE }
         if (Prefs.get(this).iconStyle != IconStyle.COLOR) {
@@ -640,7 +647,7 @@ class DeckActivity : Activity() {
         holder.addView(letter, lp(MATCH, MATCH))
         holder.addView(icon, lp(MATCH, MATCH))
         cell.addView(holder, llp(size, size))
-        cell.addView(mono(label, 11f, Nihil.MUTED).apply {
+        cell.addView(mono(label).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -657,15 +664,15 @@ class DeckActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
         setPadding(dp(4), dp(14), dp(4), 0)
-        background = ripple(dp(18f))
+        background = ripple(dp(Nihil.Radius.CARD))
         contentDescription = getString(R.string.deck_add_web)
         setOnClickListener { addWeb() }
         addView(ImageView(this@DeckActivity).apply {
             setImageDrawable(LineIcon(LineIcon.Shape.PLUS, Nihil.DIM))
             pad(dp(11))
-            background = rounded(0, dp(14f), dp(1), Nihil.LINE)
+            background = rounded(0, dp(Nihil.Radius.CARD), dp(1), Nihil.LINE)
         }, llp(dp(46), dp(46)))
-        addView(mono(getString(R.string.deck_add_web), 11f, Nihil.MUTED).apply {
+        addView(mono(getString(R.string.deck_add_web)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -827,6 +834,7 @@ class DeckActivity : Activity() {
         const val EXTRA_PAIRED = "paired"
         private const val TRACKPAD = 2
         private const val POLL = 2500L
+        private const val COVER = 104
         private const val REQUEST_BLUETOOTH = 13
     }
 }

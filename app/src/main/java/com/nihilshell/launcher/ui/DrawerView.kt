@@ -51,7 +51,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
     private val list = ListView(context)
     private val field = LinearLayout(context)
     private val search = EditText(context)
-    private val count = context.mono(size = 11f, color = Nihil.MUTED)
+    private val count = context.mono()
     private val clear = ImageView(context)
     private val adapter = Rows()
 
@@ -75,7 +75,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
             selector = android.graphics.drawable.ColorDrawable(0)
             isVerticalScrollBarEnabled = false
             clipToPadding = false
-            setPadding(context.dp(12), context.dp(14), context.dp(12), context.dp(10))
+            setPadding(context.dp(SIDE - 4), context.dp(14), context.dp(SIDE - 4), context.dp(10))
             setOnItemClickListener { _, view, position, _ ->
                 val item = items.getOrNull(position) as? Item.Single ?: return@setOnItemClickListener
                 activate(item.index, view)
@@ -94,13 +94,13 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(context.dp(16), 0, context.dp(10), 0)
-            background = rounded(Nihil.SURFACE, context.dp(12f), context.dp(1), Nihil.LINE)
+            background = rounded(Nihil.SURFACE, context.dp(Nihil.Radius.CARD), context.dp(1), Nihil.LINE)
         }
         val glass = ImageView(context).apply { setImageDrawable(LineIcon(LineIcon.Shape.SEARCH, Nihil.MUTED)) }
         field.addView(glass, llp(context.dp(18), context.dp(18)).apply { marginEnd = context.dp(12) })
         search.apply {
             typeface = fonts.mono
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, Nihil.Text.SMALL)
             setTextColor(Nihil.INK)
             setHintTextColor(Nihil.MUTED)
             hint = context.getString(R.string.search_hint)
@@ -117,7 +117,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
                 enter
             }
             setOnFocusChangeListener { _, focused ->
-                field.background = rounded(Nihil.SURFACE, context.dp(12f), context.dp(1), if (focused) Nihil.MUTED else Nihil.LINE)
+                field.background = rounded(Nihil.SURFACE, context.dp(Nihil.Radius.CARD), context.dp(1), if (focused) Nihil.MUTED else Nihil.LINE)
             }
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -137,8 +137,8 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
         }
         field.addView(clear, llp(context.dp(32), context.dp(32)).apply { marginStart = context.dp(4) })
         column.addView(field, llp(MATCH, context.dp(52)).apply {
-            leftMargin = context.dp(20)
-            rightMargin = context.dp(20)
+            leftMargin = context.dp(SIDE)
+            rightMargin = context.dp(SIDE)
         })
 
         val keys = LinearLayout(context).apply {
@@ -176,8 +176,8 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
         }
         keys.addView(settings, llp(context.dp(34), context.dp(34)))
         column.addView(keys, llp(MATCH, WRAP).apply {
-            leftMargin = context.dp(22)
-            rightMargin = context.dp(20)
+            leftMargin = context.dp(SIDE)
+            rightMargin = context.dp(SIDE)
             topMargin = context.dp(10)
             bottomMargin = context.dp(12)
         })
@@ -190,9 +190,9 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(0, context.dp(6), context.dp(6), context.dp(6))
-        background = ripple(context.dp(8f))
+        background = ripple(context.dp(Nihil.Radius.CONTROL))
         addView(context.keycap(key))
-        addView(context.text(context.getString(word), 13f, Nihil.MUTED), llp(WRAP, WRAP).apply { marginStart = context.dp(6) })
+        addView(context.text(context.getString(word), Nihil.Text.CAPTION, Nihil.MUTED), llp(WRAP, WRAP).apply { marginStart = context.dp(Nihil.Space.GRID_GAP) })
         setOnClickListener { onTap() }
     }
 
@@ -245,7 +245,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        val wanted = ((minOf(w, context.dp(MAX_WIDTH)) - context.dp(24)) / context.dp(92)).coerceAtLeast(4)
+        val wanted = ((minOf(w, context.dp(MAX_WIDTH)) - context.dp(2 * (SIDE - 4))) / context.dp(92)).coerceAtLeast(4)
         if (wanted != columns) {
             columns = wanted
             refresh()
@@ -354,13 +354,13 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
             val view = convertView as? LinearLayout ?: LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(context.dp(18), context.dp(14), context.dp(18), context.dp(16))
-                val r = context.dp(18f)
+                val r = context.dp(Nihil.Radius.CARD)
                 background = ripple(r, rounded(Nihil.RAISED, r, context.dp(1), Nihil.LINE))
-                addView(context.text("", 44f, Nihil.INK, fonts.dot).apply {
+                addView(context.text("", Nihil.Dots.LARGE, Nihil.INK, fonts.dot).apply {
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.START
                 })
-                addView(context.mono(size = 11f, color = Nihil.MUTED), llp(MATCH, WRAP).apply { topMargin = context.dp(8) })
+                addView(context.mono(), llp(MATCH, WRAP).apply { topMargin = context.dp(8) })
             }
             (view.getChildAt(0) as TextView).text = row.text
             (view.getChildAt(1) as TextView).text = "= ${row.expression.trim()}"
@@ -368,7 +368,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
         }
 
         private fun message(convertView: View?, text: Int): View {
-            val view = convertView as? TextView ?: context.mono(size = 11f, color = Nihil.MUTED).apply {
+            val view = convertView as? TextView ?: context.mono().apply {
                 gravity = Gravity.CENTER
                 setPadding(context.dp(16), context.dp(28), context.dp(16), context.dp(28))
             }
@@ -406,14 +406,14 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
 
     private inner class Tile(context: Context) : LinearLayout(context) {
         private val icon = ImageView(context)
-        private val name = context.mono(size = 11f, color = Nihil.MUTED).apply {
+        private val name = context.mono().apply {
             gravity = Gravity.CENTER_HORIZONTAL
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
         private val iconSize = context.dp(46)
-        private val plain = ripple(context.dp(18f))
-        private val raised = context.dp(18f).let { ripple(it, rounded(Nihil.RAISED, it, context.dp(1), Nihil.LINE)) }
+        private val plain = ripple(context.dp(Nihil.Radius.CARD))
+        private val raised = context.dp(Nihil.Radius.CARD).let { ripple(it, rounded(Nihil.RAISED, it, context.dp(1), Nihil.LINE)) }
         private var key: String? = null
 
         init {
@@ -450,30 +450,31 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
 
     private inner class LineView(context: Context) : LinearLayout(context) {
         private val icon = ImageView(context)
-        private val label = context.text("", 15f, Nihil.DIM).apply {
+        private val label = context.text("", Nihil.Text.BODY, Nihil.DIM).apply {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
-        private val hint = context.mono(size = 11f, color = Nihil.MUTED)
+        private val hint = context.mono()
         private val iconSize = context.dp(22)
-        private val plain = ripple(context.dp(14f))
-        private val raised = context.dp(14f).let { ripple(it, rounded(Nihil.RAISED, it)) }
+        private val plain = ripple(context.dp(Nihil.Radius.ROW))
+        private val raised = context.dp(Nihil.Radius.ROW).let { ripple(it, rounded(Nihil.RAISED, it)) }
         private var key: String? = null
 
         init {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(context.dp(16), 0, context.dp(16), 0)
+            setPadding(context.dp(Nihil.Space.ROW_PADDING), 0, context.dp(Nihil.Space.ROW_PADDING), 0)
             addView(icon, llp(iconSize, iconSize).apply { marginEnd = context.dp(14) })
             addView(label, llp(0, WRAP, 1f))
             addView(hint, llp(WRAP, WRAP).apply { marginStart = context.dp(10) })
-            layoutParams = AbsListView.LayoutParams(MATCH, context.dp(52))
+            layoutParams = AbsListView.LayoutParams(MATCH, context.dp(Nihil.TOUCH))
         }
 
         private fun frame(first: Boolean) {
             val wanted = if (first) raised else plain
             if (background !== wanted) background = wanted
             label.setTextColor(if (first) Nihil.INK else Nihil.DIM)
+            label.typeface = if (first) fonts.sansMedium else fonts.sans
         }
 
         fun bindApp(entry: Entry, first: Boolean): LineView {
@@ -494,7 +495,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
             hint.text = action.hint()
             icon.tag = null
             hint.visibility = if (hint.text.isEmpty()) View.GONE else View.VISIBLE
-            icon.setImageDrawable(LineIcon(action.icon, if (first) Nihil.INK else Nihil.DIM))
+            icon.setImageDrawable(LineIcon(action.icon, if (first) Nihil.INK else Nihil.MUTED))
             icon.setPadding(context.dp(1), context.dp(1), context.dp(1), context.dp(1))
             return this
         }
@@ -505,7 +506,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
             label.text = context.getString(R.string.web_search, query.trim())
             icon.tag = null
             hint.visibility = View.GONE
-            icon.setImageDrawable(LineIcon(LineIcon.Shape.WEB, if (first) Nihil.INK else Nihil.DIM))
+            icon.setImageDrawable(LineIcon(LineIcon.Shape.WEB, if (first) Nihil.INK else Nihil.MUTED))
             icon.setPadding(context.dp(1), context.dp(1), context.dp(1), context.dp(1))
             return this
         }
@@ -513,5 +514,6 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
 
     private companion object {
         const val MAX_WIDTH = 860
+        const val SIDE = Nihil.Space.DRAWER_PADDING
     }
 }

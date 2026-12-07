@@ -78,24 +78,24 @@ class DeckScanActivity : Activity() {
         root.addView(texture, lp(MATCH, MATCH))
 
         val side = dp(248)
-        root.addView(View(this).apply { background = rounded(0, dp(22f), dp(2), Nihil.INK) }, lp(side, side, Gravity.CENTER))
+        root.addView(View(this).apply { background = rounded(0, dp(Nihil.Radius.DRAWER), dp(2), Nihil.INK) }, lp(side, side, Gravity.CENTER))
 
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xB3000000.toInt())
-            setPadding(dp(24), dp(20), dp(24), dp(20))
-            addView(text(getString(R.string.deck_pair_title), 22f, Nihil.INK))
-            addView(text(getString(R.string.deck_scan_hint), 13f, Nihil.DIM).apply { setLineSpacing(dp(2f), 1f) },
+            setBackgroundColor(Nihil.VOID)
+            setPadding(dp(Nihil.Space.DRAWER_PADDING), dp(20), dp(Nihil.Space.DRAWER_PADDING), dp(20))
+            addView(text(getString(R.string.deck_pair_title), Nihil.Text.HEADING, Nihil.INK))
+            addView(text(getString(R.string.deck_scan_hint), Nihil.Text.SMALL, Nihil.DIM).apply { setLineSpacing(dp(2f), 1f) },
                 llp(MATCH, WRAP).apply { topMargin = dp(6) })
         }
         root.addView(top, lp(MATCH, WRAP, Gravity.TOP))
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setBackgroundColor(0xB3000000.toInt())
+            setBackgroundColor(Nihil.VOID)
             setPadding(dp(24), dp(16), dp(24), dp(20))
         }
-        status = mono(getString(R.string.deck_scan_waiting), 11f, Nihil.DIM).apply { gravity = Gravity.CENTER }
+        status = mono(getString(R.string.deck_scan_waiting), color = Nihil.DIM).apply { gravity = Gravity.CENTER }
         bottom.addView(status, llp(MATCH, WRAP))
         allow = KeyButton(this, getString(R.string.deck_camera_allow), accent = true).apply {
             visibility = View.GONE
@@ -107,8 +107,9 @@ class DeckScanActivity : Activity() {
         root.addView(bottom, lp(MATCH, WRAP, Gravity.BOTTOM))
         root.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            top.setPadding(dp(24) + bars.left, dp(20) + bars.top, dp(24) + bars.right, dp(20))
-            bottom.setPadding(dp(24) + bars.left, dp(16), dp(24) + bars.right, dp(20) + bars.bottom)
+            val side = dp(Nihil.Space.DRAWER_PADDING)
+            top.setPadding(side + bars.left, dp(20) + bars.top, side + bars.right, dp(20))
+            bottom.setPadding(side + bars.left, dp(16), side + bars.right, dp(20) + bars.bottom)
             insets
         }
         setContentView(root)

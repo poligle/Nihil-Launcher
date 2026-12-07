@@ -49,20 +49,6 @@ class LauncherLogicTest {
     }
 
     @Test
-    fun clockMatrix() {
-        val m = LedFont.matrix("12:34")
-        val cols = LedFont.COLS
-        assertEquals(1f, m[2 * cols + 12], 0f)
-        assertEquals(1f, m[4 * cols + 12], 0f)
-        assertEquals(0f, m[3 * cols + 12], 0f)
-        assertEquals(listOf(0f, 0f, 1f, 0f, 0f), (0 until 5).map { m[it] })
-        for (row in 0 until LedFont.ROWS) for (gap in intArrayOf(5, 11, 13, 19)) assertEquals(0f, m[row * cols + gap], 0f)
-        val short = LedFont.matrix(" 9:41")
-        for (row in 0 until LedFont.ROWS) for (c in 0 until 5) assertEquals(0f, short[row * cols + c], 0f)
-        assertEquals(LedFont.matrix("9:41").toList(), short.toList())
-    }
-
-    @Test
     fun layerStats() {
         val white = 0xFFFFFFFF.toInt()
         val pixels = IntArray(100) { if (it < 50) white else 0 }
