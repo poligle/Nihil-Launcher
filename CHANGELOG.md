@@ -1,5 +1,11 @@
 # Changelog
 
+- When the computer forgets this phone, the phone forgets it at the first answer that says
+  so, wherever it comes (the deck while open, Tasks, Vector, the trackpad, Open on the
+  computer, the webs' icons), with what Vector had from it and its icons, and the deck goes
+  to its pairing screen. The deck no longer went on asking with the old token until the
+  computer stopped answering it, pairing again too, for a minute. The token is read from
+  the Keystore once instead of at every icon and every few seconds.
 - Pairing: with the camera denied, the screen says so and offers **Allow the camera**
   (Android's question again, or NIHIL's page in the system's settings once Android no longer
   asks) instead of asking over and over. Once paired, back leaves the deck instead of going

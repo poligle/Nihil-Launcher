@@ -25,7 +25,7 @@ import javax.net.ssl.SSLEngine
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.X509TrustManager
 
-class DeckClient(private val computer: Computer, private val token: String?) {
+class DeckClient(private val computer: Computer, val token: String?) {
     class TooBig : IOException("too big")
 
     /** An answer; air, whether it came over Bluetooth. */

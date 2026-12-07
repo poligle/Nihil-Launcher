@@ -36,7 +36,6 @@ import com.nihilshell.launcher.deck.DeckCache
 import com.nihilshell.launcher.deck.DeckClient
 import com.nihilshell.launcher.deck.DeckStore
 import com.nihilshell.launcher.deck.TrackpadLink
-import com.nihilshell.launcher.deck.Vector
 import com.nihilshell.launcher.deck.Web
 import com.nihilshell.launcher.ui.KeyButton
 import com.nihilshell.launcher.ui.LineIcon
@@ -98,7 +97,7 @@ class DeckActivity : Activity() {
     private var fullKey: ImageView? = null
     private var full = false
     private var asking = false
-    private var shown: String? = null
+    private var showing: Computer? = null
     private val poll = object : Runnable {
         override fun run() {
             refreshState()
@@ -150,7 +149,7 @@ class DeckActivity : Activity() {
         if (store.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onScreen = true
-        if (identity(store.computer) != shown) build()
+        if (identity(store.computer) != identity(showing)) build()
         refresh()
         trackpadOn()
         askForBluetooth()
@@ -186,7 +185,7 @@ class DeckActivity : Activity() {
         meter = null
         fullKey = null
         val computer = store.computer
-        shown = identity(computer)
+        showing = computer
         if (computer == null) {
             val column = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -317,16 +316,20 @@ class DeckActivity : Activity() {
         if (full) setFull(false) else super.onBackPressed()
     }
 
-    private fun refreshState() {
-        val computer = store.computer ?: return
-        if (asking || !onScreen) return
+    /** What plays and how loud: polled while on screen, and after a key that changes it. */
+    private fun refreshState(now: Boolean = false) {
+        if (!onScreen || (asking && !now) || showing == null) return
         asking = true
-        val client = DeckClient(computer, store.token())
         pool.execute {
-            val state = client.call("GET", "/v1/state")
+            val computer = store.computer
+            val client = computer?.let { DeckClient(it, store.token()) }
+            val state = client?.call("GET", "/v1/state")
+            val forgotten = state?.status == 401 && store.unpaired(client.token)
             main.post {
                 asking = false
-                if (!isDestroyed && state?.status == 200) state.json?.let { showState(it) }
+                if (isDestroyed || computer == null) return@post
+                if (forgotten) lost(computer.name)
+                if (state?.status == 200) state.json?.let { showState(it, computer) }
             }
         }
     }
@@ -349,7 +352,10 @@ class DeckActivity : Activity() {
             TrackpadLink.State.ACCESS -> getString(R.string.deck_trackpad_access, name)
             TrackpadLink.State.REFUSED -> getString(R.string.deck_trackpad_refused, name)
             TrackpadLink.State.UNREACHABLE -> getString(R.string.deck_unreachable_status, name)
-            TrackpadLink.State.FORGOTTEN -> getString(R.string.deck_forgotten, name)
+            TrackpadLink.State.FORGOTTEN -> {
+                showing?.let { if (store.computer == null) return lost(it.name) }
+                getString(R.string.deck_forgotten, name)
+            }
         }
     }
 
@@ -456,12 +462,14 @@ class DeckActivity : Activity() {
     }
 
     private fun refresh() {
-        val computer = store.computer ?: return
-        val client = DeckClient(computer, store.token())
+        if (showing == null) return
         pool.execute {
+            val computer = store.computer ?: return@execute
+            val client = DeckClient(computer, store.token())
             val apps = client.call("GET", "/v1/apps", null, this)
             val state = if (apps != null && apps.status == 200) client.call("GET", "/v1/state", null, this) else null
             store.save(computer)
+            val forgotten = apps?.status == 401 && store.unpaired(client.token)
             main.post {
                 if (isDestroyed) return@post
                 if (apps == null) {
@@ -469,20 +477,20 @@ class DeckActivity : Activity() {
                     return@post
                 }
                 if (apps.status == 401) {
-                    unpaired(computer)
+                    if (forgotten) lost(computer.name)
                     return@post
                 }
                 status?.text = getString(R.string.deck_connected, if (apps.air) getString(R.string.deck_bluetooth) else computer.last.orEmpty())
                 apps.json?.optJSONArray("apps")?.let { list ->
                     showApps(List(list.length()) { list.getJSONObject(it) }.map { it.getString("id") to it.optString("name") }, computer)
                 }
-                state?.json?.let { showState(it) }
+                state?.json?.let { showState(it, computer) }
             }
         }
     }
 
-    private fun showState(state: JSONObject) {
-        learn(state)
+    private fun showState(state: JSONObject, computer: Computer) {
+        learn(state, computer)
         val media = state.optJSONObject("media")
         if (media == null) {
             track?.text = getString(R.string.deck_nothing_playing)
@@ -501,8 +509,7 @@ class DeckActivity : Activity() {
     }
 
     /** What the computer says of its Bluetooth, kept: the deck reaches it so with no network in common. */
-    private fun learn(state: JSONObject) {
-        val computer = store.computer ?: return
+    private fun learn(state: JSONObject, computer: Computer) {
         val psm = BleLink.psm(state.optJSONObject("ble"), computer.pin)
         if (psm == computer.psm) return
         computer.psm = psm
@@ -527,9 +534,8 @@ class DeckActivity : Activity() {
             return
         }
         val computer = store.computer ?: return
-        val client = DeckClient(computer, store.token())
         pool.execute {
-            val bytes = client.call("GET", "/v1/cover?c=" + Uri.encode(token))?.takeIf { it.status == 200 }?.bytes
+            val bytes = DeckClient(computer, store.token()).call("GET", "/v1/cover?c=" + Uri.encode(token))?.takeIf { it.status == 200 }?.bytes
             val bitmap = bytes?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() }
             main.post {
                 if (!isDestroyed && coverShown == token) view.setImageBitmap(bitmap)
@@ -663,10 +669,9 @@ class DeckActivity : Activity() {
     private fun picture(key: String, path: String, computer: Computer, ready: (Bitmap) -> Unit) {
         pictures[key]?.let { return ready(it) }
         val file = DeckCache.file(this, key)
-        val token = store.token()
         pool.execute {
             val bytes = file.takeIf { !DeckCache.stale(this, key) }?.readBytes()
-                ?: DeckClient(computer, token).call("GET", path)?.takeIf { it.status == 200 }?.bytes?.also { fetched ->
+                ?: DeckClient(computer, store.token()).call("GET", path)?.takeIf { it.status == 200 }?.bytes?.also { fetched ->
                     DeckCache.keep(this, key, fetched)
                 }
             val bitmap = bytes?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() } ?: return@execute
@@ -681,7 +686,7 @@ class DeckActivity : Activity() {
     private fun open(body: JSONObject) = send("/v1/open", body) { computer, _ -> getString(R.string.deck_opened, computer.name) }
 
     private fun media(action: String) = send("/v1/media", JSONObject().put("action", action)) { _, _ ->
-        refresh()
+        refreshState(now = true)
         null
     }
 
@@ -700,16 +705,17 @@ class DeckActivity : Activity() {
         }
 
     private fun send(path: String, body: JSONObject, missing: Boolean = false, done: (Computer, DeckClient.Reply) -> String?) {
-        val computer = store.computer ?: return
-        val client = DeckClient(computer, store.token())
         pool.execute {
+            val computer = store.computer ?: return@execute
+            val client = DeckClient(computer, store.token())
             val reply = client.call("POST", path, body, this)
             store.save(computer)
+            val forgotten = reply?.status == 401 && store.unpaired(client.token)
             main.post {
                 if (isDestroyed) return@post
                 when {
                     reply == null -> notice.show(getString(R.string.deck_unreachable_status, computer.name))
-                    reply.status == 401 -> unpaired(computer)
+                    reply.status == 401 -> if (forgotten) lost(computer.name)
                     reply.status == 200 -> done(computer, reply)?.let { notice.show(it) }
                     missing && reply.status == 404 -> notice.show(getString(R.string.deck_older, computer.name))
                     else -> notice.show(message(reply, computer, ""))
@@ -726,11 +732,11 @@ class DeckActivity : Activity() {
         else -> getString(R.string.deck_refused, computer.name)
     }
 
-    private fun unpaired(computer: Computer) {
-        store.forget()
-        Vector.forget(this)
+    /** The computer no longer knows this phone: the pairing screen, saying so. */
+    private fun lost(name: String) {
+        pictures.clear()
         build()
-        notice.show(getString(R.string.deck_forgotten, computer.name))
+        notice.show(getString(R.string.deck_forgotten, name))
     }
 
     private fun forget(computer: Computer) {
@@ -740,9 +746,7 @@ class DeckActivity : Activity() {
                 val client = DeckClient(computer, store.token())
                 // Not in the pool: leaving the deck drops what waits there, and the computer has to hear it.
                 Thread({ client.call("POST", "/v1/unpair", JSONObject()) }, "deck-unpair").start()
-                store.forget()
-                Vector.forget(this)
-                DeckCache.dir(this).deleteRecursively()
+                store.unpaired(client.token)
                 pictures.clear()
                 build()
             }

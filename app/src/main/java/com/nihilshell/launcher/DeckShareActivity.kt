@@ -63,16 +63,17 @@ class DeckShareActivity : Activity() {
     }
 
     private fun open(store: DeckStore, computer: Computer, url: String) {
-        val client = DeckClient(computer, store.token())
         worker.execute {
+            val client = DeckClient(computer, store.token())
             val reply = client.call("POST", "/v1/open", JSONObject().put("url", url), this)
             store.save(computer)
+            if (reply?.status == 401) store.unpaired(client.token)
             main.post {
                 if (isDestroyed) return@post
                 notice.show(
                     when {
                         reply == null -> getString(R.string.deck_unreachable_status, computer.name)
-                        reply.status == 401 -> getString(R.string.deck_forgotten, computer.name).also { store.forget() }
+                        reply.status == 401 -> getString(R.string.deck_forgotten, computer.name)
                         reply.status == 200 -> getString(R.string.deck_opened, computer.name)
                         else -> getString(R.string.deck_refused, computer.name)
                     },

@@ -24,11 +24,14 @@ class Computer(
 
 class Web(val url: String, val title: String)
 
-class DeckStore private constructor(context: Context) {
-    private val sp = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+class DeckStore private constructor(private val app: Context) {
+    private val sp = app.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    @Volatile
+    private var token: String? = null
 
     init {
-        BleLink.attach(context)
+        BleLink.attach(app)
     }
 
     val computer: Computer?
@@ -41,14 +44,20 @@ class DeckStore private constructor(context: Context) {
             )
         }.getOrNull()
 
-    fun token(): String? = runCatching {
+    /** Opened from the Keystore once, then kept in memory. */
+    fun token(): String? = token ?: synchronized(this) { token ?: sealed()?.also { token = it } }
+
+    private fun sealed(): String? = runCatching {
         val (iv, data) = (sp.getString(TOKEN, null) ?: return null).split(':').map { Base64.decode(it, Base64.NO_WRAP) }
         val cipher = Cipher.getInstance(CIPHER)
         cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
         String(cipher.doFinal(data), Charsets.UTF_8)
     }.getOrNull()
 
+    /** Without a token, only for the computer kept: one forgotten or paired again meanwhile stays so. */
+    @Synchronized
     fun save(computer: Computer, token: String? = null) {
+        if (token == null && kept() != computer.pin + " " + computer.device) return
         val o = JSONObject()
             .put("name", computer.name)
             .put("pin", computer.pin)
@@ -63,12 +72,25 @@ class DeckStore private constructor(context: Context) {
             cipher.init(Cipher.ENCRYPT_MODE, key())
             val sealed = cipher.doFinal(token.toByteArray(Charsets.UTF_8))
             edit.putString(TOKEN, Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(sealed, Base64.NO_WRAP))
+            this.token = token
         }
         edit.apply()
     }
 
-    fun forget() {
-        sp.edit().remove(COMPUTER).remove(TOKEN).apply()
+    private fun kept(): String? = runCatching {
+        JSONObject(sp.getString(COMPUTER, null) ?: return null).let { it.getString("pin") + " " + it.getString("device") }
+    }.getOrNull()
+
+    /** Forgotten here or by the computer (a 401): token, Vector and icons go; not for an older pairing's token. */
+    fun unpaired(token: String?): Boolean {
+        synchronized(this) {
+            if (token != token()) return false
+            sp.edit().remove(COMPUTER).remove(TOKEN).apply()
+            this.token = null
+        }
+        Vector.forget(app)
+        DeckCache.dir(app).deleteRecursively()
+        return true
     }
 
     var webs: List<Web>

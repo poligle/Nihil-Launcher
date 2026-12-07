@@ -61,13 +61,13 @@ class TrackpadLink(private val store: DeckStore, private val onState: (State) ->
         while (active(id)) {
             val computer = store.computer ?: return post(id, State.FORGOTTEN)
             post(id, State.CONNECTING)
-            val (opened, answer) = DeckClient(computer, store.token())
-                .upgrade("/v1/trackpad?w=${size.width}&h=${size.height}&r=${size.resolution}", PROTOCOL)
+            val client = DeckClient(computer, store.token())
+            val (opened, answer) = client.upgrade("/v1/trackpad?w=${size.width}&h=${size.height}&r=${size.resolution}", PROTOCOL)
             store.save(computer)
             if (opened == null) {
                 val state = when {
                     answer == null -> State.UNREACHABLE
-                    answer.status == 401 -> State.FORGOTTEN
+                    answer.status == 401 -> State.FORGOTTEN.also { store.unpaired(client.token) }
                     answer.status == 404 -> State.OLDER
                     answer.status == 503 && answer.error == "access" -> State.ACCESS
                     else -> State.REFUSED

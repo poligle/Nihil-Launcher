@@ -122,7 +122,10 @@ object Webs {
             var got = false
             for (web in wanted) {
                 val reply = DeckClient(computer, token).call("GET", "/v1/favicon?url=" + URLEncoder.encode(web.url, "UTF-8")) ?: break
-                if (reply.status == 401) break
+                if (reply.status == 401) {
+                    store.unpaired(token)
+                    break
+                }
                 DeckCache.keep(app, WebEntry.KEY + web.url, if (reply.status == 200) reply.bytes else ByteArray(0))
                 got = true
             }

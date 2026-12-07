@@ -594,18 +594,22 @@ class TasksActivity : Activity() {
         if (syncing) return
         syncing = true
         status.text = getString(R.string.tasks_syncing)
-        val client = DeckClient(computer, store.token())
         val body = tasks.json()
         worker.execute {
+            val client = DeckClient(computer, store.token())
             val reply = client.call("POST", "/v1/tasks", body, this)
             store.save(computer)
+            if (reply?.status == 401) store.unpaired(client.token)
             main.post {
                 syncing = false
                 if (isDestroyed) return@post
                 val json = reply?.json
                 when {
                     reply == null -> status.text = getString(R.string.tasks_offline, computer.name)
-                    reply.status == 401 -> status.text = getString(R.string.deck_forgotten, computer.name)
+                    reply.status == 401 -> {
+                        status.text = getString(R.string.deck_forgotten, computer.name)
+                        box.visibility = View.GONE
+                    }
                     reply.status == 200 && json != null -> {
                         tasks.received(json)
                         status.text = getString(R.string.tasks_synced, computer.name)

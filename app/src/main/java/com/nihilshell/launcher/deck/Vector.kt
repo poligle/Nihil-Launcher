@@ -240,7 +240,8 @@ object Vector {
                     failures++
                     pause(minOf(120_000L, 5_000L shl minOf(failures, 5)))
                 }
-                reply.status == 401 || reply.status == 404 -> pause(10 * 60_000L)
+                reply.status == 401 -> if (store.unpaired(token)) return
+                reply.status == 404 -> pause(10 * 60_000L)
                 reply.status != 200 || json == null -> {
                     failures++
                     pause(30_000L)
@@ -389,6 +390,7 @@ object Vector {
         }
         context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION)
         emit("received")
+        wake.release()
     }
 
     fun text(value: String): Payload {
@@ -460,12 +462,13 @@ object Vector {
         }
         if (copied == null || copied == 0L) return Outcome.EMPTY
         val last = computer.last
-        val reply = DeckClient(computer, store.token()).upload("/v1/vector", payload.mime, payload.name, part, app)
+        val token = store.token()
+        val reply = DeckClient(computer, token).upload("/v1/vector", payload.mime, payload.name, part, app)
         if (computer.last != last) store.save(computer)
         return when {
             reply == null -> Outcome.UNREACHABLE
             reply.status == 200 -> Outcome.SENT
-            reply.status == 401 -> Outcome.FORGOTTEN
+            reply.status == 401 -> Outcome.FORGOTTEN.also { store.unpaired(token) }
             reply.status == 404 -> Outcome.OLDER
             reply.status == 413 -> Outcome.BIG
             else -> Outcome.REFUSED
