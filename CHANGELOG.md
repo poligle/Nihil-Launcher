@@ -1,5 +1,10 @@
 # Changelog
 
+- Smoked glass lets through no more than the desktop's does: no channel of the wallpaper
+  brighter than 0.09, its hue kept, so the drawer's names, the date and the deck's lines keep
+  4.5:1 over the brightest dots (they fell to 1.3:1 over a white one). With **Dim the
+  wallpaper** on, the frame and the cards darken what they show too, instead of showing it
+  brighter than around them. Without the glass its pictures of the wallpaper are let go.
 - What can't be undone takes a second tap, as on the desktop: deleting a task, clearing the
   done ones, removing a web, uninstalling and forgetting the computer arm first, ringed in
   red, saying "Again to delete" (or to clear, remove, uninstall, forget), and go back to rest

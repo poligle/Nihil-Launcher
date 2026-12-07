@@ -32,7 +32,9 @@
 - **Smoked glass**, off unless chosen: the frame and every surface as dark glass, as on the
   desktop. The wallpaper NIHIL put on shows through frosted, clear and bent near the edges,
   bright dots glowing through it and lighting the edges near them (Android 13 and later);
-  any other wallpaper shows through the smoke without the bend.
+  any other wallpaper shows through the smoke without the bend. What comes through is never
+  brighter than 0.09 in any channel, so muted text keeps 4.5:1 over the brightest dots, and
+  with the wallpaper dimmed it comes through dimmed too.
 
 ## Wallpaper studio
 

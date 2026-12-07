@@ -46,6 +46,7 @@ object Glass {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var loadedId = Int.MIN_VALUE
+    private var loadedDim = false
 
     private fun file(context: Context) = File(context.filesDir, FILE)
 
@@ -54,9 +55,13 @@ object Glass {
         enabled = Prefs.get(app).glass
         if (!enabled) {
             backdrop = null
+            levels = emptyList()
+            shader = null
+            levelShaders.clear()
             loadedId = Int.MIN_VALUE
             return
         }
+        val dim = Prefs.get(app).dimWallpaper
         io.execute {
             val wanted = Prefs.get(app).glassWallpaperId
             val current = runCatching {
@@ -64,8 +69,10 @@ object Glass {
             }.getOrDefault(-1)
             val bitmap = when {
                 wanted < 0 || wanted != current -> null
-                loadedId == current && backdrop != null -> backdrop
-                else -> runCatching { BitmapFactory.decodeFile(file(app).path) }.getOrNull()
+                loadedId == current && loadedDim == dim && backdrop != null -> backdrop
+                else -> runCatching {
+                    BitmapFactory.decodeFile(file(app).path, BitmapFactory.Options().apply { inMutable = true })?.let { capped(it, dim) }
+                }.getOrNull()
             }
             val chain = when {
                 bitmap == null -> emptyList()
@@ -74,6 +81,7 @@ object Glass {
             }
             main.post {
                 loadedId = if (bitmap != null) current else Int.MIN_VALUE
+                loadedDim = dim
                 if (bitmap !== backdrop) {
                     backdrop = bitmap
                     levels = chain
@@ -91,6 +99,23 @@ object Glass {
             file(app).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }.isSuccess
         Prefs.get(app).glassWallpaperId = if (saved && id > 0) id else -1
+    }
+
+    /**
+     * What comes through, as the desktop's glass: under the scrim when the wallpaper is darkened, and
+     * its brightest channel no more than 0.09, its hue kept, so muted text keeps 4.5:1 over the
+     * brightest dots. Done once, when the wallpaper is read, for every surface and both ways of drawing.
+     */
+    private fun capped(bitmap: Bitmap, dim: Boolean): Bitmap {
+        val out = if (bitmap.isMutable && bitmap.config == Bitmap.Config.ARGB_8888) bitmap else bitmap.copy(Bitmap.Config.ARGB_8888, true)
+        val keep = if (dim) 1f - (Nihil.SCRIM ushr 24) / 255f else 1f
+        val row = IntArray(out.width)
+        for (y in 0 until out.height) {
+            out.getPixels(row, 0, out.width, 0, y, out.width, 1)
+            for (x in row.indices) row[x] = throughGlass(row[x], keep)
+            out.setPixels(row, 0, out.width, 0, y, out.width, 1)
+        }
+        return out
     }
 
     private fun halves(bitmap: Bitmap): List<Bitmap> {
@@ -126,9 +151,9 @@ object Glass {
         }
     }
 
-    private fun backdropShader(context: Context): BitmapShader? {
+    private fun backdropShader(screen: Pair<Long, android.graphics.Rect>): BitmapShader? {
         val bitmap = backdrop ?: return null
-        val (key, bounds) = screenKey(context)
+        val (key, bounds) = screen
         shader?.let { if (shaderFor == key) return it }
         levelShaders.clear()
         return cover(bitmap, bitmap, bounds).also {
@@ -137,21 +162,20 @@ object Glass {
         }
     }
 
-    private fun levelFor(context: Context, px: Float): Int {
+    private fun levelFor(screen: Pair<Long, android.graphics.Rect>, px: Float): Int {
         val bitmap = backdrop ?: return 0
-        val (_, bounds) = screenKey(context)
+        val bounds = screen.second
         val onScreen = max(bounds.width() / bitmap.width.toFloat(), bounds.height() / bitmap.height.toFloat())
         return Math.round(log2(max(px / onScreen, 1f))).coerceIn(0, max(0, levels.size - 1))
     }
 
-    private fun blurShader(context: Context, px: Float): BitmapShader? {
-        val full = backdropShader(context) ?: return null
+    private fun blurShader(screen: Pair<Long, android.graphics.Rect>, px: Float): BitmapShader? {
+        val full = backdropShader(screen) ?: return null
         val bitmap = backdrop ?: return null
-        val level = levelFor(context, px)
+        val level = levelFor(screen, px)
         val chain = levels
         if (level == 0 || level >= chain.size) return full
-        val (_, bounds) = screenKey(context)
-        return levelShaders.getOrPut(level) { cover(chain[level], bitmap, bounds) }
+        return levelShaders.getOrPut(level) { cover(chain[level], bitmap, screen.second) }
     }
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -180,7 +204,8 @@ object Glass {
         val density = context.resources.displayMetrics.density
         val through = if (pane) 0.3f else 0.38f
         val lightTint = luma(tint) > 0.35f
-        val behind = if (wallpaper) backdropShader(context) else null
+        val screen = if (wallpaper && backdrop != null) screenKey(context) else null
+        val behind = screen?.let { backdropShader(it) }
         fill.colorFilter = null
         val dp = radius / density
         val frost = if (pane) 5f else 6f
@@ -188,10 +213,10 @@ object Glass {
         val bend = if (behind != null && Build.VERSION.SDK_INT >= 33) Bend.effect else null
         if (bend != null && behind != null && Build.VERSION.SDK_INT >= 33) {
             bend.setInputShader("backdrop", behind)
-            bend.setInputShader("frostMip", blurShader(context, frost * density * 0.5f) ?: behind)
-            bend.setInputShader("wideMip", blurShader(context, frost * 2.2f * density) ?: behind)
-            bend.setInputShader("nearMip", blurShader(context, 10f * density) ?: behind)
-            bend.setInputShader("aroundMip", blurShader(context, 28f * density) ?: behind)
+            bend.setInputShader("frostMip", blurShader(screen, frost * density * 0.5f) ?: behind)
+            bend.setInputShader("wideMip", blurShader(screen, frost * 2.2f * density) ?: behind)
+            bend.setInputShader("nearMip", blurShader(screen, 10f * density) ?: behind)
+            bend.setInputShader("aroundMip", blurShader(screen, 28f * density) ?: behind)
             bend.setFloatUniform("screenAt", screenX, screenY)
             bend.setFloatUniform("boxAt", box.left, box.top)
             bend.setFloatUniform("boxSize", box.width(), box.height())
@@ -223,11 +248,11 @@ object Glass {
         if (behind != null && bitmap != null && !lightTint) {
             flatMatrix.reset()
             flatMatrix.postTranslate(-screenX, -screenY)
-            val frosted = blurShader(context, frost * density) ?: behind
+            val frosted = blurShader(screen, frost * density) ?: behind
             val local = Matrix()
             frosted.getLocalMatrix(local)
             local.postConcat(flatMatrix)
-            val flat = BitmapShader(frostBitmap(context, frost * density) ?: bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+            val flat = BitmapShader(frostBitmap(screen, frost * density) ?: bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
             flat.setLocalMatrix(local)
             fill.shader = flat
             fill.colorFilter = smoke(tint, through)
@@ -283,9 +308,9 @@ object Glass {
         )
     }
 
-    private fun frostBitmap(context: Context, px: Float): Bitmap? {
+    private fun frostBitmap(screen: Pair<Long, android.graphics.Rect>, px: Float): Bitmap? {
         val bitmap = backdrop ?: return null
-        return levels.getOrNull(levelFor(context, px)) ?: bitmap
+        return levels.getOrNull(levelFor(screen, px)) ?: bitmap
     }
 
     private fun smoothstep(from: Float, to: Float, x: Float): Float {
@@ -295,6 +320,18 @@ object Glass {
 
     private fun luma(color: Int): Float =
         (0.2126f * ((color shr 16) and 0xFF) + 0.7152f * ((color shr 8) and 0xFF) + 0.0722f * (color and 0xFF)) / 255f
+}
+
+private const val CAP = 0.09f * 255f
+
+/** A pixel of the wallpaper as the glass lets it through: times [keep], then no channel over 0.09. */
+internal fun throughGlass(color: Int, keep: Float): Int {
+    val r = ((color shr 16) and 0xFF) * keep
+    val g = ((color shr 8) and 0xFF) * keep
+    val b = (color and 0xFF) * keep
+    val top = max(r, max(g, b))
+    val k = if (top > CAP) CAP / top else 1f
+    return (color and 0xFF000000.toInt()) or ((r * k).toInt() shl 16) or ((g * k).toInt() shl 8) or (b * k).toInt()
 }
 
 class GlassDrawable : GradientDrawable() {

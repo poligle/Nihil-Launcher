@@ -387,7 +387,10 @@ class LauncherActivity :
                 refreshApps()
                 Webs.fetchIcons(this, prefs.webs)
             }
-            Prefs.DIM -> home.setDim(prefs.dimWallpaper)
+            Prefs.DIM -> {
+                home.setDim(prefs.dimWallpaper)
+                Glass.start(this) { if (::root.isInitialized) redraw(root) }
+            }
             Prefs.GLASS -> recreate()
             Prefs.GLYPH -> onUnread(Glyph.unread)
         }
