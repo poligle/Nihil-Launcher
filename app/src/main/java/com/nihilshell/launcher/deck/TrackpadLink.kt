@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 class TrackpadLink(private val store: DeckStore, private val onState: (State) -> Unit) {
-    enum class State { CONNECTING, READY, OLDER, ACCESS, REFUSED, UNREACHABLE, FORGOTTEN }
+    enum class State { CONNECTING, READY, OLDER, ACCESS, REFUSED, UNREACHABLE, FORGOTTEN, STRANGER }
 
     data class Size(val width: Int, val height: Int, val resolution: Int)
 
@@ -68,6 +68,7 @@ class TrackpadLink(private val store: DeckStore, private val onState: (State) ->
                 val state = when {
                     answer == null -> State.UNREACHABLE
                     answer.status == 401 -> State.FORGOTTEN.also { store.unpaired(client.token) }
+                    answer.stranger -> State.STRANGER
                     answer.status == 404 -> State.OLDER
                     answer.status == 503 && answer.error == "access" -> State.ACCESS
                     else -> State.REFUSED

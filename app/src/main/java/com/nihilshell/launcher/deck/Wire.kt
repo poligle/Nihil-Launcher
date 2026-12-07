@@ -1,11 +1,13 @@
 package com.nihilshell.launcher.deck
 
 import java.io.ByteArrayOutputStream
+import java.io.FilterOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
+import java.util.concurrent.FutureTask
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLEngine
@@ -14,9 +16,10 @@ import javax.net.ssl.SSLEngineResult.HandshakeStatus
 import javax.net.ssl.SSLEngineResult.Status
 
 /**
- * TLS on a channel's two streams, for Bluetooth: its channel is no socket an SSLSocketFactory
- * could take, so an SSLEngine goes between them. One thread may read while another writes, as
- * the trackpad does. Plain Kotlin, as the rest of this file, so it is tested on the computer.
+ * TLS on a connection's two streams: Bluetooth's channel is no socket an SSLSocketFactory could
+ * take, so an SSLEngine goes between them, and the requests over the network go the same way.
+ * One thread may read while another writes, as the trackpad does. Plain Kotlin, as the rest of
+ * this file, so it is tested on the computer.
  */
 class TlsPipe(
     private val engine: SSLEngine,
@@ -41,6 +44,8 @@ class TlsPipe(
 
     @Volatile
     private var idle = 0L
+
+    private var end: ScheduledFuture<*>? = null
 
     val input: InputStream = object : InputStream() {
         override fun read(): Int {
@@ -99,12 +104,22 @@ class TlsPipe(
         }
     }
 
+    /** Closes the pipe millis from now, however busy it is; 0, never. */
+    fun until(millis: Long) {
+        synchronized(this) {
+            end?.cancel(false)
+            end = if (millis > 0 && !closed) CLOCK.schedule({ close() }, millis, TimeUnit.MILLISECONDS) else null
+        }
+    }
+
     fun close() {
         synchronized(this) {
             if (closed) return
             closed = true
             watch?.cancel(false)
             watch = null
+            end?.cancel(false)
+            end = null
         }
         runCatching { shut() }
     }
@@ -239,13 +254,16 @@ class TlsPipe(
 }
 
 /**
- * HTTP/1.1 by hand, for a stream already private: Bluetooth's and the trackpad's upgrade, where
- * HttpsURLConnection can't go. The computer says how long every body is (Content-Length), so a
- * connection can carry the next request once the answer is read.
+ * HTTP/1.1 by hand, on a stream already private: every request to the computer, so what went
+ * and what came is known at each step. The computer says how long every body is
+ * (Content-Length), so a connection can carry the next request once the answer is read.
  */
 object Http {
     const val MAX_HEAD = 64
     const val MAX_LINE = 8192
+    private const val EARLY = 3000L     // after a body stopped going, for an answer already on its way
+    private const val READ = 30_000L
+    private const val PACE = 16L * 1024 // bytes a second, slower than any Bluetooth channel that works
 
     class Head(val status: Int, val headers: Map<String, String>) {
         val type: String? get() = headers["content-type"]
@@ -259,6 +277,75 @@ object Http {
 
     class TooBig : IOException("too big")
 
+    /** The line ended before a byte of the answer. */
+    class Ended : IOException("closed")
+
+    /** How a request went. */
+    sealed class Sent<out T> {
+        class Answered<T>(val head: Head, val value: T) : Sent<T>()
+
+        /** Not all of it went: nothing whole reached the other side. */
+        object Unsent : Sent<Nothing>()
+
+        /** All of it went, and the line ended before a byte of the answer: the other side had let it go. */
+        object Dropped : Sent<Nothing>()
+
+        /** All of it went, and its answer didn't come whole: it may have been done. */
+        object Lost : Sent<Nothing>()
+    }
+
+    /**
+     * Writes a request and reads its answer. Early, the answer is listened for while the body
+     * goes: the other side may answer before taking all of it, and close, and that answer counts.
+     */
+    fun <T> exchange(input: InputStream, output: OutputStream, write: (OutputStream) -> Unit, read: (Head, InputStream) -> T, early: Boolean = false): Sent<T> {
+        if (!early) {
+            try {
+                write(output)
+                output.flush()
+            } catch (e: Exception) {
+                return Sent.Unsent
+            }
+            return answer(input, read)
+        }
+        val answer = FutureTask { answer(input, read) }
+        Thread(answer, "nihil-answer").apply {
+            isDaemon = true
+            start()
+        }
+        val heeding = object : FilterOutputStream(output) {
+            override fun write(b: ByteArray, off: Int, len: Int) {
+                if (answer.isDone) throw IOException("answered")
+                out.write(b, off, len)
+            }
+        }
+        try {
+            write(heeding)
+            heeding.flush()
+        } catch (e: Exception) {
+            val heard = try {
+                answer.get(EARLY, TimeUnit.MILLISECONDS)
+            } catch (e: Exception) {
+                null
+            }
+            return heard as? Sent.Answered ?: Sent.Unsent
+        }
+        return try {
+            answer.get()
+        } catch (e: Exception) {
+            Sent.Lost
+        }
+    }
+
+    private fun <T> answer(input: InputStream, read: (Head, InputStream) -> T): Sent<T> = try {
+        val head = head(input)
+        Sent.Answered(head, read(head, input))
+    } catch (e: Ended) {
+        Sent.Dropped
+    } catch (e: Exception) {
+        Sent.Lost
+    }
+
     fun request(output: OutputStream, method: String, path: String, host: String, fields: List<Pair<String, String>>) {
         val head = StringBuilder().append(method).append(' ').append(path).append(" HTTP/1.1\r\nHost: ").append(host).append("\r\n")
         for ((name, value) in fields) head.append(name).append(": ").append(value).append("\r\n")
@@ -268,17 +355,21 @@ object Http {
     fun head(input: InputStream): Head {
         val lines = ArrayList<String>()
         val line = StringBuilder()
+        var read = 0L
+        var blank = 0
         while (true) {
             val c = input.read()
-            if (c < 0) throw IOException("closed")
+            if (c < 0) throw if (read == 0L) Ended() else IOException("closed")
+            read++
             if (c == '\n'.code) {
                 val text = line.toString().trimEnd('\r')
+                line.setLength(0)
                 if (text.isEmpty()) {
-                    if (lines.isEmpty()) continue
+                    if (lines.isEmpty() && ++blank <= MAX_HEAD) continue
+                    if (lines.isEmpty()) throw IOException("too long")
                     break
                 }
                 lines += text
-                line.setLength(0)
                 if (lines.size > MAX_HEAD) throw IOException("too long")
             } else {
                 line.append(c.toChar())
@@ -292,6 +383,9 @@ object Http {
         }.toMap()
         return Head(status, headers)
     }
+
+    /** How long a body may take once its head came: half a minute, and its length at PACE. */
+    fun reading(length: Long?): Long = READ + (length ?: 0L) * 1000 / PACE
 
     /** The body, as long as the head says, or to the end without one; no more than max bytes. */
     fun body(input: InputStream, head: Head, max: Long): ByteArray {

@@ -606,6 +606,7 @@ class TasksActivity : Activity() {
                 val json = reply?.json
                 when {
                     reply == null -> status.text = getString(R.string.tasks_offline, computer.name)
+                    reply.stranger -> status.text = getString(R.string.deck_stranger, computer.name)
                     reply.status == 401 -> {
                         status.text = getString(R.string.deck_forgotten, computer.name)
                         box.visibility = View.GONE

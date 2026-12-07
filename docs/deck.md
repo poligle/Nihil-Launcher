@@ -26,8 +26,9 @@ while it is open. The apps come with the computer's icons; the webs are kept on 
 **Open on the computer** in the share sheet opens a web there.
 
 - **Only your computer.** HTTPS that trusts one certificate, the one whose key is pinned in
-  the QR, checked before anything is sent. When the computer's address changes, the phone
-  finds it again with mDNS; the pin still decides.
+  the QR, checked before anything is sent; another key where the computer was gets nothing,
+  and the phone says so. When the computer's address changes, the phone finds it again with
+  mDNS; the pin still decides.
 - **Its own QR reader.** The camera's frames go to `core/QrDecoder.kt` and nowhere else.
 - **A token per phone**, encrypted with a key that never leaves the Android Keystore, out of
   backups. Forget the phone in Preferences and it forgets the computer too.

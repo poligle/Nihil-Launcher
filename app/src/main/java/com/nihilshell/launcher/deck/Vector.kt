@@ -74,7 +74,7 @@ object Vector {
             get() = if (text.isNotEmpty()) text.trim().lineSequence().firstOrNull().orEmpty() else name
     }
 
-    enum class Outcome { SENT, EMPTY, BIG, UNREADABLE, UNPAIRED, UNREACHABLE, FORGOTTEN, OLDER, REFUSED }
+    enum class Outcome { SENT, EMPTY, BIG, UNREADABLE, UNPAIRED, UNREACHABLE, FORGOTTEN, OLDER, REFUSED, BUSY, FULL, STRANGER }
 
     @Volatile
     var received: Item? = null
@@ -171,14 +171,9 @@ object Vector {
         received = runCatching {
             val json = JSONObject(meta(context).readText())
             val kind = json.getString("kind").takeIf { it in KINDS } ?: "file"
-            val file = File(folder(context), name(json.getString("name"), kind))
-            Item(json.getString("id"), kind, file.name, json.getString("mime"), json.optString("from"), file).takeIf { file.isFile }
+            val file = File(folder(context), Names.file(json.getString("name"), kind))
+            Item(json.getString("id"), kind, file.name, Names.mime(json.getString("mime")), json.optString("from"), file).takeIf { file.isFile }
         }.getOrNull()
-    }
-
-    private fun name(value: String, kind: String): String {
-        val name = value.substringAfterLast('/').substringAfterLast('\\').filter { it >= ' ' && it != '\u007f' }.trim().take(160)
-        return if (name.isEmpty() || name.startsWith('.')) kind else name
     }
 
     fun uri(context: Context, item: Item): Uri =
@@ -236,7 +231,7 @@ object Vector {
             if (computer.last != last) store.save(computer)
             val json = reply?.json
             when {
-                reply == null -> {
+                reply == null || reply.stranger -> {
                     failures++
                     pause(minOf(120_000L, 5_000L shl minOf(failures, 5)))
                 }
@@ -270,8 +265,8 @@ object Vector {
     private fun fetch(app: Context, client: DeckClient, computer: Computer, json: JSONObject): Boolean {
         val id = json.optString("id")
         val kind = json.optString("kind").takeIf { it in KINDS } ?: "file"
-        val mime = json.optString("mime").ifEmpty { "application/octet-stream" }
-        val name = name(json.optString("name"), kind)
+        val mime = Names.mime(json.optString("mime"))
+        val name = Names.file(json.optString("name"), kind)
         if (json.optLong("size") > MAX) return false
         val folder = folder(app).apply { mkdirs() }
         val part = File(folder, ".part")
@@ -470,7 +465,10 @@ object Vector {
             reply.status == 200 -> Outcome.SENT
             reply.status == 401 -> Outcome.FORGOTTEN.also { store.unpaired(token) }
             reply.status == 404 -> Outcome.OLDER
+            reply.status == 409 -> Outcome.BUSY
             reply.status == 413 -> Outcome.BIG
+            reply.status == 507 -> Outcome.FULL
+            reply.stranger -> Outcome.STRANGER
             else -> Outcome.REFUSED
         }
     }
@@ -485,5 +483,8 @@ object Vector {
         Outcome.FORGOTTEN -> context.getString(R.string.deck_forgotten, computer)
         Outcome.OLDER -> context.getString(R.string.deck_older, computer)
         Outcome.REFUSED -> context.getString(R.string.deck_refused, computer)
+        Outcome.BUSY -> context.getString(R.string.deck_busy, computer)
+        Outcome.FULL -> context.getString(R.string.vector_full, computer)
+        Outcome.STRANGER -> context.getString(R.string.deck_stranger, computer)
     }
 }

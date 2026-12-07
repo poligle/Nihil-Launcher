@@ -106,6 +106,7 @@ object BleLink {
     /** Keeps a channel whose answer was read whole for the next request, a few seconds. */
     fun keep(pin: String, pipe: TlsPipe) {
         if (pipe.closed) return
+        pipe.until(0)
         pipe.idle(KEEP)
         synchronized(spares) {
             spares.addLast(Spare(pin, pipe, SystemClock.elapsedRealtime()))

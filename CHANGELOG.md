@@ -1,5 +1,14 @@
 # Changelog
 
+- The deck's requests go by hand over the network too, as over Bluetooth, so the phone knows
+  how far each one went: a key whose answer is lost is not pressed again another way (the
+  volume went up twice, caffeine and night light undid themselves), only a question is
+  asked again. A big file to Vector hears what the computer says before taking it all: no
+  room on the computer, another file still coming, or this phone forgotten, instead of
+  "doesn't answer" and the same file again over Bluetooth. Another key where the computer
+  was says so, instead of "doesn't answer". What the computer sends is read up to a limit,
+  and an answer that crawls is cut: half a minute, and as long as its size takes over the
+  slowest Bluetooth. A name from the computer shows as it is written.
 - When the computer forgets this phone, the phone forgets it at the first answer that says
   so, wherever it comes (the deck while open, Tasks, Vector, the trackpad, Open on the
   computer, the webs' icons), with what Vector had from it and its icons, and the deck goes

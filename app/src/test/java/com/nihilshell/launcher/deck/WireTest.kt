@@ -61,6 +61,97 @@ class WireTest {
     }
 
     @Test
+    fun blankLinesBeforeAHeadCountAsItsLines() {
+        val endless = object : java.io.InputStream() {
+            override fun read() = '\n'.code
+        }
+        assertTrue(fails { Http.head(endless) } is IOException)
+        val few = ByteArrayInputStream("\r\n\r\nHTTP/1.1 204 No Content\r\n\r\n".toByteArray())
+        assertEquals(204, Http.head(few).status)
+    }
+
+    @Test
+    fun aLineThatEndsBeforeAnyAnswerIsToldFromOneCutShort() {
+        assertTrue(fails { Http.head(ByteArrayInputStream(ByteArray(0))) } is Http.Ended)
+        val cut = fails { Http.head(ByteArrayInputStream("HTTP/1.1 200".toByteArray())) }
+        assertTrue(cut is IOException && cut !is Http.Ended)
+    }
+
+    @Test
+    fun anExchangeSaysHowFarItWent() {
+        val ok = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}".toByteArray()
+        val read: (Http.Head, java.io.InputStream) -> String = { head, input -> String(Http.body(input, head, 1024)) }
+        val sent = ByteArrayOutputStream()
+        val answered = Http.exchange(ByteArrayInputStream(ok), sent, { it.write("GET / HTTP/1.1\r\n\r\n".toByteArray()) }, read)
+        assertEquals("{}", (answered as Http.Sent.Answered).value)
+        assertEquals("GET / HTTP/1.1\r\n\r\n", sent.toString("UTF-8"))
+        val broken = object : java.io.OutputStream() {
+            override fun write(b: Int) = throw IOException("broken pipe")
+        }
+        assertEquals(Http.Sent.Unsent, Http.exchange(ByteArrayInputStream(ok), broken, { it.write(1) }, read))
+        assertEquals(Http.Sent.Dropped, Http.exchange(ByteArrayInputStream(ByteArray(0)), ByteArrayOutputStream(), { it.write(1) }, read))
+        val short = "HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\n{}".toByteArray()
+        assertEquals(Http.Sent.Lost, Http.exchange(ByteArrayInputStream(short), ByteArrayOutputStream(), { it.write(1) }, read))
+    }
+
+    @Test
+    fun whatIsAnsweredBeforeALongBodyIsAllTakenCounts() {
+        val server = java.net.ServerSocket(0, 4, InetAddress.getLoopbackAddress())
+        thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val head = StringBuilder()
+                while (!head.endsWith("\r\n\r\n")) head.append(socket.getInputStream().read().toChar())
+                socket.getOutputStream().write("HTTP/1.1 507 Insufficient Storage\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}".toByteArray())
+                socket.getOutputStream().flush()
+            }
+        }
+        val socket = Socket(InetAddress.getLoopbackAddress(), server.localPort)
+        val body = ByteArray(64 * 1024)
+        val sent = Http.exchange(socket.getInputStream(), socket.getOutputStream(), { output ->
+            Http.request(output, "POST", "/v1/vector", "nihil", listOf("Content-Length" to (1L shl 32).toString()))
+            while (true) output.write(body)
+        }, { head, input -> Http.body(input, head, 1024).size }, early = true)
+        assertEquals(507, (sent as Http.Sent.Answered).head.status)
+        socket.close()
+        server.close()
+    }
+
+    @Test
+    fun aPipeEndsAtItsDeadlineHoweverBusy() {
+        val server = server()
+        val socket = Socket(InetAddress.getLoopbackAddress(), server.localPort)
+        val client = SSLContext.getInstance("TLS").apply { init(null, arrayOf(TRUSTING), null) }
+        val pipe = TlsPipe(client.createSSLEngine("nihil", 443).apply { useClientMode = true }, socket.getInputStream(), socket.getOutputStream()) { socket.close() }
+        pipe.idle(10_000)
+        pipe.handshake()
+        pipe.until(1500)
+        val dripping = thread(isDaemon = true) {
+            runCatching {
+                while (true) {
+                    pipe.output.write(1)
+                    pipe.output.flush()
+                    Thread.sleep(200)
+                }
+            }
+        }
+        val started = System.nanoTime()
+        assertTrue(fails { while (true) if (pipe.input.read() < 0) break } is IOException)
+        assertTrue((System.nanoTime() - started) / 1_000_000 in 1200..6000)
+        assertTrue(pipe.closed)
+        dripping.join(2000)
+        server.close()
+    }
+
+    @Test
+    fun aBigAnswerHasTheTimeItsLengthNeeds() {
+        assertEquals(30_000L, Http.reading(null))
+        assertTrue(Http.reading(1000) < 40_000)
+        val slow = 30L * 1024
+        assertTrue(Http.reading(4L shl 20) > (4L shl 20) * 1000 / slow)
+        assertTrue(Http.reading(2L shl 20) > 30_000 + (2L shl 20) * 1000 / slow)
+    }
+
+    @Test
     fun aRequestIsOneHead() {
         val output = ByteArrayOutputStream()
         Http.request(output, "POST", "/v1/vector", "nihil", listOf("Content-Length" to "3", "X-Vector-Name" to "Caf%C3%A9.mp4"))

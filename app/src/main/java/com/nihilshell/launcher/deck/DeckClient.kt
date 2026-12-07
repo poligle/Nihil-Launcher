@@ -11,15 +11,13 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetSocketAddress
-import java.net.URL
+import java.net.Socket
 import java.security.MessageDigest
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import javax.net.ssl.HostnameVerifier
-import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLEngine
 import javax.net.ssl.SSLSocket
@@ -34,73 +32,76 @@ class DeckClient(private val computer: Computer, val token: String?) {
             get() = if (type?.startsWith("application/json") == true) runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }.getOrNull() else null
 
         val error: String? get() = json?.optString("error")?.takeIf { it.isNotEmpty() }
+
+        /** Another key answered where the computer was: not the computer paired, or it has a new one. */
+        val stranger: Boolean get() = status == STRANGER
+
+        fun aired() = Reply(status, type, bytes, true)
     }
+
+    /** A request: what goes, and how its answer is read; early, listened for while a long body goes. */
+    private class Ask(
+        val method: String,
+        val path: String,
+        val fields: List<Pair<String, String>>,
+        val idle: Long,
+        val total: Long = 0,
+        val early: Boolean = false,
+        val send: (OutputStream) -> Unit = {},
+        val receive: (Http.Head, InputStream) -> Reply = { head, input -> Reply(head.status, head.type, Http.body(input, head, MAX_REPLY)) },
+    )
 
     fun call(method: String, path: String, body: JSONObject? = null, context: Context? = null): Reply? =
-        each(context, { host -> once(host, computer.port, computer.pin, method, path, body, token) }) {
-            air(computer.pin, computer.psm, token, method, path, body, CALL_IDLE)
-        }
+        each(method == "GET", context, json(token, method, path, body, CALL_IDLE))
 
     fun listen(path: String, timeout: Int, context: Context? = null): Reply? =
-        each(context, { host -> exchange(host, computer.port, computer.pin, token, "GET", path, timeout) }) {
-            air(computer.pin, computer.psm, token, "GET", path, null, timeout.toLong())
-        }
+        each(true, context, Ask("GET", path, fields(token, null, -1), timeout.toLong(), timeout + CALL_TOTAL))
 
-    fun download(path: String, into: File, max: Long): Reply? = each(null, { host ->
-        exchange(host, computer.port, computer.pin, token, "GET", path, 30000) { connection, status ->
-            if (status != 200) return@exchange read(connection, status)
-            connection.inputStream.use { input -> into.outputStream().use { output -> copy(input, output, max) } }
-            Reply(status, connection.contentType, ByteArray(0))
-        }
-    }) {
-        air(computer.pin, computer.psm, fields(token, null, -1), "GET", path, 30000) { head, input ->
-            if (head.status != 200) return@air Reply(head.status, head.type, Http.body(input, head, MAX_REPLY), true)
-            into.outputStream().use { output -> Http.copy(input, head, output, max) }
-            Reply(head.status, head.type, ByteArray(0), true)
-        }
-    }
+    fun download(path: String, into: File, max: Long): Reply? = each(true, null, Ask("GET", path, fields(token, null, -1), 30000, receive = { head, input ->
+        if (head.status != 200) return@Ask Reply(head.status, head.type, Http.body(input, head, MAX_REPLY))
+        into.outputStream().use { output -> Http.copy(input, head, output, max) }
+        Reply(head.status, head.type, ByteArray(0))
+    }))
 
-    fun upload(path: String, type: String, name: String, file: File, context: Context? = null): Reply? = each(context, { host ->
-        exchange(host, computer.port, computer.pin, token, "POST", path, 60000, send = { connection ->
-            connection.doOutput = true
-            connection.setFixedLengthStreamingMode(file.length())
-            connection.setRequestProperty("Content-Type", type)
-            connection.setRequestProperty("X-Vector-Name", Uri.encode(name))
-            connection.outputStream.use { output -> file.inputStream().use { it.copyTo(output, CHUNK) } }
-        })
-    }) {
+    /** A file to the computer; what it answers before taking all of it (401, 409, 507) is read too. */
+    fun upload(path: String, type: String, name: String, file: File, context: Context? = null): Reply? {
         val fields = fields(token, type, file.length(), "X-Vector-Name" to Uri.encode(name))
-        air(computer.pin, computer.psm, fields, "POST", path, 60000, send = { output -> file.inputStream().use { it.copyTo(output, CHUNK) } })
+        return each(false, context, Ask("POST", path, fields, 60000, early = true, send = { output -> file.inputStream().use { it.copyTo(output, CHUNK) } }))
     }
 
     /**
      * Each of the computer's addresses until one answers, then the ones mDNS finds (with a
      * context); then Bluetooth, if the computer is on it. Bluetooth goes first for a while after
      * it answered where the network didn't, so each request doesn't wait for the network to fail.
+     * Once a request may have reached the computer, only one that can be asked again (again) is
+     * tried another way: a key pressed twice would do twice what it does.
      */
-    private fun <T : Any> each(context: Context?, attempt: (String) -> T?, air: () -> T?): T? {
+    private fun each(again: Boolean, context: Context?, ask: Ask): Reply? {
+        var stranger: Reply? = null
+        fun done(reply: Reply?): Boolean {
+            if (reply?.stranger == true) stranger = reply
+            return reply != null && !reply.stranger && (reply.status != LOST || !again)
+        }
         val first = BleLink.lately()
-        if (first) air()?.let { return it }
+        if (first) air(computer.pin, computer.psm, ask).let { if (done(it)) return it!!.found() }
         val tried = LinkedHashSet<String>()
-        for (host in listOfNotNull(computer.last) + computer.hosts) {
+        val hosts = listOfNotNull(computer.last) + computer.hosts
+        for (host in hosts.asSequence() + (if (context != null) discovered(context) else emptySequence())) {
             if (!tried.add(host)) continue
-            attempt(host)?.let {
-                computer.last = host
-                return it
-            }
+            val reply = net(host, computer.port, computer.pin, ask)
+            if (reply != null && !reply.stranger) computer.last = host
+            if (done(reply)) return reply!!.found()
         }
-        if (context != null) {
-            for (host in discover(context)) {
-                if (!tried.add(host)) continue
-                attempt(host)?.let {
-                    computer.last = host
-                    return it
-                }
-            }
-        }
-        if (first) return null
-        return air()?.also { BleLink.answered() }
+        if (first) return stranger
+        val reply = air(computer.pin, computer.psm, ask)
+        if (reply != null && !reply.stranger && reply.status != LOST) BleLink.answered()
+        if (done(reply)) return reply!!.found()
+        return stranger
     }
+
+    private fun discovered(context: Context): Sequence<String> = sequence { yieldAll(discover(context)) }
+
+    private fun Reply.found(): Reply? = takeIf { it.status != LOST }
 
     /** A connection upgraded to another protocol, over the network or Bluetooth. */
     class Stream(val input: InputStream, val output: OutputStream, private val untime: () -> Unit, private val end: () -> Unit) {
@@ -115,17 +116,23 @@ class DeckClient(private val computer: Computer, val token: String?) {
     }
 
     fun upgrade(path: String, protocol: String): Pair<Stream?, Reply?> {
+        var stranger: Reply? = null
         val first = BleLink.lately()
-        if (first) upgradeAir(path, protocol)?.let { return it }
+        if (first) upgradeAir(path, protocol)?.let { if (it.second?.stranger == true) stranger = it.second else return it }
         for (host in (listOfNotNull(computer.last) + computer.hosts).distinct()) {
+            refused.set(false)
             val socket = runCatching {
                 (tls(computer.pin).socketFactory.createSocket() as SSLSocket).apply {
-                    connect(InetSocketAddress(host, computer.port), 2500)
+                    connect(InetSocketAddress(host, computer.port), CONNECT)
                     soTimeout = 9000
                     tcpNoDelay = true
                     startHandshake()
                 }
-            }.getOrNull() ?: continue
+            }.getOrNull()
+            if (socket == null) {
+                if (refused.get() == true) stranger = STRANGE
+                continue
+            }
             val answer = runCatching { ask(socket, host, path, protocol) }.getOrNull()
             if (answer == null) {
                 runCatching { socket.close() }
@@ -136,8 +143,10 @@ class DeckClient(private val computer: Computer, val token: String?) {
             runCatching { socket.close() }
             return null to answer
         }
-        if (first) return null to null
-        return upgradeAir(path, protocol)?.also { BleLink.answered() } ?: (null to null)
+        if (first) return null to stranger
+        val aired = upgradeAir(path, protocol)
+        if (aired != null && aired.second?.stranger != true) BleLink.answered()
+        return aired?.takeIf { it.second?.stranger != true } ?: (null to (aired?.second ?: stranger))
     }
 
     private fun ask(socket: SSLSocket, host: String, path: String, protocol: String): Reply {
@@ -151,13 +160,25 @@ class DeckClient(private val computer: Computer, val token: String?) {
 
     private fun upgradeAir(path: String, protocol: String): Pair<Stream?, Reply?>? {
         val psm = computer.psm ?: return null
-        val (pipe, head) = asked(computer.pin, psm, CALL_IDLE) { output ->
-            Http.request(output, "GET", path, BleLink.HOST, fields(token, null, -1, *upgrading(protocol)))
-        } ?: return null
-        if (head.status == 101) return Stream(pipe.input, pipe.output, { pipe.idle(0) }, pipe::close) to null
-        val answer = runCatching { Reply(head.status, head.type, Http.body(pipe.input, head, 65536), true) }.getOrNull()
-        pipe.close()
-        return answer?.let { null to it }
+        val write: (OutputStream) -> Unit = { output -> Http.request(output, "GET", path, BleLink.HOST, fields(token, null, -1, *upgrading(protocol))) }
+        val read: (Http.Head, InputStream) -> Reply = { head, input ->
+            if (head.status == 101) Reply(101, null, ByteArray(0), true) else Reply(head.status, head.type, Http.body(input, head, 65536), true)
+        }
+        for (attempt in 0..1) {
+            val line = line(computer.pin, psm) ?: return if (refused.get() == true) null to STRANGE else null
+            val pipe = line.pipe
+            pipe.idle(CALL_IDLE)
+            val sent = Http.exchange(pipe.input, BufferedOutputStream(pipe.output, CHUNK), write, read)
+            if (sent is Http.Sent.Answered) {
+                if (sent.value.status == 101) return Stream(pipe.input, pipe.output, { pipe.idle(0) }, pipe::close) to null
+                pipe.close()
+                return null to sent.value
+            }
+            val again = line.kept && !pipe.closed && (sent == Http.Sent.Unsent || sent == Http.Sent.Dropped)
+            pipe.close()
+            if (!again) return null
+        }
+        return null
     }
 
     class Invitation(val name: String, val hosts: List<String>, val port: Int, val code: String, val pin: String, val psm: Int? = null) {
@@ -191,19 +212,29 @@ class DeckClient(private val computer: Computer, val token: String?) {
     companion object {
         const val SERVICE = "_nihil-deck._tcp"
 
+        /** A request that may have reached the computer, with no answer; never handed out. */
+        private const val LOST = -1
+
+        /** The key that answered isn't the one pinned. */
+        const val STRANGER = -2
+
+        private val GONE = Reply(LOST, null, ByteArray(0))
+        private val STRANGE = Reply(STRANGER, null, ByteArray(0))
+
         fun pair(invitation: Invitation, device: String): Pairing {
             val body = JSONObject().put("code", invitation.code).put("device", device)
             for (host in invitation.hosts) {
-                val hello = once(host, invitation.port, invitation.pin, "GET", "/v1/hello", null, null) ?: continue
+                val hello = net(host, invitation.port, invitation.pin, json(null, "GET", "/v1/hello", null, CALL_IDLE)) ?: continue
                 if (hello.status != 200) continue
-                val reply = once(host, invitation.port, invitation.pin, "POST", "/v1/pair", body, null)
-                    ?: return Pairing.Failed("unreachable")
+                val reply = net(host, invitation.port, invitation.pin, json(null, "POST", "/v1/pair", body, PAIR_IDLE))
+                    ?.takeIf { it.status != LOST } ?: return Pairing.Failed("unreachable")
                 return paired(invitation, reply, host)
             }
             val psm = invitation.psm ?: return Pairing.Failed("unreachable")
-            val hello = air(invitation.pin, psm, null, "GET", "/v1/hello", null, CALL_IDLE)
+            val hello = air(invitation.pin, psm, json(null, "GET", "/v1/hello", null, CALL_IDLE))
             if (hello?.status != 200) return Pairing.Failed("unreachable")
-            val reply = air(invitation.pin, psm, null, "POST", "/v1/pair", body, PAIR_IDLE) ?: return Pairing.Failed("unreachable")
+            val reply = air(invitation.pin, psm, json(null, "POST", "/v1/pair", body, PAIR_IDLE))
+                ?.takeIf { it.status != LOST } ?: return Pairing.Failed("unreachable")
             return paired(invitation, reply, null)
         }
 
@@ -217,9 +248,14 @@ class DeckClient(private val computer: Computer, val token: String?) {
         }
 
         private const val CHUNK = 64 * 1024
+        private const val CONNECT = 2500
         private const val CALL_IDLE = 9000L
+        private const val CALL_TOTAL = 30_000L         // for the head of an answer; its body, as long as Http.reading says
         private const val PAIR_IDLE = 12_000L           // the computer waits 8 s for someone to allow it
         private const val MAX_REPLY = 32L * 1024 * 1024
+
+        /** Whether the pin refused the key on this thread's last handshake. */
+        private val refused = ThreadLocal<Boolean>()
 
         private fun upgrading(protocol: String) = arrayOf("Connection" to "Upgrade", "Upgrade" to protocol)
 
@@ -232,102 +268,96 @@ class DeckClient(private val computer: Computer, val token: String?) {
             return fields
         }
 
-        /** A request with JSON, or none, over Bluetooth. */
-        private fun air(pin: String, psm: Int?, token: String?, method: String, path: String, body: JSONObject?, idle: Long): Reply? {
+        /** A request with JSON, or none. */
+        private fun json(token: String?, method: String, path: String, body: JSONObject?, idle: Long): Ask {
             val bytes = body?.toString()?.toByteArray(Charsets.UTF_8)
             val length = bytes?.size?.toLong() ?: if (method == "POST") 0L else -1L
             val fields = fields(token, if (bytes != null) "application/json" else null, length)
-            return air(pin, psm, fields, method, path, idle, send = { output -> if (bytes != null) output.write(bytes) })
+            return Ask(method, path, fields, idle, CALL_TOTAL, send = { output -> if (bytes != null) output.write(bytes) })
         }
 
-        /** A request over Bluetooth: send writes its body, as long as fields say; receive reads the answer. */
-        private fun air(
-            pin: String,
-            psm: Int?,
-            fields: List<Pair<String, String>>,
-            method: String,
-            path: String,
-            idle: Long,
-            send: (OutputStream) -> Unit = {},
-            receive: (Http.Head, InputStream) -> Reply = { head, input -> Reply(head.status, head.type, Http.body(input, head, MAX_REPLY), true) },
-        ): Reply? {
-            if (psm == null) return null
-            val (pipe, head) = asked(pin, psm, idle) { output ->
-                Http.request(output, method, path, BleLink.HOST, fields)
-                send(output)
-            } ?: return null
-            return try {
-                receive(head, pipe.input).also { if (head.reusable) BleLink.keep(pin, pipe) else pipe.close() }
-            } catch (e: Exception) {
+        /** A request over the network: a connection of its own, closed after its answer; null while it can't have reached the computer. */
+        private fun net(host: String, port: Int, pin: String, ask: Ask): Reply? {
+            refused.set(false)
+            val pipe = wire(host, port, pin) ?: return if (refused.get() == true) STRANGE else null
+            pipe.idle(ask.idle)
+            pipe.until(ask.total)
+            val address = if (host.contains(':')) "[$host]" else host
+            val sent = try {
+                Http.exchange(pipe.input, BufferedOutputStream(pipe.output, CHUNK), { output ->
+                    Http.request(output, ask.method, ask.path, "$address:$port", ask.fields + ("Connection" to "close"))
+                    ask.send(output)
+                }, paced(pipe, ask), ask.early)
+            } finally {
                 pipe.close()
+            }
+            return (sent as? Http.Sent.Answered)?.value ?: GONE
+        }
+
+        /** With a deadline, its body has as long as its length needs once the head came. */
+        private fun paced(pipe: TlsPipe, ask: Ask): (Http.Head, InputStream) -> Reply {
+            if (ask.total <= 0) return ask.receive
+            return { head, input ->
+                pipe.until(Http.reading(head.length))
+                ask.receive(head, input)
+            }
+        }
+
+        /** TLS over TCP, as over Bluetooth: the same pipe, its pin checked in the handshake. */
+        private fun wire(host: String, port: Int, pin: String): TlsPipe? {
+            val socket = Socket()
+            return try {
+                socket.connect(InetSocketAddress(host, port), CONNECT)
+                socket.tcpNoDelay = true
+                val pipe = TlsPipe(tls(pin).createSSLEngine(host, port).apply { useClientMode = true }, socket.getInputStream(), socket.getOutputStream()) {
+                    socket.close()
+                }
+                pipe.idle(CALL_IDLE)
+                try {
+                    pipe.handshake()
+                } catch (e: Exception) {
+                    pipe.close()
+                    throw e
+                }
+                pipe
+            } catch (e: Exception) {
+                runCatching { socket.close() }
                 null
             }
         }
 
         /**
-         * Writes a request on a line to the computer and reads its answer's head. A kept line the
-         * computer had let go fails before any answer: then once more, on a new one.
+         * A request over Bluetooth, on a line kept from the last answer or a new one. A kept line
+         * the computer had let go fails before any answer: then once more, on a new one.
          */
-        private fun asked(pin: String, psm: Int, idle: Long, write: (OutputStream) -> Unit): Pair<TlsPipe, Http.Head>? {
-            repeat(2) {
-                val line = BleLink.line(pin, psm) { engine(pin) } ?: return null
-                try {
-                    line.pipe.idle(idle)
-                    val output = BufferedOutputStream(line.pipe.output, CHUNK)
-                    write(output)
-                    output.flush()
-                    return line.pipe to Http.head(line.pipe.input)
-                } catch (e: Exception) {
-                    line.pipe.close()
-                    if (!line.kept) return null
+        private fun air(pin: String, psm: Int?, ask: Ask): Reply? {
+            if (psm == null) return null
+            for (attempt in 0..1) {
+                val line = line(pin, psm) ?: return if (refused.get() == true) STRANGE else null
+                val pipe = line.pipe
+                pipe.idle(ask.idle)
+                pipe.until(ask.total)
+                val sent = Http.exchange(pipe.input, BufferedOutputStream(pipe.output, CHUNK), { output ->
+                    Http.request(output, ask.method, ask.path, BleLink.HOST, ask.fields)
+                    ask.send(output)
+                }, paced(pipe, ask), ask.early)
+                if (sent is Http.Sent.Answered) {
+                    if (sent.head.reusable && !pipe.closed) BleLink.keep(pin, pipe) else pipe.close()
+                    return sent.value.aired()
                 }
+                val again = line.kept && !pipe.closed && (sent == Http.Sent.Unsent || sent == Http.Sent.Dropped)
+                pipe.close()
+                if (!again) return GONE
             }
-            return null
+            return GONE
+        }
+
+        private fun line(pin: String, psm: Int): BleLink.Line? {
+            refused.set(false)
+            return BleLink.line(pin, psm) { engine(pin) }
         }
 
         private fun engine(pin: String): SSLEngine = tls(pin).createSSLEngine(BleLink.HOST, 443).apply { useClientMode = true }
-
-        fun once(host: String, port: Int, pin: String, method: String, path: String, body: JSONObject?, token: String?): Reply? =
-            exchange(host, port, pin, token, method, path, 9000, send = { connection ->
-                if (body != null) {
-                    connection.doOutput = true
-                    connection.setRequestProperty("Content-Type", "application/json")
-                    connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-                }
-            })
-
-        private fun exchange(
-            host: String,
-            port: Int,
-            pin: String,
-            token: String?,
-            method: String,
-            path: String,
-            timeout: Int,
-            send: (HttpsURLConnection) -> Unit = {},
-            receive: (HttpsURLConnection, Int) -> Reply = { connection, status -> read(connection, status) },
-        ): Reply? = runCatching {
-            val connection = URL("https", host, port, path).openConnection() as HttpsURLConnection
-            try {
-                connection.sslSocketFactory = tls(pin).socketFactory
-                connection.hostnameVerifier = HostnameVerifier { _, _ -> true } // the pin decides
-                connection.connectTimeout = 2500
-                connection.readTimeout = timeout
-                connection.useCaches = false
-                connection.requestMethod = method
-                if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
-                send(connection)
-                receive(connection, connection.responseCode)
-            } finally {
-                connection.disconnect()
-            }
-        }.getOrNull()
-
-        private fun read(connection: HttpsURLConnection, status: Int): Reply {
-            val stream = if (status >= 400) connection.errorStream else connection.inputStream
-            val bytes = stream?.use { it.readBytes() } ?: ByteArray(0)
-            return Reply(status, connection.contentType, bytes)
-        }
 
         fun copy(input: InputStream, output: OutputStream, max: Long): Long {
             val buffer = ByteArray(CHUNK)
@@ -381,7 +411,10 @@ class DeckClient(private val computer: Computer, val token: String?) {
         override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {
             val hash = MessageDigest.getInstance("SHA-256").digest(chain.firstOrNull()?.publicKey?.encoded ?: throw CertificateException("none"))
             val seen = android.util.Base64.encodeToString(hash, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP)
-            if (!MessageDigest.isEqual(seen.toByteArray(), pin.toByteArray())) throw CertificateException("not this computer")
+            if (!MessageDigest.isEqual(seen.toByteArray(), pin.toByteArray())) {
+                refused.set(true)
+                throw CertificateException("not this computer")
+            }
         }
 
         override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) = throw CertificateException("no clients")

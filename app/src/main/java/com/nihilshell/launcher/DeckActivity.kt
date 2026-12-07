@@ -329,6 +329,7 @@ class DeckActivity : Activity() {
                 asking = false
                 if (isDestroyed || computer == null) return@post
                 if (forgotten) lost(computer.name)
+                if (state?.stranger == true) status?.text = getString(R.string.deck_stranger, computer.name)
                 if (state?.status == 200) state.json?.let { showState(it, computer) }
             }
         }
@@ -352,6 +353,7 @@ class DeckActivity : Activity() {
             TrackpadLink.State.ACCESS -> getString(R.string.deck_trackpad_access, name)
             TrackpadLink.State.REFUSED -> getString(R.string.deck_trackpad_refused, name)
             TrackpadLink.State.UNREACHABLE -> getString(R.string.deck_unreachable_status, name)
+            TrackpadLink.State.STRANGER -> getString(R.string.deck_stranger, name)
             TrackpadLink.State.FORGOTTEN -> {
                 showing?.let { if (store.computer == null) return lost(it.name) }
                 getString(R.string.deck_forgotten, name)
@@ -478,6 +480,10 @@ class DeckActivity : Activity() {
                 }
                 if (apps.status == 401) {
                     if (forgotten) lost(computer.name)
+                    return@post
+                }
+                if (apps.stranger) {
+                    status?.text = getString(R.string.deck_stranger, computer.name)
                     return@post
                 }
                 status?.text = getString(R.string.deck_connected, if (apps.air) getString(R.string.deck_bluetooth) else computer.last.orEmpty())
@@ -729,6 +735,7 @@ class DeckActivity : Activity() {
         reply.status == 401 -> getString(R.string.deck_forgotten, computer.name)
         reply.status == 200 -> ok
         reply.status == 503 -> getString(R.string.deck_busy, computer.name)
+        reply.stranger -> getString(R.string.deck_stranger, computer.name)
         else -> getString(R.string.deck_refused, computer.name)
     }
 

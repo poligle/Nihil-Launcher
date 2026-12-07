@@ -75,6 +75,7 @@ class DeckShareActivity : Activity() {
                         reply == null -> getString(R.string.deck_unreachable_status, computer.name)
                         reply.status == 401 -> getString(R.string.deck_forgotten, computer.name)
                         reply.status == 200 -> getString(R.string.deck_opened, computer.name)
+                        reply.stranger -> getString(R.string.deck_stranger, computer.name)
                         else -> getString(R.string.deck_refused, computer.name)
                     },
                 )

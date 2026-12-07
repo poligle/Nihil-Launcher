@@ -16,7 +16,8 @@ app/src/main/java/com/nihilshell/launcher/
 ├── deck/
 │   ├── DeckClient.kt      HTTPS pinned to the computer, pairing, mDNS
 │   ├── BleLink.kt         the computer over Bluetooth LE, when no network reaches it
-│   ├── Wire.kt            TLS and HTTP by hand on a Bluetooth channel
+│   ├── Wire.kt            TLS and HTTP by hand, over the network and on a Bluetooth channel
+│   ├── Names.kt           names and types from the computer, as the computer keeps them
 │   ├── DeckStore.kt       the computer, its token in the Keystore, the webs
 │   ├── DeckCache.kt       the icons the computer gives, kept a week
 │   ├── TrackpadLink.kt    the trackpad's stream to the computer

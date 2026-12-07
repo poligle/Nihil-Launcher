@@ -127,6 +127,7 @@
     <string name="deck_forgotten">%1$s forgot this phone: pair it again.</string>
     <string name="deck_busy">%1$s can’t do it right now</string>
     <string name="deck_refused">%1$s didn’t take it</string>
+    <string name="deck_stranger">%1$s has a different key: pair it again</string>
     <string name="deck_music">Music</string>
     <string name="deck_nothing_playing">Nothing playing</string>
     <string name="deck_previous">Previous</string>
@@ -208,6 +209,7 @@
     <string name="vector_pick">Send a file</string>
     <string name="vector_nothing">Nothing to send</string>
     <string name="vector_big">Too big: up to 100 MB</string>
+    <string name="vector_full">%1$s has no room for it</string>
     <string name="vector_slow">Over Bluetooth: a few minutes</string>
     <string name="vector_unreadable">It can’t be read</string>
     <string name="vector_unpaired">Pair this phone with a computer first</string>

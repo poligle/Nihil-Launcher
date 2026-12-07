@@ -124,6 +124,7 @@
     <string name="deck_forgotten">%1$s ha olvidado este móvil: vuelve a emparejarlo.</string>
     <string name="deck_busy">%1$s no puede ahora mismo</string>
     <string name="deck_refused">%1$s no lo ha aceptado</string>
+    <string name="deck_stranger">%1$s tiene otra clave: vuelve a emparejarlo</string>
     <string name="deck_music">Música</string>
     <string name="deck_nothing_playing">Nada sonando</string>
     <string name="deck_previous">Anterior</string>
@@ -204,6 +205,7 @@
     <string name="vector_pick">Enviar un archivo</string>
     <string name="vector_nothing">Nada que enviar</string>
     <string name="vector_big">Demasiado grande: hasta 100 MB</string>
+    <string name="vector_full">%1$s no tiene sitio para ello</string>
     <string name="vector_slow">Por Bluetooth: unos minutos</string>
     <string name="vector_unreadable">No se puede leer</string>
     <string name="vector_unpaired">Empareja antes el móvil con un ordenador</string>

@@ -121,7 +121,7 @@ object Webs {
         fetcher.execute {
             var got = false
             for (web in wanted) {
-                val reply = DeckClient(computer, token).call("GET", "/v1/favicon?url=" + URLEncoder.encode(web.url, "UTF-8")) ?: break
+                val reply = DeckClient(computer, token).call("GET", "/v1/favicon?url=" + URLEncoder.encode(web.url, "UTF-8"))?.takeIf { !it.stranger } ?: break
                 if (reply.status == 401) {
                     store.unpaired(token)
                     break
