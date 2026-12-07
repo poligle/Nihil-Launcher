@@ -1,15 +1,13 @@
 package com.nihilshell.launcher.ui
 
-import android.app.AlertDialog
 import android.content.Context
 import android.text.InputType
-import android.widget.EditText
-import android.widget.LinearLayout
 import com.nihilshell.launcher.R
 import com.nihilshell.launcher.core.WebAddress
 import com.nihilshell.launcher.core.WebEntry
 
 object WebDialog {
+    /** [onDone] comes when it is left without saving. */
     fun show(
         context: Context,
         web: WebEntry?,
@@ -18,42 +16,21 @@ object WebDialog {
         onDone: () -> Unit = {},
         onSave: (WebEntry) -> Unit,
     ) {
-        val addressField = EditText(context).apply {
-            setText(address)
-            hint = context.getString(R.string.deck_add_web_hint)
-            isSingleLine = true
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-        }
-        val nameField = EditText(context).apply {
-            setText(name)
-            hint = context.getString(R.string.web_name_hint)
-            isSingleLine = true
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-        }
-        val fields = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(context.dp(22), context.dp(8), context.dp(22), 0)
-            addView(addressField)
-            addView(nameField)
-        }
-        val dialog = AlertDialog.Builder(context, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(if (web == null) R.string.web_add else R.string.web_edit)
-            .setView(fields)
-            .setPositiveButton(android.R.string.ok, null)
-            .setNegativeButton(android.R.string.cancel, null)
-            .create()
-        dialog.setOnDismissListener { onDone() }
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val url = WebAddress.normalize(addressField.text.toString())
-                if (url == null) {
-                    addressField.error = context.getString(R.string.web_invalid)
-                } else {
-                    onSave(WebEntry(url, nameField.text.toString()))
-                    dialog.dismiss()
-                }
+        val sheet = Sheet(context, context.getString(if (web == null) R.string.web_add else R.string.web_edit))
+        val addressField = sheet.field(address, context.getString(R.string.deck_add_web_hint), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
+        val nameField = sheet.field(name, context.getString(R.string.web_name_hint), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        var saved = false
+        sheet.show(context.getString(R.string.save), onDismiss = { if (!saved) onDone() }) {
+            val url = WebAddress.normalize(addressField.text.toString())
+            if (url == null) {
+                sheet.wrong(context.getString(R.string.web_invalid))
+                addressField.requestFocus()
+                false
+            } else {
+                saved = true
+                onSave(WebEntry(url, nameField.text.toString()))
+                true
             }
         }
-        dialog.show()
     }
 }

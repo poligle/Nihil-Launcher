@@ -105,7 +105,7 @@ class DeckScanActivity : Activity() {
             setOnClickListener { allowCamera() }
         }
         bottom.addView(allow, llp(WRAP, WRAP).apply { topMargin = dp(14) })
-        bottom.addView(KeyButton(this, getString(android.R.string.cancel)).apply { setOnClickListener { finish() } },
+        bottom.addView(KeyButton(this, getString(R.string.cancel)).apply { setOnClickListener { finish() } },
             llp(WRAP, WRAP).apply { topMargin = dp(14) })
         root.addView(bottom, lp(MATCH, WRAP, Gravity.BOTTOM))
         root.setOnApplyWindowInsetsListener { _, insets ->

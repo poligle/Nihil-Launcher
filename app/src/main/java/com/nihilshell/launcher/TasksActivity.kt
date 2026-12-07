@@ -2,7 +2,6 @@ package com.nihilshell.launcher
 
 import android.Manifest
 import android.app.Activity
-import android.app.AlertDialog
 import android.app.PendingIntent
 import android.content.ClipData
 import android.content.Intent
@@ -47,6 +46,7 @@ import com.nihilshell.launcher.ui.Nihil
 import com.nihilshell.launcher.ui.Notice
 import com.nihilshell.launcher.ui.OUT_CUBIC
 import com.nihilshell.launcher.ui.ReorderList
+import com.nihilshell.launcher.ui.Sheet
 import com.nihilshell.launcher.ui.Status
 import com.nihilshell.launcher.ui.VectorBox
 import com.nihilshell.launcher.ui.WRAP
@@ -579,22 +579,16 @@ class TasksActivity : Activity() {
     }
 
     private fun edit(card: TaskBoard.Card) {
-        val input = EditText(this).apply {
-            setText(card.text)
-            setSelection(card.text.length)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-        }
-        val frame = FrameLayout(this).apply { setPadding(dp(22), dp(8), dp(22), 0) }
-        frame.addView(input)
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(R.string.tasks_edit)
-            .setView(frame)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                tasks.edit(card.id, input.text.toString())
+        val sheet = Sheet(this, getString(R.string.tasks_edit))
+        val input = sheet.field(card.text, getString(R.string.tasks_new), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        sheet.show(getString(R.string.save)) {
+            val typed = input.text.toString()
+            if (typed.isNotBlank()) {
+                tasks.edit(card.id, typed)
                 changed()
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            true
+        }
     }
 
     private fun changed() {

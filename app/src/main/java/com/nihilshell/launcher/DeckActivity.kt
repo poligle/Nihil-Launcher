@@ -1,7 +1,6 @@
 package com.nihilshell.launcher
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -19,13 +18,13 @@ import android.view.View
 import android.view.WindowInsets
 import com.nihilshell.launcher.ui.LedGauge
 import com.nihilshell.launcher.ui.ReorderGrid
+import com.nihilshell.launcher.ui.Sheet
 import com.nihilshell.launcher.ui.AppMenu
 import com.nihilshell.launcher.ui.Arming
 import com.nihilshell.launcher.ui.Status
 import com.nihilshell.launcher.ui.againTo
 import android.view.WindowInsetsController
 import android.view.WindowManager
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -784,28 +783,22 @@ class DeckActivity : Activity() {
     }
 
     private fun addWeb() {
-        val field = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            hint = getString(R.string.deck_add_web_hint)
-            isSingleLine = true
-        }
-        val frame = FrameLayout(this).apply { setPadding(dp(22), dp(8), dp(22), 0) }
-        frame.addView(field)
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(R.string.deck_add_web)
-            .setView(frame)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val typed = field.text.toString().trim()
-                val url = if (typed.contains("://")) typed else "https://$typed"
-                val uri = Uri.parse(url)
-                if ((uri.scheme == "http" || uri.scheme == "https") && !uri.host.isNullOrEmpty()) {
-                    val title = uri.host!!.removePrefix("www.")
-                    store.webs = store.webs.filter { it.url != url } + Web(url, title)
-                    showWebs()
-                }
+        val sheet = Sheet(this, getString(R.string.deck_add_web))
+        val field = sheet.field("", getString(R.string.deck_add_web_hint), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
+        sheet.show(getString(R.string.save)) {
+            val typed = field.text.toString().trim()
+            val url = if (typed.contains("://")) typed else "https://$typed"
+            val uri = Uri.parse(url)
+            if ((uri.scheme == "http" || uri.scheme == "https") && !uri.host.isNullOrEmpty()) {
+                val title = uri.host!!.removePrefix("www.")
+                store.webs = store.webs.filter { it.url != url } + Web(url, title)
+                showWebs()
+                true
+            } else {
+                sheet.wrong(getString(R.string.web_invalid))
+                false
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        }
     }
 
     private fun circle(shape: LineIcon.Shape, description: Int, big: Boolean = false, size: Int = 40, onTap: () -> Unit): ImageView =

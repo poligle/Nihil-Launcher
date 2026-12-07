@@ -1,7 +1,6 @@
 package com.nihilshell.launcher
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -14,6 +13,7 @@ import com.nihilshell.launcher.deck.Computer
 import com.nihilshell.launcher.deck.DeckClient
 import com.nihilshell.launcher.deck.DeckStore
 import com.nihilshell.launcher.ui.Notice
+import com.nihilshell.launcher.ui.Sheet
 import com.nihilshell.launcher.ui.WRAP
 import com.nihilshell.launcher.ui.dp
 import com.nihilshell.launcher.ui.lp
@@ -51,15 +51,12 @@ class DeckShareActivity : Activity() {
         }
         val host = runCatching { Uri.parse(url).host }.getOrNull().orEmpty().ifEmpty { url }
         var confirmed = false
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setMessage(getString(R.string.deck_share_confirm, host, computer.name))
-            .setPositiveButton(R.string.deck_share_open) { _, _ ->
+        Sheet(this, getString(R.string.deck_share_confirm, host, computer.name))
+            .show(getString(R.string.deck_share_open), onDismiss = { if (!confirmed) finish() }) {
                 confirmed = true
                 open(store, computer, url)
+                true
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .setOnDismissListener { if (!confirmed) finish() }
-            .show()
     }
 
     private fun open(store: DeckStore, computer: Computer, url: String) {

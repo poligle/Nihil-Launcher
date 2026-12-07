@@ -1,5 +1,12 @@
 # Changelog
 
+- NIHIL's own sheets in place of Android's dialogs, which brought the phone maker's type,
+  colours, buttons and shadow: adding or editing a web, adding one to the computer, editing a
+  task, Open on the computer and sending with Vector from the share sheet. Flat and opaque
+  over the scrim, the title in Space Grotesk, the fields as the desktop's (Space Mono, a line
+  that turns grey with the focus), Cancel and the key that does it; an address that isn't
+  one is said under the field, in ink after a red LED, where the deck used to close without
+  a word. Adding a web from the share sheet says so with NIHIL's notice, not a toast.
 - Smoked glass lets through no more than the desktop's does: no channel of the wallpaper
   brighter than 0.09, its hue kept, so the drawer's names, the date and the deck's lines keep
   4.5:1 over the brightest dots (they fell to 1.3:1 over a white one). With **Dim the

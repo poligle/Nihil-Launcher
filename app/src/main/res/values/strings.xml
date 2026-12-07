@@ -222,4 +222,6 @@
     <string name="vector_no_save">Couldn’t save it</string>
     <string name="vector_discard">Let it go</string>
     <string name="confirm_to">Again to %1$s</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
 </resources>

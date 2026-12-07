@@ -132,7 +132,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
             pad(context.dp(8))
             background = ripple(context.dp(16f))
             visibility = View.GONE
-            contentDescription = context.getString(android.R.string.cancel)
+            contentDescription = context.getString(R.string.cancel)
             setOnClickListener { search.setText("") }
         }
         field.addView(clear, llp(context.dp(32), context.dp(32)).apply { marginStart = context.dp(4) })

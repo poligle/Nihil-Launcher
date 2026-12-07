@@ -1,7 +1,6 @@
 package com.nihilshell.launcher
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -14,6 +13,7 @@ import android.widget.FrameLayout
 import com.nihilshell.launcher.deck.DeckStore
 import com.nihilshell.launcher.deck.Vector
 import com.nihilshell.launcher.ui.Notice
+import com.nihilshell.launcher.ui.Sheet
 import com.nihilshell.launcher.ui.WRAP
 import com.nihilshell.launcher.ui.dp
 import com.nihilshell.launcher.ui.lp
@@ -48,15 +48,12 @@ class VectorShareActivity : Activity() {
         // Any app can start this, not only the share sheet: nothing goes without a yes.
         val label = payload.label.trim().let { if (it.length > 60) it.take(59).trimEnd() + "…" else it }
         var confirmed = false
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setMessage(if (label.isEmpty()) getString(R.string.vector_send_it, computer.name) else getString(R.string.vector_send_confirm, label, computer.name))
-            .setPositiveButton(R.string.vector_send) { _, _ ->
+        Sheet(this, if (label.isEmpty()) getString(R.string.vector_send_it, computer.name) else getString(R.string.vector_send_confirm, label, computer.name))
+            .show(getString(R.string.vector_send), onDismiss = { if (!confirmed) finish() }) {
                 confirmed = true
                 send(payload)
+                true
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .setOnDismissListener { if (!confirmed) finish() }
-            .show()
     }
 
     private fun send(payload: Vector.Payload) {
