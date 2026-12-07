@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupWindow
+import android.widget.TextView
 import com.nihilshell.launcher.core.Apps
 import com.nihilshell.launcher.core.IconStyle
 
@@ -18,7 +19,8 @@ class AppMenu(private val context: Context) {
     class Item(
         val icon: LineIcon.Shape,
         val label: String,
-        val danger: Boolean = false,
+        // What can't be undone: the first tap arms it ("Again to…", ringed in red), the second does it.
+        val confirm: Boolean = false,
         val run: () -> Unit,
     )
 
@@ -76,12 +78,33 @@ class AppMenu(private val context: Context) {
             })
         }
 
+        val armings = ArrayList<Arming>()
         for (item in items) {
-            val row = row(item.label, if (item.danger) Nihil.SIGNAL else Nihil.DIM)
-            (row.getChildAt(0) as ImageView).setImageDrawable(LineIcon(item.icon, if (item.danger) Nihil.SIGNAL else Nihil.DIM))
-            row.setOnClickListener {
-                dismiss()
-                item.run()
+            val row = row(item.label, Nihil.DIM)
+            val icon = row.getChildAt(0) as ImageView
+            val label = row.getChildAt(1) as TextView
+            icon.setImageDrawable(LineIcon(item.icon, Nihil.MUTED))
+            if (!item.confirm) {
+                row.setOnClickListener {
+                    dismiss()
+                    item.run()
+                }
+            } else {
+                val radius = context.dp(Nihil.Radius.CONTROL)
+                val arming = Arming(row) { armed ->
+                    label.text = if (armed) context.againTo(item.label) else item.label
+                    label.setTextColor(if (armed) Nihil.INK else Nihil.DIM)
+                    icon.setImageDrawable(LineIcon(item.icon, if (armed) Nihil.INK else Nihil.MUTED))
+                    row.background = if (armed) ripple(radius, rounded(0, radius, context.dp(1), Nihil.SIGNAL)) else ripple(radius)
+                }
+                armings += arming
+                row.setOnClickListener {
+                    armings.filter { it !== arming }.forEach { it.set(false) }
+                    arming.tap {
+                        dismiss()
+                        item.run()
+                    }
+                }
             }
             panel.addView(row)
         }

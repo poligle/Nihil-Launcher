@@ -22,6 +22,7 @@ import com.nihilshell.launcher.ui.Glass
 import com.nihilshell.launcher.ui.LineIcon
 import com.nihilshell.launcher.ui.MATCH
 import com.nihilshell.launcher.ui.Nihil
+import com.nihilshell.launcher.ui.Status
 import com.nihilshell.launcher.ui.KeyButton
 import com.nihilshell.launcher.ui.Choice
 import com.nihilshell.launcher.ui.WRAP
@@ -42,9 +43,9 @@ class SettingsActivity : Activity() {
     private lateinit var homeStatus: TextView
     private lateinit var homeLed: View
     private lateinit var glyphSwitch: Toggle
-    private lateinit var glyphSub: TextView
+    private lateinit var glyphSub: Status
     private lateinit var lockSwitch: Toggle
-    private lateinit var lockSub: TextView
+    private lateinit var lockSub: Status
     private lateinit var hiddenList: LinearLayout
 
     private val appsChanged: () -> Unit = { fillHidden() }
@@ -144,7 +145,7 @@ class SettingsActivity : Activity() {
             })
         }
 
-        glyphSub = body("")
+        glyphSub = status()
         glyphSwitch = Toggle(this)
         column.addView(row(getString(R.string.set_glyph), glyphSub, glyphSwitch) {
             if (prefs.glyph && !Access.hasNotificationAccess(this)) {
@@ -169,7 +170,7 @@ class SettingsActivity : Activity() {
             refreshAccess()
         }
 
-        lockSub = body("")
+        lockSub = status()
         lockSwitch = Toggle(this)
         column.addView(row(getString(R.string.set_lock), lockSub, lockSwitch) {
             if (prefs.doubleTapLock && !Access.hasLockService(this)) {
@@ -209,15 +210,15 @@ class SettingsActivity : Activity() {
         homeLed.background = rounded(if (isHome) Nihil.INK else Nihil.OFF, dp(5f))
 
         val notifications = Access.hasNotificationAccess(this)
-        glyphSub.text = when {
-            prefs.glyph && !notifications -> getString(R.string.glyph_needs_access) + "\n" + getString(R.string.restricted_hint)
-            prefs.glyph && !Glyph.connected -> getString(R.string.glyph_not_connected)
-            prefs.glyph -> getString(R.string.glyph_listening)
-            else -> ""
+        when {
+            prefs.glyph && !notifications -> glyphSub.wrong(getString(R.string.glyph_needs_access) + "\n" + getString(R.string.restricted_hint))
+            prefs.glyph && !Glyph.connected -> glyphSub.wrong(getString(R.string.glyph_not_connected))
+            prefs.glyph -> glyphSub.note(getString(R.string.glyph_listening))
+            else -> glyphSub.note("")
         }
         glyphSub.visibility = if (glyphSub.text.isEmpty()) View.GONE else View.VISIBLE
         val lock = Access.hasLockService(this)
-        lockSub.text = if (prefs.doubleTapLock && !lock) getString(R.string.lock_needs_service) + "\n" + getString(R.string.restricted_hint) else ""
+        if (prefs.doubleTapLock && !lock) lockSub.wrong(getString(R.string.lock_needs_service) + "\n" + getString(R.string.restricted_hint)) else lockSub.note("")
         lockSub.visibility = if (lockSub.text.isEmpty()) View.GONE else View.VISIBLE
     }
 
@@ -257,6 +258,10 @@ class SettingsActivity : Activity() {
     }
 
     private fun body(value: String): TextView = text(value, Nihil.Text.CAPTION, Nihil.MUTED, fonts.sans).apply {
+        setLineSpacing(dp(3f), 1f)
+    }
+
+    private fun status(): Status = Status(this, Nihil.Text.CAPTION, Nihil.MUTED, fonts.sans).apply {
         setLineSpacing(dp(3f), 1f)
     }
 

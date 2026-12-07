@@ -41,7 +41,7 @@ class VectorShareActivity : Activity() {
         }
         val payload = shared(intent)
         if (payload == null) {
-            notice.show(getString(R.string.vector_nothing))
+            notice.show(getString(R.string.vector_nothing), wrong = true)
             main.postDelayed({ finish() }, 1800)
             return
         }
@@ -66,7 +66,7 @@ class VectorShareActivity : Activity() {
             if (outcome == Vector.Outcome.SENT && Vector.notifies(this)) {
                 finish()
             } else {
-                notice.show(Vector.say(this, outcome, computer))
+                notice.show(Vector.say(this, outcome, computer), wrong = outcome != Vector.Outcome.SENT)
                 main.postDelayed({ finish() }, 1800)
             }
             true

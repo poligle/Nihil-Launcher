@@ -1,5 +1,13 @@
 # Changelog
 
+- What can't be undone takes a second tap, as on the desktop: deleting a task, clearing the
+  done ones, removing a web, uninstalling and forgetting the computer arm first, ringed in
+  red, saying "Again to delete" (or to clear, remove, uninstall, forget), and go back to rest
+  after three seconds; at rest nothing is red. Deleting a task and clearing the done ones
+  went at the first tap before, to every device. Low battery is said in ink beside its red
+  LEDs, not in small red text. What went wrong is said in ink after a red LED (the deck that
+  doesn't answer, Tasks that couldn't sync, the studio, the QR, an access missing in
+  Settings, the notices), and what is under way after a light that pulses.
 - The desktop's design tokens, by name (`ui/Nihil.kt`): muted is #858585, as on the desktop,
   so the sums' line and the fields' placeholders read at 4.5:1 or more, and there are faint,
   code, the scrim, the pulse and the scales of text, dots, radii and spacing, one pixel of

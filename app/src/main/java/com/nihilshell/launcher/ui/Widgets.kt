@@ -28,6 +28,7 @@ import android.widget.TextView
 val EASE = PathInterpolator(0.2f, 0f, 0f, 1f)
 val OUT_CUBIC = PathInterpolator(0.33f, 1f, 0.68f, 1f)
 val IN_CUBIC = PathInterpolator(0.32f, 0f, 0.67f, 0f)
+val IN_OUT_SINE = PathInterpolator(0.37f, 0f, 0.63f, 1f)
 
 fun Context.text(
     value: CharSequence = "",
@@ -268,16 +269,130 @@ class Notice(context: Context) : LinearLayout(context) {
         isClickable = false
     }
 
-    fun show(text: CharSequence) {
+    fun show(text: CharSequence, wrong: Boolean = false, hold: Long = 2200) {
         message.text = text
+        message.setCompoundDrawablesRelative(if (wrong) Led(context, Nihil.SIGNAL) else null, null, null, null)
+        message.compoundDrawablePadding = context.dp(8)
         removeCallbacks(hide)
         translationY = context.dp(8f)
         animate().alpha(1f).translationY(0f).setDuration(Nihil.FAST).setInterpolator(EASE).start()
-        postDelayed(hide, 2200)
+        postDelayed(hide, hold)
     }
 
     override fun onTouchEvent(event: MotionEvent?): Boolean = false
 }
+
+/** A 6 dp light: red before what went wrong, ink pulsing before what is under way. */
+class Led(context: Context, color: Int) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+    private val size = context.dp(6)
+
+    init {
+        setBounds(0, 0, size, size)
+    }
+
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        canvas.drawCircle(b.exactCenterX(), b.exactCenterY(), b.width() / 2f, paint)
+    }
+
+    override fun getIntrinsicWidth() = size
+    override fun getIntrinsicHeight() = size
+    override fun setAlpha(alpha: Int) {
+        paint.alpha = alpha
+        invalidateSelf()
+    }
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) = Unit
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+}
+
+/**
+ * A line of state, as the desktop's Alert: a note in its own grey; what is under way after a light
+ * that pulses; what went wrong in ink, Space Grotesk at 13, after a red LED.
+ */
+class Status(
+    context: Context,
+    private val size: Float = Nihil.Text.LABEL,
+    private val color: Int = Nihil.MUTED,
+    private val face: Typeface = Nihil.fonts(context).mono,
+) : TextView(context) {
+    private val led = Led(context, Nihil.SIGNAL)
+    private val light = Led(context, Nihil.INK)
+    private val pulse = ValueAnimator.ofFloat(1f, 0.2f).apply {
+        duration = Nihil.PULSE
+        repeatMode = ValueAnimator.REVERSE
+        repeatCount = ValueAnimator.INFINITE
+        interpolator = IN_OUT_SINE
+        addUpdateListener { light.alpha = ((it.animatedValue as Float) * 255).toInt() }
+    }
+    private var busy = false
+
+    init {
+        includeFontPadding = false
+        compoundDrawablePadding = context.dp(8)
+        note("")
+    }
+
+    fun note(text: CharSequence) = show(text, wrong = false, working = false)
+
+    fun busy(text: CharSequence) = show(text, wrong = false, working = true)
+
+    fun wrong(text: CharSequence) = show(text, wrong = true, working = false)
+
+    private fun show(text: CharSequence, wrong: Boolean, working: Boolean) {
+        this.text = text
+        typeface = if (wrong) Nihil.fonts(context).sans else face
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, if (wrong) Nihil.Text.SMALL else size)
+        setTextColor(if (wrong) Nihil.INK else color)
+        setCompoundDrawablesRelative(if (wrong) led else if (working) light else null, null, null, null)
+        busy = working
+        if (busy && isAttachedToWindow) {
+            if (!pulse.isStarted) pulse.start()
+        } else {
+            pulse.cancel()
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (busy && !pulse.isStarted) pulse.start()
+    }
+
+    override fun onDetachedFromWindow() {
+        pulse.cancel()
+        super.onDetachedFromWindow()
+    }
+}
+
+/** What can't be undone: the first tap arms it, a second within three seconds does it. */
+class Arming(private val view: View, private val shown: (Boolean) -> Unit) {
+    private val disarm = Runnable { set(false) }
+
+    var armed = false
+        private set
+
+    fun tap(action: () -> Unit) {
+        if (armed) {
+            set(false)
+            action()
+        } else {
+            set(true)
+            view.postDelayed(disarm, Nihil.DISARM)
+        }
+    }
+
+    fun set(value: Boolean) {
+        view.removeCallbacks(disarm)
+        if (armed == value) return
+        armed = value
+        shown(value)
+    }
+}
+
+/** "Again to delete": the label of an armed action, sentence case kept. */
+fun Context.againTo(label: CharSequence): String =
+    getString(com.nihilshell.launcher.R.string.confirm_to, label.toString().replaceFirstChar { it.lowercase(resources.configuration.locales[0]) })
 
 fun Context.rule(): View = View(this).apply { background = ColorDrawable(Nihil.LINE) }
 

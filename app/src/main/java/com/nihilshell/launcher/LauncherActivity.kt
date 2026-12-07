@@ -5,7 +5,6 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.ActivityOptions
-import android.app.AlertDialog
 import android.app.AlarmManager
 import android.app.SearchManager
 import android.app.WallpaperManager
@@ -426,7 +425,7 @@ class LauncherActivity :
         val bounds = Rect().also { from.getGlobalVisibleRect(it) }
         val options = ActivityOptions.makeClipRevealAnimation(from, 0, 0, from.width, from.height).toBundle()
         runCatching { Apps.launch(entry, bounds, options) }
-            .onFailure { notice(getString(R.string.launch_failed, entry.label)) }
+            .onFailure { notice(getString(R.string.launch_failed, entry.label), wrong = true) }
     }
 
     private fun homeItems(key: String): ArrayList<AppMenu.Item> {
@@ -451,16 +450,8 @@ class LauncherActivity :
         items += AppMenu.Item(LineIcon.Shape.PENCIL, getString(R.string.web_edit)) {
             WebDialog.show(this, web) { prefs.saveWeb(it, replacing = web.url) }
         }
-        items += AppMenu.Item(LineIcon.Shape.TRASH, getString(R.string.deck_remove), danger = true) { removeWeb(web) }
+        items += AppMenu.Item(LineIcon.Shape.TRASH, getString(R.string.deck_remove), confirm = true) { prefs.removeWeb(web.url) }
         popup.show(anchor = from, title = web.label, items = items)
-    }
-
-    private fun removeWeb(web: WebEntry) {
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setMessage(getString(R.string.deck_remove_web, web.label))
-            .setPositiveButton(R.string.deck_remove) { _, _ -> prefs.removeWeb(web.url) }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
     }
 
     private fun addWeb() = WebDialog.show(this, null) { web ->
@@ -470,7 +461,7 @@ class LauncherActivity :
 
     private fun openWeb(web: WebEntry, from: View) {
         val options = ActivityOptions.makeClipRevealAnimation(from, 0, 0, from.width, from.height).toBundle()
-        if (!Webs.open(this, web, options)) notice(getString(R.string.open_failed))
+        if (!Webs.open(this, web, options)) notice(getString(R.string.open_failed), wrong = true)
     }
 
     private fun showAppMenu(entry: AppEntry, from: View) {
@@ -485,7 +476,7 @@ class LauncherActivity :
             runCatching { Apps.showInfo(entry, Rect().also { from.getGlobalVisibleRect(it) }) }
         }
         if (entry.canUninstall) {
-            items += AppMenu.Item(LineIcon.Shape.TRASH, getString(R.string.menu_uninstall), danger = true) {
+            items += AppMenu.Item(LineIcon.Shape.TRASH, getString(R.string.menu_uninstall), confirm = true) {
                 start(Apps.uninstallIntent(entry))
             }
         }
@@ -498,7 +489,7 @@ class LauncherActivity :
             onShortcut = { shortcut: ShortcutInfo, view: View ->
                 val bounds = Rect().also { view.getGlobalVisibleRect(it) }
                 runCatching { Apps.startShortcut(shortcut, bounds, null) }
-                    .onFailure { notice(getString(R.string.launch_failed, shortcut.shortLabel)) }
+                    .onFailure { notice(getString(R.string.launch_failed, shortcut.shortLabel), wrong = true) }
             },
         )
     }
@@ -514,7 +505,7 @@ class LauncherActivity :
     }
 
     override fun openShade() {
-        if (!Access.expandNotifications(this)) notice(getString(R.string.shade_failed))
+        if (!Access.expandNotifications(this)) notice(getString(R.string.shade_failed), wrong = true)
     }
 
     override fun run(action: Action) {
@@ -548,13 +539,13 @@ class LauncherActivity :
 
     override fun start(vararg intents: Intent): Boolean {
         val ok = Access.startFirst(this, intents.toList())
-        if (!ok) notice(getString(R.string.open_failed))
+        if (!ok) notice(getString(R.string.open_failed), wrong = true)
         return ok
     }
 
     override fun lockScreen() {
         if (LockService.lock()) return
-        notice(getString(R.string.lock_needs_service))
+        notice(getString(R.string.lock_needs_service), wrong = true)
         Access.startFirst(this, listOf(Access.lockServiceIntent()))
     }
 
@@ -580,7 +571,7 @@ class LauncherActivity :
         startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    override fun notice(text: String) = noticeView.show(text)
+    override fun notice(text: String, wrong: Boolean) = noticeView.show(text, wrong)
 
     override fun nextAlarmText(): String? {
         val next = getSystemService(AlarmManager::class.java)?.nextAlarmClock ?: return null

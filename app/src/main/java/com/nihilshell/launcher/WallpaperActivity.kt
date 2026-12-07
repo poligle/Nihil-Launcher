@@ -19,13 +19,13 @@ import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.TextView
 import com.nihilshell.launcher.core.DotMatrix
 import com.nihilshell.launcher.core.DotRender
 import com.nihilshell.launcher.core.Prefs
 import com.nihilshell.launcher.ui.Glass
 import com.nihilshell.launcher.ui.MATCH
 import com.nihilshell.launcher.ui.Nihil
+import com.nihilshell.launcher.ui.Status
 import com.nihilshell.launcher.ui.KeyButton
 import com.nihilshell.launcher.ui.LineIcon
 import com.nihilshell.launcher.ui.AppMenu
@@ -45,7 +45,7 @@ class WallpaperActivity : Activity() {
     private lateinit var prefs: Prefs
     private lateinit var preview: ImageView
     private lateinit var empty: LinearLayout
-    private lateinit var status: TextView
+    private lateinit var status: Status
     private lateinit var controls: LinearLayout
     private lateinit var dots: Choice
     private lateinit var again: KeyButton
@@ -146,12 +146,15 @@ class WallpaperActivity : Activity() {
             ))
         }
         controls.addView(apply, llp(WRAP, WRAP).apply { topMargin = dp(16) })
-        status = mono(color = Nihil.DIM).apply {
+        status = Status(this, color = Nihil.DIM).apply {
             gravity = Gravity.CENTER
             minHeight = dp(18)
         }
         column.addView(controls, llp(MATCH, WRAP))
-        column.addView(status, llp(MATCH, WRAP).apply { topMargin = dp(14) })
+        column.addView(status, llp(WRAP, WRAP).apply {
+            topMargin = dp(14)
+            gravity = Gravity.CENTER_HORIZONTAL
+        })
         showControls(false)
     }
 
@@ -193,14 +196,14 @@ class WallpaperActivity : Activity() {
 
     private fun load(uri: Uri) {
         val job = ++generation
-        status.text = getString(R.string.studio_rendering)
+        status.busy(getString(R.string.studio_rendering))
         val resolver = contentResolver
         worker.execute {
             val decoded = runCatching { DotRender.decodeCover(resolver, uri, screenW, screenH) }.getOrNull()
             main.post {
                 if (job != generation) return@post
                 if (decoded == null) {
-                    status.text = getString(R.string.studio_failed)
+                    status.wrong(getString(R.string.studio_failed))
                     return@post
                 }
                 cover = decoded
@@ -213,19 +216,19 @@ class WallpaperActivity : Activity() {
         val photo = cover ?: return
         val job = ++generation
         val pitch = pitches[dots.selected]
-        status.text = getString(R.string.studio_rendering)
+        status.busy(getString(R.string.studio_rendering))
         applyKey.isEnabled = false
         worker.execute {
             val bitmap = runCatching { DotRender.render(DotRender.grid(photo, pitch), screenW, screenH) }.getOrNull()
             main.post {
                 if (job != generation) return@post
                 if (bitmap == null) {
-                    status.text = getString(R.string.studio_failed)
+                    status.wrong(getString(R.string.studio_failed))
                     return@post
                 }
                 result = bitmap
                 preview.setImageBitmap(bitmap)
-                status.text = ""
+                status.note("")
                 applyKey.isEnabled = true
                 showControls(true)
             }
@@ -234,14 +237,14 @@ class WallpaperActivity : Activity() {
 
     private fun apply(which: Int) {
         val bitmap = result ?: return
-        status.text = getString(R.string.studio_rendering)
+        status.busy(getString(R.string.studio_rendering))
         val context: Context = applicationContext
         worker.execute {
             val ok = runCatching {
                 val id = WallpaperManager.getInstance(context).setBitmap(bitmap, null, true, which)
                 if (which and WallpaperManager.FLAG_SYSTEM != 0) Glass.remember(context, bitmap, id)
             }.isSuccess
-            main.post { status.text = getString(if (ok) R.string.studio_done else R.string.studio_failed) }
+            main.post { if (ok) status.note(getString(R.string.studio_done)) else status.wrong(getString(R.string.studio_failed)) }
         }
     }
 

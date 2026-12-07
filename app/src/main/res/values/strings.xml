@@ -140,13 +140,11 @@
     <string name="deck_webs">Webs</string>
     <string name="deck_add_web">Add a web</string>
     <string name="deck_add_web_hint">nihilshell.com</string>
-    <string name="deck_remove_web">Remove %1$s?</string>
     <string name="deck_remove">Remove</string>
     <string name="deck_opened">Opened on %1$s</string>
     <string name="deck_lock">Lock</string>
     <string name="deck_locked">%1$s is locked</string>
     <string name="deck_forget">Forget this computer</string>
-    <string name="deck_forget_confirm">Forget %1$s? To be its deck again, it will have to show its QR.</string>
     <string name="deck_open_on">Open on the computer</string>
     <string name="deck_no_url">There’s no web in what you shared.</string>
     <string name="deck_share_confirm">Open %1$s on %2$s?</string>
@@ -223,4 +221,5 @@
     <string name="vector_saved">Saved in Download/Vector</string>
     <string name="vector_no_save">Couldn’t save it</string>
     <string name="vector_discard">Let it go</string>
+    <string name="confirm_to">Again to %1$s</string>
 </resources>

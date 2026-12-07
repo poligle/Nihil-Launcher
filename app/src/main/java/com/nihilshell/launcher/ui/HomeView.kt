@@ -166,7 +166,7 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
         gauge.set(level, charging)
         val percent = context.getString(R.string.battery_percent, level)
         battery.text = if (charging) "$percent, ${context.getString(R.string.battery_charging)}" else percent
-        battery.setTextColor(if (gauge.low) Nihil.SIGNAL else Nihil.DIM)
+        battery.setTextColor(if (gauge.low) Nihil.INK else Nihil.DIM)
     }
 
     fun updateAlarm(text: String?) {

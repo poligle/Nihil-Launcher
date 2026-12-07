@@ -45,7 +45,7 @@ class DeckShareActivity : Activity() {
         }
         val url = URL_IN_TEXT.find(intent?.getStringExtra(Intent.EXTRA_TEXT).orEmpty())?.value
         if (url == null) {
-            notice.show(getString(R.string.deck_no_url))
+            notice.show(getString(R.string.deck_no_url), wrong = true)
             main.postDelayed({ finish() }, 1800)
             return
         }
@@ -71,7 +71,8 @@ class DeckShareActivity : Activity() {
             main.post {
                 if (isDestroyed) return@post
                 notice.show(
-                    when {
+                    wrong = reply?.status != 200,
+                    text = when {
                         reply == null -> getString(R.string.deck_unreachable_status, computer.name)
                         reply.status == 401 -> getString(R.string.deck_forgotten, computer.name)
                         reply.status == 200 -> getString(R.string.deck_opened, computer.name)

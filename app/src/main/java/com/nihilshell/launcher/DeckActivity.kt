@@ -20,6 +20,9 @@ import android.view.WindowInsets
 import com.nihilshell.launcher.ui.LedGauge
 import com.nihilshell.launcher.ui.ReorderGrid
 import com.nihilshell.launcher.ui.AppMenu
+import com.nihilshell.launcher.ui.Arming
+import com.nihilshell.launcher.ui.Status
+import com.nihilshell.launcher.ui.againTo
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.EditText
@@ -71,7 +74,7 @@ class DeckActivity : Activity() {
     private val pictures = HashMap<String, Bitmap>()
     private val fonts by lazy { Nihil.fonts(this) }
 
-    private var status: TextView? = null
+    private var status: Status? = null
     private var track: TextView? = null
     private var artist: TextView? = null
     private var play: ImageView? = null
@@ -89,7 +92,7 @@ class DeckActivity : Activity() {
     private var appsColumns = 6
     private var websColumns = 4
     private var trackpad: Trackpad? = null
-    private var trackpadStatus: TextView? = null
+    private var trackpadStatus: Status? = null
     private val link by lazy { TrackpadLink(store) { showTrackpad(it) } }
     private var onScreen = false
     private var deckHeader: View? = null
@@ -213,7 +216,7 @@ class DeckActivity : Activity() {
         deckHeader = header
         val names = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         names.addView(text(computer.name, Nihil.Text.LARGE, Nihil.INK))
-        status = mono(getString(R.string.deck_looking, computer.name))
+        status = Status(this).apply { busy(getString(R.string.deck_looking, computer.name)) }
         names.addView(status, llp(WRAP, WRAP).apply { topMargin = dp(2) })
         header.addView(names, llp(0, WRAP, 1f))
         caffeineKey = key(R.drawable.mdi_coffee, R.string.deck_caffeine) {
@@ -225,7 +228,7 @@ class DeckActivity : Activity() {
         }
         header.addView(nightKey, llp(dp(40), dp(40)).apply { marginEnd = dp(10) })
         header.addView(key(R.drawable.mdi_lock, R.string.deck_lock) { lock() }, llp(dp(40), dp(40)).apply { marginEnd = dp(22) })
-        header.addView(circle(LineIcon.Shape.CLOSE, R.string.deck_forget) { forget(computer) })
+        header.addView(forgetKey(computer))
         screen.addView(header, llp(MATCH, WRAP))
 
         val pages = Workspaces(this)
@@ -256,7 +259,7 @@ class DeckActivity : Activity() {
         pad.onFrame = { time, count, ids, xs, ys -> link.frame(time, count, ids, xs, ys) }
         pad.onSize = { trackpadOn() }
         card.addView(pad, lp(MATCH, MATCH))
-        trackpadStatus = mono().apply { maxWidth = dp(360) }
+        trackpadStatus = Status(this).apply { maxWidth = dp(360) }
         card.addView(trackpadStatus, lp(WRAP, WRAP, Gravity.TOP or Gravity.START).apply {
             leftMargin = dp(20)
             topMargin = dp(18)
@@ -330,7 +333,7 @@ class DeckActivity : Activity() {
                 asking = false
                 if (isDestroyed || computer == null) return@post
                 if (forgotten) lost(computer.name)
-                if (state?.stranger == true) status?.text = getString(R.string.deck_stranger, computer.name)
+                if (state?.stranger == true) status?.wrong(getString(R.string.deck_stranger, computer.name))
                 if (state?.status == 200) state.json?.let { showState(it, computer) }
             }
         }
@@ -347,17 +350,18 @@ class DeckActivity : Activity() {
 
     private fun showTrackpad(state: TrackpadLink.State) {
         val name = store.computer?.name.orEmpty()
-        trackpadStatus?.text = when (state) {
-            TrackpadLink.State.CONNECTING -> getString(R.string.deck_trackpad_connecting)
-            TrackpadLink.State.READY -> ""
-            TrackpadLink.State.OLDER -> getString(R.string.deck_older, name)
-            TrackpadLink.State.ACCESS -> getString(R.string.deck_trackpad_access, name)
-            TrackpadLink.State.REFUSED -> getString(R.string.deck_trackpad_refused, name)
-            TrackpadLink.State.UNREACHABLE -> getString(R.string.deck_unreachable_status, name)
-            TrackpadLink.State.STRANGER -> getString(R.string.deck_stranger, name)
+        val status = trackpadStatus ?: return
+        when (state) {
+            TrackpadLink.State.CONNECTING -> status.busy(getString(R.string.deck_trackpad_connecting))
+            TrackpadLink.State.READY -> status.note("")
+            TrackpadLink.State.OLDER -> status.wrong(getString(R.string.deck_older, name))
+            TrackpadLink.State.ACCESS -> status.wrong(getString(R.string.deck_trackpad_access, name))
+            TrackpadLink.State.REFUSED -> status.wrong(getString(R.string.deck_trackpad_refused, name))
+            TrackpadLink.State.UNREACHABLE -> status.wrong(getString(R.string.deck_unreachable_status, name))
+            TrackpadLink.State.STRANGER -> status.wrong(getString(R.string.deck_stranger, name))
             TrackpadLink.State.FORGOTTEN -> {
                 showing?.let { if (store.computer == null) return lost(it.name) }
-                getString(R.string.deck_forgotten, name)
+                status.wrong(getString(R.string.deck_forgotten, name))
             }
         }
     }
@@ -475,7 +479,7 @@ class DeckActivity : Activity() {
             main.post {
                 if (isDestroyed) return@post
                 if (apps == null) {
-                    status?.text = getString(R.string.deck_unreachable_status, computer.name)
+                    status?.wrong(getString(R.string.deck_unreachable_status, computer.name))
                     return@post
                 }
                 if (apps.status == 401) {
@@ -483,10 +487,10 @@ class DeckActivity : Activity() {
                     return@post
                 }
                 if (apps.stranger) {
-                    status?.text = getString(R.string.deck_stranger, computer.name)
+                    status?.wrong(getString(R.string.deck_stranger, computer.name))
                     return@post
                 }
-                status?.text = getString(R.string.deck_connected, if (apps.air) getString(R.string.deck_bluetooth) else computer.last.orEmpty())
+                status?.note(getString(R.string.deck_connected, if (apps.air) getString(R.string.deck_bluetooth) else computer.last.orEmpty()))
                 apps.json?.optJSONArray("apps")?.let { list ->
                     showApps(List(list.length()) { list.getJSONObject(it) }.map { it.getString("id") to it.optString("name") }, computer)
                 }
@@ -606,7 +610,10 @@ class DeckActivity : Activity() {
             grid.movable(cell)
             cell.setOnLongClickListener {
                 popup.show(anchor = it, title = web.title, items = listOf(
-                    AppMenu.Item(LineIcon.Shape.TRASH, getString(R.string.deck_remove), danger = true) { removeWeb(web) },
+                    AppMenu.Item(LineIcon.Shape.TRASH, getString(R.string.deck_remove), confirm = true) {
+                        store.webs = store.webs.filter { it.url != web.url }
+                        showWebs()
+                    },
                 ))
                 grid.arm(it) { popup.dismiss() }
                 true
@@ -727,11 +734,11 @@ class DeckActivity : Activity() {
             main.post {
                 if (isDestroyed) return@post
                 when {
-                    reply == null -> notice.show(getString(R.string.deck_unreachable_status, computer.name))
+                    reply == null -> notice.show(getString(R.string.deck_unreachable_status, computer.name), wrong = true)
                     reply.status == 401 -> if (forgotten) lost(computer.name)
                     reply.status == 200 -> done(computer, reply)?.let { notice.show(it) }
-                    missing && reply.status == 404 -> notice.show(getString(R.string.deck_older, computer.name))
-                    else -> notice.show(message(reply, computer, ""))
+                    missing && reply.status == 404 -> notice.show(getString(R.string.deck_older, computer.name), wrong = true)
+                    else -> notice.show(message(reply, computer, ""), wrong = true)
                 }
             }
         }
@@ -750,22 +757,30 @@ class DeckActivity : Activity() {
     private fun lost(name: String) {
         pictures.clear()
         build()
-        notice.show(getString(R.string.deck_forgotten, name))
+        notice.show(getString(R.string.deck_forgotten, name), wrong = true)
+    }
+
+    /** Forgetting the computer takes a second tap: ringed in red, "Again to forget this computer". */
+    private fun forgetKey(computer: Computer): ImageView {
+        val key = circle(LineIcon.Shape.CLOSE, R.string.deck_forget) {}
+        val r = dp(20f)
+        val arming = Arming(key) { armed ->
+            key.setImageDrawable(LineIcon(LineIcon.Shape.CLOSE, if (armed) Nihil.INK else Nihil.DIM))
+            key.background = ripple(r, rounded(Nihil.SURFACE, r, dp(1), if (armed) Nihil.SIGNAL else Nihil.LINE))
+            key.contentDescription = if (armed) againTo(getString(R.string.deck_forget)) else getString(R.string.deck_forget)
+            if (armed) notice.show(againTo(getString(R.string.deck_forget)), hold = Nihil.DISARM)
+        }
+        key.setOnClickListener { arming.tap { forget(computer) } }
+        return key
     }
 
     private fun forget(computer: Computer) {
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setMessage(getString(R.string.deck_forget_confirm, computer.name))
-            .setPositiveButton(R.string.deck_forget) { _, _ ->
-                val client = DeckClient(computer, store.token())
-                // Not in the pool: leaving the deck drops what waits there, and the computer has to hear it.
-                Thread({ client.call("POST", "/v1/unpair", JSONObject()) }, "deck-unpair").start()
-                store.unpaired(client.token)
-                pictures.clear()
-                build()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        val client = DeckClient(computer, store.token())
+        // Not in the pool: leaving the deck drops what waits there, and the computer has to hear it.
+        Thread({ client.call("POST", "/v1/unpair", JSONObject()) }, "deck-unpair").start()
+        store.unpaired(client.token)
+        pictures.clear()
+        build()
     }
 
     private fun addWeb() {
@@ -788,17 +803,6 @@ class DeckActivity : Activity() {
                     store.webs = store.webs.filter { it.url != url } + Web(url, title)
                     showWebs()
                 }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun removeWeb(web: Web) {
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setMessage(getString(R.string.deck_remove_web, web.title))
-            .setPositiveButton(R.string.deck_remove) { _, _ ->
-                store.webs = store.webs.filter { it.url != web.url }
-                showWebs()
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()

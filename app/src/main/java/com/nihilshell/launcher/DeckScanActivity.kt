@@ -28,7 +28,6 @@ import android.view.View
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.TextView
 import com.nihilshell.launcher.core.QrDecoder
 import com.nihilshell.launcher.deck.BleLink
 import com.nihilshell.launcher.deck.DeckClient
@@ -37,6 +36,7 @@ import com.nihilshell.launcher.deck.Vector
 import com.nihilshell.launcher.ui.KeyButton
 import com.nihilshell.launcher.ui.MATCH
 import com.nihilshell.launcher.ui.Nihil
+import com.nihilshell.launcher.ui.Status
 import com.nihilshell.launcher.ui.WRAP
 import com.nihilshell.launcher.ui.dp
 import com.nihilshell.launcher.ui.llp
@@ -50,7 +50,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class DeckScanActivity : Activity() {
     private lateinit var texture: TextureView
-    private lateinit var status: TextView
+    private lateinit var status: Status
     private var camera: CameraDevice? = null
     private var session: CameraCaptureSession? = null
     private var reader: ImageReader? = null
@@ -95,8 +95,11 @@ class DeckScanActivity : Activity() {
             setBackgroundColor(Nihil.VOID)
             setPadding(dp(24), dp(16), dp(24), dp(20))
         }
-        status = mono(getString(R.string.deck_scan_waiting), color = Nihil.DIM).apply { gravity = Gravity.CENTER }
-        bottom.addView(status, llp(MATCH, WRAP))
+        status = Status(this, color = Nihil.DIM).apply {
+            gravity = Gravity.CENTER
+            busy(getString(R.string.deck_scan_waiting))
+        }
+        bottom.addView(status, llp(WRAP, WRAP))
         allow = KeyButton(this, getString(R.string.deck_camera_allow), accent = true).apply {
             visibility = View.GONE
             setOnClickListener { allowCamera() }
@@ -124,7 +127,7 @@ class DeckScanActivity : Activity() {
         }
         when {
             checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED -> {
-                if (allow.visibility == View.VISIBLE) say(getString(R.string.deck_scan_waiting))
+                if (allow.visibility == View.VISIBLE) status.busy(getString(R.string.deck_scan_waiting))
                 allow.visibility = View.GONE
                 start()
             }
@@ -178,7 +181,7 @@ class DeckScanActivity : Activity() {
         if (requestCode != CAMERA_REQUEST) return
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
             allow.visibility = View.GONE
-            say(getString(R.string.deck_scan_waiting))
+            status.busy(getString(R.string.deck_scan_waiting))
             start()
         } else {
             denied()
@@ -331,7 +334,7 @@ class DeckScanActivity : Activity() {
     }
 
     private fun pair(invitation: DeckClient.Invitation) {
-        say(getString(R.string.deck_pairing, invitation.name))
+        status.busy(getString(R.string.deck_pairing, invitation.name))
         val device = Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() }
             ?: android.os.Build.MODEL
         val app = applicationContext
@@ -368,9 +371,7 @@ class DeckScanActivity : Activity() {
         }
     }
 
-    private fun say(message: String) {
-        status.text = message
-    }
+    private fun say(message: String) = status.wrong(message)
 
     private companion object {
         const val CAMERA_REQUEST = 4

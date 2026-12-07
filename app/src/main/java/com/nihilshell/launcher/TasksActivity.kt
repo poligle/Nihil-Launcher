@@ -37,6 +37,7 @@ import com.nihilshell.launcher.deck.TasksStore
 import com.nihilshell.launcher.deck.Vector
 import com.nihilshell.launcher.deck.VectorAction
 import com.nihilshell.launcher.ui.AppMenu
+import com.nihilshell.launcher.ui.Arming
 import com.nihilshell.launcher.ui.Choice
 import com.nihilshell.launcher.ui.EASE
 import com.nihilshell.launcher.ui.IN_CUBIC
@@ -46,8 +47,10 @@ import com.nihilshell.launcher.ui.Nihil
 import com.nihilshell.launcher.ui.Notice
 import com.nihilshell.launcher.ui.OUT_CUBIC
 import com.nihilshell.launcher.ui.ReorderList
+import com.nihilshell.launcher.ui.Status
 import com.nihilshell.launcher.ui.VectorBox
 import com.nihilshell.launcher.ui.WRAP
+import com.nihilshell.launcher.ui.againTo
 import com.nihilshell.launcher.ui.dp
 import com.nihilshell.launcher.ui.llp
 import com.nihilshell.launcher.ui.lp
@@ -60,7 +63,7 @@ import java.util.concurrent.Executors
 
 class TasksActivity : Activity() {
     private lateinit var tasks: TasksStore
-    private lateinit var status: TextView
+    private lateinit var status: Status
     private lateinit var tabs: Choice
     private lateinit var list: LinearLayout
     private lateinit var field: EditText
@@ -95,7 +98,7 @@ class TasksActivity : Activity() {
         val fonts = Nihil.fonts(this)
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         column.addView(text(getString(R.string.tasks_title), Nihil.Text.HEADING, Nihil.INK), llp(MATCH, WRAP))
-        status = mono()
+        status = Status(this)
         column.addView(status, llp(MATCH, WRAP).apply { topMargin = dp(6) })
         column.addView(vectorBox(), llp(MATCH, WRAP).apply { topMargin = dp(18) })
         tabs = Choice(this, titles(), 0) { show(it) }
@@ -388,11 +391,11 @@ class TasksActivity : Activity() {
             }
             "save" -> worker.execute {
                 val saved = Vector.save(this)
-                main.post { if (!isDestroyed) notice.show(getString(if (saved) R.string.vector_saved else R.string.vector_no_save)) }
+                main.post { if (!isDestroyed) notice.show(getString(if (saved) R.string.vector_saved else R.string.vector_no_save), wrong = !saved) }
             }
             "open" -> {
                 val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, item.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                if (runCatching { startActivity(view) }.isSuccess) Vector.use(this) else notice.show(getString(R.string.vector_none_opens))
+                if (runCatching { startActivity(view) }.isSuccess) Vector.use(this) else notice.show(getString(R.string.vector_none_opens), wrong = true)
             }
             "share" -> {
                 val share = Intent(Intent.ACTION_SEND)
@@ -412,18 +415,18 @@ class TasksActivity : Activity() {
 
     /** What this phone copied, unless a password manager says it is a secret: as on the computer. */
     private fun paste() {
-        if (Vector.secret(this)) notice.show(getString(R.string.vector_secret)) else send(Vector.clipboard(this))
+        if (Vector.secret(this)) notice.show(getString(R.string.vector_secret), wrong = true) else send(Vector.clipboard(this))
     }
 
     private fun send(payload: Vector.Payload?) {
         if (payload == null) {
-            notice.show(getString(R.string.vector_nothing))
+            notice.show(getString(R.string.vector_nothing), wrong = true)
             return
         }
         launch(payload)
         Vector.send(this, payload, slow = { if (!isDestroyed) notice.show(getString(R.string.vector_slow)) }) { outcome, computer ->
             if (isDestroyed || !visible) return@send false
-            if (outcome != Vector.Outcome.SENT || !Vector.notifies(this)) notice.show(Vector.say(this, outcome, computer))
+            if (outcome != Vector.Outcome.SENT || !Vector.notifies(this)) notice.show(Vector.say(this, outcome, computer), wrong = outcome != Vector.Outcome.SENT)
             true
         }
     }
@@ -497,14 +500,23 @@ class TasksActivity : Activity() {
         list.addView(rows, llp(MATCH, WRAP))
         if (index == TaskBoard.COLUMNS - 1 && cards.isNotEmpty()) {
             val r = dp(22f)
-            list.addView(ImageView(this).apply {
+            val broom = ImageView(this)
+            val arming = Arming(broom) { armed ->
+                broom.setImageDrawable(getDrawable(R.drawable.mdi_broom)?.mutate()?.apply { setTint(if (armed) Nihil.INK else Nihil.DIM) })
+                broom.background = ripple(r, rounded(Nihil.SURFACE, r, dp(1), if (armed) Nihil.SIGNAL else Nihil.LINE))
+                broom.contentDescription = if (armed) againTo(getString(R.string.tasks_clear_done)) else getString(R.string.tasks_clear_done)
+                if (armed) notice.show(againTo(getString(R.string.tasks_clear_done)), hold = Nihil.DISARM)
+            }
+            list.addView(broom.apply {
                 setImageDrawable(getDrawable(R.drawable.mdi_broom)?.mutate()?.apply { setTint(Nihil.DIM) })
                 pad(dp(11))
                 background = ripple(r, rounded(Nihil.SURFACE, r, dp(1), Nihil.LINE))
                 contentDescription = getString(R.string.tasks_clear_done)
                 setOnClickListener {
-                    tasks.remove(cards.map { it.id })
-                    changed()
+                    arming.tap {
+                        tasks.remove(cards.map { it.id })
+                        changed()
+                    }
                 }
             }, llp(dp(44), dp(44)).apply {
                 topMargin = dp(16)
@@ -559,7 +571,7 @@ class TasksActivity : Activity() {
             }
         }
         items += AppMenu.Item(LineIcon.Shape.PENCIL, getString(R.string.tasks_edit)) { edit(card) }
-        items += AppMenu.Item(LineIcon.Shape.TRASH, getString(R.string.tasks_delete), danger = true) {
+        items += AppMenu.Item(LineIcon.Shape.TRASH, getString(R.string.tasks_delete), confirm = true) {
             tasks.remove(listOf(card.id))
             changed()
         }
@@ -606,12 +618,12 @@ class TasksActivity : Activity() {
         val store = DeckStore.get(this)
         val computer = store.computer
         if (computer == null) {
-            status.text = getString(R.string.tasks_local)
+            status.note(getString(R.string.tasks_local))
             return
         }
         if (syncing) return
         syncing = true
-        status.text = getString(R.string.tasks_syncing)
+        status.busy(getString(R.string.tasks_syncing))
         val body = tasks.json()
         worker.execute {
             val client = DeckClient(computer, store.token())
@@ -623,18 +635,18 @@ class TasksActivity : Activity() {
                 if (isDestroyed) return@post
                 val json = reply?.json
                 when {
-                    reply == null -> status.text = getString(R.string.tasks_offline, computer.name)
-                    reply.stranger -> status.text = getString(R.string.deck_stranger, computer.name)
+                    reply == null -> status.wrong(getString(R.string.tasks_offline, computer.name))
+                    reply.stranger -> status.wrong(getString(R.string.deck_stranger, computer.name))
                     reply.status == 401 -> {
-                        status.text = getString(R.string.deck_forgotten, computer.name)
+                        status.wrong(getString(R.string.deck_forgotten, computer.name))
                         box.visibility = View.GONE
                     }
                     reply.status == 200 && json != null -> {
                         tasks.received(json)
-                        status.text = getString(R.string.tasks_synced, computer.name)
+                        status.note(getString(R.string.tasks_synced, computer.name))
                         refresh()
                     }
-                    else -> status.text = getString(R.string.tasks_offline, computer.name)
+                    else -> status.wrong(getString(R.string.tasks_offline, computer.name))
                 }
             }
         }

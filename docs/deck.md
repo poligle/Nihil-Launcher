@@ -68,6 +68,8 @@ The desktop's kanban, on the phone: the key beside the computer's under the draw
 or `> tasks`. To do, doing and done, the same cards in the same order. Tap a card to move it
 to another column or delete it; hold it and move it to put its column in order; its pencil
 writes it again. Done ones are struck through, as on the desktop, and its broom clears them.
+Deleting and clearing take a second tap within three seconds, "Again to delete", as on the
+desktop: they reach every device.
 
 Every change stays on the phone at once and goes to the computer when it answers; apart for
 a while, each side goes on, and the next sync keeps what both did: for each card, the text

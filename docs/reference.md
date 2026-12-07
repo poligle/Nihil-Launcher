@@ -12,6 +12,8 @@
 | Hold a web         | Add to home, move, edit it with the pencil, remove         |
 | Home button        | Closes the drawer or a menu                                |
 
+Uninstall and remove, in these menus, take a second tap: the row turns red and says "Again to…".
+
 In the drawer, a downward drag closes it when the list is at the top; back does the same.
 
 ## The drawer

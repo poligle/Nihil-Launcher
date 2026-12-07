@@ -29,7 +29,7 @@ interface ActionHost {
     fun openSettings()
     fun openDeck()
     fun openTasks()
-    fun notice(text: String)
+    fun notice(text: String, wrong: Boolean = false)
     fun nextAlarmText(): String?
 }
 
@@ -78,7 +78,7 @@ object Actions {
     }
 
     fun run(action: Action, host: ActionHost): Boolean = when (action.id) {
-        TORCH -> Torch.toggle().also { ok -> if (!ok) host.notice(host.context.getString(R.string.torch_unavailable)) }
+        TORCH -> Torch.toggle().also { ok -> if (!ok) host.notice(host.context.getString(R.string.torch_unavailable), wrong = true) }
         WIFI -> host.start(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), Intent(Settings.ACTION_WIFI_SETTINGS))
         BLUETOOTH -> host.start(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
         SOUND -> host.start(Intent(Settings.Panel.ACTION_VOLUME), Intent(Settings.ACTION_SOUND_SETTINGS))
