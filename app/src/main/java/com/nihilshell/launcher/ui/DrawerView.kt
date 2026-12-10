@@ -157,7 +157,8 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
             pad(context.dp(8))
             background = ripple(context.dp(16f))
             visibility = View.GONE
-            contentDescription = context.getString(R.string.cancel)
+            contentDescription = context.getString(R.string.search_clear)
+            role(BUTTON)
             setOnClickListener { search.setText("") }
         }
         field.addView(clear, llp(context.dp(32), context.dp(32)).apply { marginStart = context.dp(4) })
@@ -179,6 +180,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
             val r = context.dp(17f)
             background = ripple(r, rounded(Nihil.SURFACE, r, context.dp(1), Nihil.LINE))
             contentDescription = context.getString(R.string.deck_title)
+            role(BUTTON)
             setOnClickListener { host.openDeck() }
         }
         val tasks = ImageView(context).apply {
@@ -187,6 +189,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
             val r = context.dp(17f)
             background = ripple(r, rounded(Nihil.SURFACE, r, context.dp(1), Nihil.LINE))
             contentDescription = context.getString(R.string.tasks_title)
+            role(BUTTON)
             setOnClickListener { host.openTasks() }
         }
         keys.addView(tasks, llp(context.dp(34), context.dp(34)).apply { marginEnd = context.dp(10) })
@@ -197,6 +200,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
             val r = context.dp(17f)
             background = ripple(r, rounded(Nihil.SURFACE, r, context.dp(1), Nihil.LINE))
             contentDescription = context.getString(R.string.act_nihil)
+            role(BUTTON)
             setOnClickListener { host.openSettings() }
         }
         keys.addView(settings, llp(context.dp(34), context.dp(34)))
@@ -218,6 +222,8 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
         background = ripple(context.dp(Nihil.Radius.CONTROL))
         addView(context.keycap(key))
         addView(context.text(context.getString(word), Nihil.Text.CAPTION, Nihil.MUTED), llp(WRAP, WRAP).apply { marginStart = context.dp(Nihil.Space.GRID_GAP) })
+        contentDescription = context.getString(word)
+        role(BUTTON)
         setOnClickListener { onTap() }
     }
 
@@ -514,7 +520,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
             if (background !== wanted) background = wanted
             name.text = if (entry.key in hidden) "${entry.label} (${context.getString(R.string.hint_hidden).lowercase()})" else entry.label
             name.setTextColor(if (selected) Nihil.INK else Nihil.MUTED)
-            contentDescription = entry.label
+            contentDescription = if (entry.key in hidden) "${entry.label}, ${context.getString(R.string.hint_hidden)}" else entry.label
             key = entry.key
             icon.bindIcon(entry, iconSize, if (selected) IconStyle.COLOR else style)
             setOnClickListener { host.launch(entry, this) }

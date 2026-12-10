@@ -22,6 +22,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
@@ -85,6 +86,31 @@ private fun ring(radius: Float): Drawable {
     }
 }
 
+/** What TalkBack calls a view (a button, a switch), and whether it is on when it can be. */
+fun View.role(name: String, checked: (() -> Boolean)? = null) {
+    accessibilityDelegate = object : View.AccessibilityDelegate() {
+        override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+            super.onInitializeAccessibilityNodeInfo(host, info)
+            info.className = name
+            if (checked != null) {
+                info.isCheckable = true
+                info.isChecked = checked()
+                info.isSelected = false
+            }
+        }
+    }
+}
+
+val BUTTON: String = android.widget.Button::class.java.name
+val SWITCH: String = android.widget.Switch::class.java.name
+
+/** [ms], or longer when Time to take action asks for it. */
+fun Context.timeout(ms: Long, controls: Boolean = false): Long {
+    val manager = getSystemService(AccessibilityManager::class.java) ?: return ms
+    val flags = AccessibilityManager.FLAG_CONTENT_TEXT or (if (controls) AccessibilityManager.FLAG_CONTENT_CONTROLS else 0)
+    return manager.getRecommendedTimeoutMillis(ms.toInt(), flags).toLong()
+}
+
 /** Esc does what Back does: [back] once, however long it is held. */
 fun escape(event: KeyEvent, back: () -> Unit): Boolean {
     if (!Keys.escape(event.keyCode, event.isCtrlPressed || event.isMetaPressed)) return false
@@ -132,6 +158,8 @@ class KeyButton(context: Context, label: CharSequence, private val accent: Boole
         if (ready) paint()
     }
 
+    override fun getAccessibilityClassName(): CharSequence = BUTTON
+
     private fun paint() {
         val (fill, edge, ink) = when {
             !isEnabled -> Triple(Nihil.SURFACE, Nihil.LINE, Nihil.FAINT)
@@ -150,6 +178,7 @@ class Toggle(context: Context) : View(context) {
     private val rect = RectF()
     private var position = 0f
     private var animator: ValueAnimator? = null
+    private var row: View? = null
 
     var onChange: ((Boolean) -> Unit)? = null
 
@@ -160,15 +189,19 @@ class Toggle(context: Context) : View(context) {
         isClickable = true
         isFocusable = true
         setOnClickListener { set(!checked, animate = true, notify = true) }
-        accessibilityDelegate = object : View.AccessibilityDelegate() {
-            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
-                super.onInitializeAccessibilityNodeInfo(host, info)
-                info.className = android.widget.Switch::class.java.name
-                info.isCheckable = true
-                info.isChecked = checked
-            }
-        }
+        role(SWITCH) { checked }
     }
+
+    /** The [row] it sits in speaks for it: one stop, a switch with the row's title, saying when it changes. */
+    fun speaksThrough(row: View) {
+        this.row = row
+        isFocusable = false
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        row.role(SWITCH) { checked }
+        row.stateDescription = state()
+    }
+
+    private fun state(): String = context.getString(if (checked) com.nihilshell.launcher.R.string.state_on else com.nihilshell.launcher.R.string.state_off)
 
     fun set(value: Boolean, animate: Boolean = false, notify: Boolean = false) {
         if (value == checked && animator == null) {
@@ -177,6 +210,7 @@ class Toggle(context: Context) : View(context) {
             return
         }
         checked = value
+        row?.stateDescription = state()
         animator?.cancel()
         val target = if (value) 1f else 0f
         if (!animate) {
@@ -242,6 +276,7 @@ class Choice(
                 minHeight = context.dp(36)
                 foreground = focused(context.dp(Nihil.Radius.SMALL))
                 setOnClickListener { select(index, notify = true) }
+                role(android.widget.RadioButton::class.java.name) { this@Choice.selected == index }
             }
             items += item
             addView(item, llp(WRAP, context.dp(36)).apply { if (index > 0) marginStart = context.dp(20) })
@@ -304,7 +339,8 @@ class Notice(context: Context) : LinearLayout(context) {
         removeCallbacks(hide)
         translationY = context.dp(8f)
         animate().alpha(1f).translationY(0f).setDuration(Nihil.FAST).setInterpolator(EASE).start()
-        postDelayed(hide, hold)
+        announceForAccessibility(text)
+        postDelayed(hide, context.timeout(hold))
     }
 
     override fun onTouchEvent(event: MotionEvent?): Boolean = false
@@ -406,7 +442,7 @@ class Arming(private val view: View, private val shown: (Boolean) -> Unit) {
             action()
         } else {
             set(true)
-            view.postDelayed(disarm, Nihil.DISARM)
+            view.postDelayed(disarm, view.context.timeout(Nihil.DISARM, controls = true))
         }
     }
 

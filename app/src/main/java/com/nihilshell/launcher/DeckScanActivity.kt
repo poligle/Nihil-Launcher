@@ -86,7 +86,7 @@ class DeckScanActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Nihil.VOID)
             setPadding(dp(Nihil.Space.DRAWER_PADDING), dp(20), dp(Nihil.Space.DRAWER_PADDING), dp(20))
-            addView(text(getString(R.string.deck_pair_title), Nihil.Text.HEADING, Nihil.INK))
+            addView(text(getString(R.string.deck_pair_title), Nihil.Text.HEADING, Nihil.INK).apply { isAccessibilityHeading = true })
             addView(text(getString(R.string.deck_scan_hint), Nihil.Text.SMALL, Nihil.DIM).apply { setLineSpacing(dp(2f), 1f) },
                 llp(MATCH, WRAP).apply { topMargin = dp(6) })
         }

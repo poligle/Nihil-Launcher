@@ -23,6 +23,7 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.WindowInsets
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -37,6 +38,7 @@ import com.nihilshell.launcher.deck.TasksStore
 import com.nihilshell.launcher.deck.Vector
 import com.nihilshell.launcher.deck.VectorAction
 import com.nihilshell.launcher.ui.AppMenu
+import com.nihilshell.launcher.ui.BUTTON
 import com.nihilshell.launcher.ui.Arming
 import com.nihilshell.launcher.ui.Choice
 import com.nihilshell.launcher.ui.EASE
@@ -58,6 +60,7 @@ import com.nihilshell.launcher.ui.llp
 import com.nihilshell.launcher.ui.lp
 import com.nihilshell.launcher.ui.mono
 import com.nihilshell.launcher.ui.pad
+import com.nihilshell.launcher.ui.role
 import com.nihilshell.launcher.ui.rounded
 import com.nihilshell.launcher.ui.ripple
 import com.nihilshell.launcher.ui.text
@@ -82,6 +85,7 @@ class TasksActivity : Activity() {
     private lateinit var outgoingTitle: TextView
     private var shown = false
     private var shownId: String? = null
+    private var tapDoes = R.string.vector_pick
     private val vector: (String) -> Unit = { what -> vectorEvent(what) }
     private val popup by lazy { AppMenu(this) }
     private val main = Handler(Looper.getMainLooper())
@@ -99,7 +103,7 @@ class TasksActivity : Activity() {
         window.isNavigationBarContrastEnforced = false
         val fonts = Nihil.fonts(this)
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        column.addView(text(getString(R.string.tasks_title), Nihil.Text.HEADING, Nihil.INK), llp(MATCH, WRAP))
+        column.addView(text(getString(R.string.tasks_title), Nihil.Text.HEADING, Nihil.INK).apply { isAccessibilityHeading = true }, llp(MATCH, WRAP))
         status = Status(this)
         column.addView(status, llp(MATCH, WRAP).apply { topMargin = dp(6) })
         column.addView(vectorBox(), llp(MATCH, WRAP).apply { topMargin = dp(18) })
@@ -200,6 +204,12 @@ class TasksActivity : Activity() {
             isClickable = true
             contentDescription = getString(R.string.vector)
             setOnClickListener { tapVector() }
+            accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, getString(tapDoes)))
+                }
+            }
         }
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -265,6 +275,7 @@ class TasksActivity : Activity() {
         pad(dp(10))
         background = ripple(r, rounded(Nihil.SURFACE, r, dp(1), Nihil.LINE))
         contentDescription = getString(description)
+        role(BUTTON)
         setOnClickListener { onTap() }
     }
 
@@ -316,6 +327,8 @@ class TasksActivity : Activity() {
         if (item == null) {
             preview.setImageDrawable(LineIcon(LineIcon.Shape.SWAP, Nihil.MUTED))
             preview.pad(dp(10))
+            box.contentDescription = getString(R.string.vector)
+            tapDoes = R.string.vector_pick
             return
         }
         vectorDetail.text = Formatter.formatShortFileSize(this, item.size)
@@ -346,15 +359,20 @@ class TasksActivity : Activity() {
                 "share" -> LineIcon.Shape.SHARE
                 else -> LineIcon.Shape.CLOSE
             }
-            val label = when (action) {
-                "copy" -> R.string.vector_copy
-                "save" -> R.string.vector_save
-                "open" -> R.string.vector_open
-                "share" -> R.string.vector_share
-                else -> R.string.vector_discard
-            }
-            itemKeys.addView(vectorKey(LineIcon(shape, Nihil.DIM), label) { act(action) }, llp(dp(40), dp(40)).apply { marginStart = dp(8) })
+            itemKeys.addView(vectorKey(LineIcon(shape, Nihil.DIM), labelOf(action)) { act(action) }, llp(dp(40), dp(40)).apply { marginStart = dp(8) })
         }
+        // What waits is read, not only the box's name, and a tap says what it does.
+        val detail = if (vectorDetail.visibility == View.VISIBLE) vectorDetail.text else null
+        box.contentDescription = listOfNotNull(getString(R.string.vector), vectorTitle.text.take(SPOKEN), detail).joinToString(", ")
+        tapDoes = labelOf(actionsOf(item.kind).first())
+    }
+
+    private fun labelOf(action: String): Int = when (action) {
+        "copy" -> R.string.vector_copy
+        "save" -> R.string.vector_save
+        "open" -> R.string.vector_open
+        "share" -> R.string.vector_share
+        else -> R.string.vector_discard
     }
 
     private fun vectorEvent(what: String) {
@@ -514,6 +532,7 @@ class TasksActivity : Activity() {
                 pad(dp(11))
                 background = ripple(r, rounded(Nihil.SURFACE, r, dp(1), Nihil.LINE))
                 contentDescription = getString(R.string.tasks_clear_done)
+                role(BUTTON)
                 setOnClickListener {
                     arming.tap {
                         tasks.remove(cards.map { it.id })
@@ -551,6 +570,7 @@ class TasksActivity : Activity() {
             pad(dp(9))
             background = ripple(dp(17f))
             contentDescription = getString(R.string.tasks_edit)
+            role(BUTTON)
             setOnClickListener { edit(card) }
         }, llp(dp(36), dp(36)).apply { marginStart = dp(6) })
         setOnClickListener { menu(card, this) }
@@ -654,5 +674,6 @@ class TasksActivity : Activity() {
         const val REQUEST_PICK = 11
         const val REQUEST_NOTIFY = 12
         const val LEAVE = 300L
+        const val SPOKEN = 300
     }
 }

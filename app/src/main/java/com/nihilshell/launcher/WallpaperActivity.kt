@@ -90,7 +90,7 @@ class WallpaperActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(text(getString(R.string.studio_title), Nihil.Text.HEADING, Nihil.INK, Nihil.fonts(this).sans), llp(0, WRAP, 1f))
+        header.addView(text(getString(R.string.studio_title), Nihil.Text.HEADING, Nihil.INK, Nihil.fonts(this).sans).apply { isAccessibilityHeading = true }, llp(0, WRAP, 1f))
         again = KeyButton(this, getString(R.string.studio_pick)).apply { setOnClickListener { pick() } }
         header.addView(again)
         column.addView(header, llp(MATCH, WRAP))

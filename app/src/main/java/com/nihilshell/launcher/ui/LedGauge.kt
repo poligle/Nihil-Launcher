@@ -17,6 +17,11 @@ class LedGauge(context: Context, private val count: Int = 10, private val warns:
     private var lastStep = 0L
     private var running = false
 
+    init {
+        // Its level is always said in words beside it.
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
     var level = 0
         private set
     var charging = false
@@ -26,7 +31,6 @@ class LedGauge(context: Context, private val count: Int = 10, private val warns:
         if (level == this.level && charging == this.charging) return
         this.level = level.coerceIn(0, 100)
         this.charging = charging
-        contentDescription = "${this.level}%"
         if (!scanning) head = -1
         update()
         invalidate()

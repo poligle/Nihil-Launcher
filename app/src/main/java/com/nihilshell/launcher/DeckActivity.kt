@@ -52,6 +52,7 @@ import com.nihilshell.launcher.ui.Trackpad
 import com.nihilshell.launcher.ui.Wordmark
 import com.nihilshell.launcher.ui.Workspaces
 import com.nihilshell.launcher.ui.WRAP
+import com.nihilshell.launcher.ui.BUTTON
 import com.nihilshell.launcher.ui.dp
 import com.nihilshell.launcher.ui.escape
 import com.nihilshell.launcher.ui.llp
@@ -59,6 +60,7 @@ import com.nihilshell.launcher.ui.lp
 import com.nihilshell.launcher.ui.mono
 import com.nihilshell.launcher.ui.pad
 import com.nihilshell.launcher.ui.ripple
+import com.nihilshell.launcher.ui.role
 import com.nihilshell.launcher.ui.rounded
 import com.nihilshell.launcher.ui.rule
 import com.nihilshell.launcher.ui.text
@@ -81,6 +83,7 @@ class DeckActivity : Activity() {
     private var play: ImageView? = null
     private var volume: TextView? = null
     private var volumeUnit: TextView? = null
+    private var volumeLevel: View? = null
     private var appsGrid: LinearLayout? = null
     private var websGrid: LinearLayout? = null
     private var workspaces: Workspaces? = null
@@ -197,7 +200,7 @@ class DeckActivity : Activity() {
                 gravity = Gravity.CENTER_HORIZONTAL
             }
             column.addView(Wordmark(this, dp(36)), llp(WRAP, WRAP))
-            column.addView(text(getString(R.string.deck_pair_title), Nihil.Text.HEADING, Nihil.INK), llp(WRAP, WRAP).apply { topMargin = dp(22) })
+            column.addView(text(getString(R.string.deck_pair_title), Nihil.Text.HEADING, Nihil.INK).apply { isAccessibilityHeading = true }, llp(WRAP, WRAP).apply { topMargin = dp(22) })
             column.addView(KeyButton(this, getString(R.string.deck_pair), accent = true).apply {
                 setOnClickListener { startActivity(Intent(this@DeckActivity, DeckScanActivity::class.java)) }
             }, llp(WRAP, WRAP).apply { topMargin = dp(22) })
@@ -220,11 +223,11 @@ class DeckActivity : Activity() {
         status = Status(this).apply { busy(getString(R.string.deck_looking, computer.name)) }
         names.addView(status, llp(WRAP, WRAP).apply { topMargin = dp(2) })
         header.addView(names, llp(0, WRAP, 1f))
-        caffeineKey = key(R.drawable.mdi_coffee, R.string.deck_caffeine) {
+        caffeineKey = key(R.drawable.mdi_coffee, R.string.deck_caffeine, toggles = true) {
             toggle("caffeine", caffeineKey, R.string.deck_caffeine_on, R.string.deck_caffeine_off)
         }
         header.addView(caffeineKey, llp(dp(40), dp(40)).apply { marginEnd = dp(10) })
-        nightKey = key(R.drawable.mdi_night, R.string.deck_night) {
+        nightKey = key(R.drawable.mdi_night, R.string.deck_night, toggles = true) {
             toggle("night", nightKey, R.string.deck_night_on, R.string.deck_night_off)
         }
         header.addView(nightKey, llp(dp(40), dp(40)).apply { marginEnd = dp(10) })
@@ -270,6 +273,7 @@ class DeckActivity : Activity() {
             pad(dp(9))
             background = ripple(dp(18f))
             contentDescription = getString(R.string.deck_full_screen)
+            role(BUTTON)
             setOnClickListener { setFull(!full) }
         }
         card.addView(fullKey, lp(dp(36), dp(36), Gravity.TOP or Gravity.END).apply {
@@ -417,12 +421,15 @@ class DeckActivity : Activity() {
         page.addView(music, llp(0, MATCH, 3f).apply { marginEnd = dp(14) })
 
         val sound = card()
-        sound.addView(mono(getString(R.string.deck_volume_title)))
+        sound.addView(mono(getString(R.string.deck_volume_title)).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO })
         sound.addView(View(this), llp(MATCH, 0, 1f))
         val level = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.BOTTOM
+            isScreenReaderFocusable = true
+            contentDescription = getString(R.string.deck_volume_title)
         }
+        volumeLevel = level
         volume = text("--", Nihil.Dots.LARGE, Nihil.INK, fonts.dot)
         level.addView(volume)
         volumeUnit = mono("%")
@@ -560,10 +567,19 @@ class DeckActivity : Activity() {
         return DotRender.render(DotRender.grid(square, dp(4)), size, size)
     }
 
-    private fun showVolume(level: JSONObject?) {
+    /** The volume, drawn and said: what TalkBack reads there, and hears after a key that turns it. */
+    private fun showVolume(level: JSONObject?): String {
+        val muted = level?.optBoolean("muted") == true
         volume?.text = if (level == null) "--" else level.optInt("level").toString()
-        volumeUnit?.text = if (level?.optBoolean("muted") == true) getString(R.string.deck_muted) else "%"
-        meter?.set(if (level == null || level.optBoolean("muted")) 0 else level.optInt("level"), false)
+        volumeUnit?.text = if (muted) getString(R.string.deck_muted) else "%"
+        meter?.set(if (level == null || muted) 0 else level.optInt("level"), false)
+        val spoken = when {
+            level == null -> getString(R.string.deck_volume_title)
+            muted -> getString(R.string.deck_volume_title) + ", " + getString(R.string.deck_muted)
+            else -> getString(R.string.deck_volume_level, level.optInt("level"))
+        }
+        volumeLevel?.contentDescription = spoken
+        return spoken
     }
 
     private fun showApps(apps: List<Pair<String, String>>, computer: Computer) {
@@ -711,7 +727,7 @@ class DeckActivity : Activity() {
     }
 
     private fun turn(action: String) = send("/v1/volume", JSONObject().put("action", action)) { _, reply ->
-        showVolume(reply.json)
+        volumeLevel?.announceForAccessibility(showVolume(reply.json))
         null
     }
 
@@ -809,20 +825,29 @@ class DeckActivity : Activity() {
             pad(dp(size * 0.27f).toInt())
             background = ripple(r, if (big) rounded(Nihil.INK, r) else rounded(Nihil.SURFACE, r, dp(1), Nihil.LINE))
             contentDescription = getString(description)
+            role(BUTTON)
             setOnClickListener { onTap() }
             layoutParams = llp(dp(size), dp(size))
         }
 
-    private fun key(icon: Int, description: Int, onTap: () -> Unit): ImageView = ImageView(this).apply {
+    /** A key of the header; one that [toggles] is a toggle to TalkBack, on or off as the computer says. */
+    private fun key(icon: Int, description: Int, toggles: Boolean = false, onTap: () -> Unit): ImageView = ImageView(this).apply {
         tag = icon
         pad(dp(10))
         contentDescription = getString(description)
         setOnClickListener { onTap() }
-        lit(this, false)
+        if (toggles) role(android.widget.ToggleButton::class.java.name) { isActivated } else role(BUTTON)
+        paint(this, false)
     }
 
     private fun lit(view: ImageView?, on: Boolean) {
         view ?: return
+        view.isActivated = on
+        view.stateDescription = getString(if (on) R.string.state_on else R.string.state_off)
+        paint(view, on)
+    }
+
+    private fun paint(view: ImageView, on: Boolean) {
         val r = dp(20f)
         view.setImageDrawable(getDrawable(view.tag as Int)?.mutate()?.apply { setTint(if (on) Nihil.VOID else Nihil.DIM) })
         view.background = ripple(r, if (on) rounded(Nihil.INK, r) else rounded(Nihil.SURFACE, r, dp(1), Nihil.LINE))

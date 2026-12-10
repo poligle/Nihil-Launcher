@@ -1,5 +1,13 @@
 # Changelog
 
+- TalkBack hears what is there, and once. A setting is one stop, its title as a switch, on or
+  off, and says so when it changes; the switch is no stop of its own, nor a Tab of its own. The
+  notices are spoken and stay as long as Time to take action asks, as does the second tap.
+  The computer's caffeine and night light say whether they are on, and the volume is one stop
+  with its figure, said again after a key turns it. Vector reads what waits and its size, and
+  says what a tap does. The keys are buttons, the options a choice with the one chosen, and
+  the sections and titles headings; the battery is read once, the drawer's clear key says
+  Clear, its hints Actions and Calculate, and a hidden app that it is hidden.
 - Everything a swipe or a long press opens can be reached without them. With TalkBack or
   Switch Access, **All apps** at the bottom of the home screen opens the drawer, and its
   actions and the clock card's reach the search, the computer, Tasks, the wallpaper studio,

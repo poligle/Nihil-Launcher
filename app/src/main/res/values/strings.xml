@@ -10,6 +10,7 @@
 
     <string name="drawer_open">All apps</string>
     <string name="search_hint">Search</string>
+    <string name="search_clear">Clear</string>
     <string name="apps_count">%1$d apps</string>
     <string name="mode_actions">Actions</string>
     <string name="mode_calculator">Calculator</string>
@@ -35,6 +36,8 @@
     <string name="hint_system">System</string>
     <string name="hint_screen">Screen</string>
     <string name="hint_studio">Studio</string>
+    <string name="state_on">On</string>
+    <string name="state_off">Off</string>
 
     <string name="menu_add_home">Add to home</string>
     <string name="menu_remove_home">Remove from home</string>
@@ -154,6 +157,7 @@
     <string name="hint_deck">Deck</string>
     <string name="deck_apps_webs">Apps and webs</string>
     <string name="deck_volume_title">Volume</string>
+    <string name="deck_volume_level">Volume %1$d%%</string>
     <string name="set_language">Language</string>
     <string name="about_robot">The Android robot of the icon is modified from work created and shared by Google, under the Creative Commons 3.0 Attribution License.</string>
     <string name="glyph_try">Try the light</string>

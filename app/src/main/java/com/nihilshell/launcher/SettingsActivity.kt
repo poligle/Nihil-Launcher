@@ -253,7 +253,7 @@ class SettingsActivity : Activity() {
     }
 
     private fun section(title: Int) {
-        column.addView(text(getString(title), Nihil.Text.HEADING, Nihil.INK, fonts.sans), llp(MATCH, WRAP).apply {
+        column.addView(text(getString(title), Nihil.Text.HEADING, Nihil.INK, fonts.sans).apply { isAccessibilityHeading = true }, llp(MATCH, WRAP).apply {
             topMargin = dp(40)
             bottomMargin = dp(8)
         })
@@ -304,6 +304,7 @@ class SettingsActivity : Activity() {
                 setOnClickListener { onClick() }
             }
         }
+        if (trailing is Toggle) trailing.speaksThrough(line)
         if (!rule) return line
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
