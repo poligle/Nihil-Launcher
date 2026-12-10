@@ -15,7 +15,6 @@ import java.net.Socket
 import java.security.MessageDigest
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
-import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
@@ -224,6 +223,7 @@ class DeckClient(private val computer: Computer, val token: String?) {
 
     companion object {
         const val SERVICE = "_nihil-deck._tcp"
+        private const val GRACE = 300L
 
         /** A request that may have reached the computer, with no answer; never handed out. */
         private const val LOST = -1
@@ -395,24 +395,46 @@ class DeckClient(private val computer: Computer, val token: String?) {
             return SSLContext.getInstance("TLS").apply { init(null, arrayOf(Pinned(pin)), null) }.also { context = pin to it }
         }
 
+        /**
+         * The computer's addresses on this network, as it announces itself: NIHIL's services only,
+         * three at most, and no longer than it takes the first to answer and a moment more.
+         */
         fun discover(context: Context, timeout: Long = 3000): List<String> {
             val nsd = context.getSystemService(NsdManager::class.java) ?: return emptyList()
-            val found = Collections.synchronizedList(ArrayList<String>())
-            val done = CountDownLatch(1)
-            val listener = object : NsdManager.DiscoveryListener {
-                override fun onServiceFound(info: NsdServiceInfo) {
-                    @Suppress("DEPRECATION")
-                    nsd.resolveService(info, object : NsdManager.ResolveListener {
-                        override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) = Unit
+            val sightings = Sightings<NsdServiceInfo>()
+            val first = CountDownLatch(1)
+            val all = CountDownLatch(1)
+            fun settle() {
+                if (sightings.hosts().isNotEmpty()) first.countDown()
+                if (sightings.full()) all.countDown()
+            }
+            val resolver = object : NsdManager.ResolveListener {
+                override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) = answered(null)
 
-                        override fun onServiceResolved(info: NsdServiceInfo) {
-                            @Suppress("DEPRECATION")
-                            info.host?.hostAddress?.let { found += it }
-                        }
-                    })
+                @Suppress("DEPRECATION")
+                override fun onServiceResolved(info: NsdServiceInfo) = answered(info.host?.hostAddress)
+
+                fun answered(host: String?) {
+                    sightings.resolved(host)
+                    settle()
+                    resolve()
                 }
 
-                override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) = done.countDown()
+                fun resolve() {
+                    val info = sightings.next() ?: return
+                    @Suppress("DEPRECATION")
+                    runCatching { nsd.resolveService(info, this) }.onFailure { answered(null) }
+                }
+            }
+            val listener = object : NsdManager.DiscoveryListener {
+                override fun onServiceFound(info: NsdServiceInfo) {
+                    if (sightings.seen(info.serviceName, info)) resolver.resolve()
+                }
+
+                override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
+                    first.countDown()
+                    all.countDown()
+                }
 
                 override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) = Unit
 
@@ -423,9 +445,13 @@ class DeckClient(private val computer: Computer, val token: String?) {
                 override fun onServiceLost(info: NsdServiceInfo) = Unit
             }
             runCatching { nsd.discoverServices(SERVICE, NsdManager.PROTOCOL_DNS_SD, listener) }.onFailure { return emptyList() }
-            done.await(timeout, TimeUnit.MILLISECONDS)
+            val start = System.nanoTime()
+            if (first.await(timeout, TimeUnit.MILLISECONDS)) {
+                val left = timeout - (System.nanoTime() - start) / 1_000_000
+                all.await(minOf(GRACE, left).coerceAtLeast(0), TimeUnit.MILLISECONDS)
+            }
             runCatching { nsd.stopServiceDiscovery(listener) }
-            return found.toList()
+            return sightings.hosts()
         }
     }
 

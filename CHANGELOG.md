@@ -1,5 +1,9 @@
 # Changelog
 
+- When the computer's address changes, the phone looks on the network only for what is
+  announced as the computer announces itself (NIHIL), three addresses at most, and goes on
+  as soon as one answers, where it waited three seconds and then tried, one after another,
+  everything announced as a deck.
 - Lighter: a cover or an icon from the computer, and a web's favicon, is decoded near the
   size it is shown, where a big one took tens of megabytes; the Glyph light leaves aside
   what doesn't count (ongoing and foreground notifications) and reads the rest off the main
