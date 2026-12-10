@@ -1,0 +1,3 @@
+El deck llega al ordenador por Bluetooth LE cuando no hay red: las teclas, la música, las apps, el trackpad, Vector y el emparejamiento.
+Vector avisa antes de que un archivo grande tarde unos minutos por Bluetooth.
+Las lecturas del deck fallan limpiamente cuando la conexión se cierra de este lado.

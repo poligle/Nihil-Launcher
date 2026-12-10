@@ -1,0 +1,3 @@
+The deck reaches the computer over Bluetooth LE when no network does: the keys, the music, the apps, the trackpad, Vector and pairing.
+Vector says first when a big file will take a few minutes over Bluetooth.
+The deck's reads fail cleanly when a connection is closed on this side.
