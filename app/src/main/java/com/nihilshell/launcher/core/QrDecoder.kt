@@ -13,22 +13,28 @@ object QrDecoder {
     }
 
     internal fun soften(lum: ByteArray, w: Int, h: Int): ByteArray {
-        val rows = IntArray(w * h)
-        for (y in 0 until h) {
+        // The sums across of three rows at a time, not of the whole frame.
+        val rows = IntArray(3 * w)
+        fun across(y: Int) {
             val o = y * w
+            val at = (y % 3) * w
             for (x in 0 until w) {
                 val l = lum[o + max(x - 1, 0)].toInt() and 0xFF
                 val c = lum[o + x].toInt() and 0xFF
                 val r = lum[o + min(x + 1, w - 1)].toInt() and 0xFF
-                rows[o + x] = l + c + r
+                rows[at + x] = l + c + r
             }
         }
         val out = ByteArray(w * h)
+        across(0)
+        if (h > 1) across(1)
         for (y in 0 until h) {
-            val up = max(y - 1, 0) * w
-            val down = min(y + 1, h - 1) * w
+            if (y >= 1 && y + 1 < h) across(y + 1)
+            val up = (max(y - 1, 0) % 3) * w
+            val mid = (y % 3) * w
+            val down = (min(y + 1, h - 1) % 3) * w
             val o = y * w
-            for (x in 0 until w) out[o + x] = ((rows[up + x] + rows[o + x] + rows[down + x]) / 9).toByte()
+            for (x in 0 until w) out[o + x] = ((rows[up + x] + rows[mid + x] + rows[down + x]) / 9).toByte()
         }
         return out
     }

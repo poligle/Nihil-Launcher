@@ -4,50 +4,73 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 class GlyphListener : NotificationListenerService() {
     private val seen = HashSet<String>()
+
+    /** The keys of those that count, as last seen: what doesn't count, coming or going, changes nothing. */
+    private val counted = HashSet<String>()
+
+    // All of them and their ranking, from the system, on a thread of its own: the callbacks come on the home's.
+    private val worker = Executors.newSingleThreadExecutor()
+    private val queued = AtomicBoolean(false)
 
     override fun onListenerConnected() {
         instance = this
         Glyph.setConnected(true)
         seen.clear()
-        current().forEach { seen += it.key }
+        counted.clear()
+        current().forEach {
+            seen += it.key
+            if (counts(it)) counted += it.key
+        }
         publish()
     }
 
     override fun onListenerDisconnected() {
         if (instance === this) instance = null
         seen.clear()
+        counted.clear()
         Glyph.setConnected(false)
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) {
         val fresh = seen.add(sbn.key)
-        if (counts(sbn) && alerts(sbn, rankingMap, fresh)) {
+        val counts = counts(sbn)
+        val was = if (counts) !counted.add(sbn.key) else counted.remove(sbn.key)
+        if (counts && alerts(sbn, rankingMap, fresh)) {
             val category = sbn.notification.category
             val signal = category == Notification.CATEGORY_CALL || category == Notification.CATEGORY_ALARM
             Glyph.pulse(if (signal) Glyph.Pulse.SIGNAL else Glyph.Pulse.NOTIFY)
         }
-        publish()
+        if (counts || was) publish()
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap) {
         seen.remove(sbn.key)
-        publish()
+        if (counted.remove(sbn.key)) publish()
     }
 
     private fun current(): List<StatusBarNotification> =
         runCatching { activeNotifications?.toList() }.getOrNull().orEmpty()
 
+    /** Once for however many come while it waits. */
     private fun publish() {
-        val ranking = runCatching { currentRanking }.getOrNull()
-        val packages = current()
-            .filter { counts(it) && (ranking == null || !isSilent(it, ranking)) }
-            .sortedByDescending { it.postTime }
-            .map { it.packageName }
-            .distinct()
-        Glyph.publish(packages)
+        if (!queued.compareAndSet(false, true)) return
+        runCatching {
+            worker.execute {
+                queued.set(false)
+                val ranking = runCatching { currentRanking }.getOrNull()
+                val packages = current()
+                    .filter { counts(it) && (ranking == null || !isSilent(it, ranking)) }
+                    .sortedByDescending { it.postTime }
+                    .map { it.packageName }
+                    .distinct()
+                Glyph.publish(packages)
+            }
+        }.onFailure { queued.set(false) }
     }
 
     private fun counts(sbn: StatusBarNotification): Boolean {
@@ -74,6 +97,7 @@ class GlyphListener : NotificationListenerService() {
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        worker.shutdown()
         super.onDestroy()
     }
 

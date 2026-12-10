@@ -131,6 +131,11 @@ fun escape(event: KeyEvent, back: () -> Unit): Boolean {
 
 fun View.pad(all: Int) = setPadding(all, all, all, all)
 
+/** The same text again lays nothing out again. */
+fun TextView.renew(value: CharSequence) {
+    if (!android.text.TextUtils.equals(text, value)) text = value
+}
+
 fun lp(width: Int, height: Int, gravity: Int = Gravity.NO_GRAVITY) = FrameLayout.LayoutParams(width, height, gravity)
 
 fun llp(width: Int, height: Int, weight: Float = 0f) = LinearLayout.LayoutParams(width, height, weight)

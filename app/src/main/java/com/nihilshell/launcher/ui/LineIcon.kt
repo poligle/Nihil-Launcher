@@ -13,7 +13,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 class LineIcon(
-    private val shape: Shape,
+    val shape: Shape,
     color: Int = Nihil.INK,
     private val sizePx: Int = -1,
 ) : Drawable() {

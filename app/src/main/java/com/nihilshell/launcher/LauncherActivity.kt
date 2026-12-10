@@ -459,10 +459,21 @@ class LauncherActivity :
         drawer.setContent(entries(webs), prefs.hidden, actions, prefs.iconStyle)
     }
 
+    private var sortedApps: List<AppEntry>? = null
+    private var sortedWebs: List<String> = emptyList()
+    private var sorted: List<Entry> = emptyList()
+
+    /** The apps and the webs in one order: sorted again only when either changes, not on every refresh. */
     private fun entries(webs: List<WebEntry> = prefs.webs): List<Entry> {
         if (webs.isEmpty()) return Apps.all
+        val apps = Apps.all
+        val names = webs.map { it.key + "\n" + it.label }
+        if (apps === sortedApps && names == sortedWebs) return sorted
         val collator = Collator.getInstance()
-        return (Apps.all + webs).sortedWith { a, b -> collator.compare(a.label, b.label) }
+        sorted = (apps + webs).sortedWith { a, b -> collator.compare(a.label, b.label) }
+        sortedApps = apps
+        sortedWebs = names
+        return sorted
     }
 
     private fun defaultFavorites(): List<String> {

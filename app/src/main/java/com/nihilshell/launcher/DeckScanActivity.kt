@@ -61,6 +61,7 @@ class DeckScanActivity : Activity() {
     private var handler: Handler? = null
     private var size = Size(1280, 720)
     private val reading = AtomicBoolean(false)
+    private var luminance = ByteArray(0)
     private val worker = Executors.newSingleThreadExecutor()
 
     @Volatile
@@ -218,13 +219,25 @@ class DeckScanActivity : Activity() {
 
     private fun open() {
         val manager = getSystemService(CameraManager::class.java) ?: return say(getString(R.string.deck_camera_none))
-        val id = runCatching {
-            manager.cameraIdList.firstOrNull {
-                manager.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
-            } ?: manager.cameraIdList.firstOrNull()
-        }.getOrNull() ?: return say(getString(R.string.deck_camera_none))
-        val map = manager.getCameraCharacteristics(id).get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
-        val sizes = map?.getOutputSizes(ImageFormat.YUV_420_888).orEmpty()
+        val cameraHandler = handler ?: return
+        // Which camera and its sizes are calls to the camera service: on the camera's thread, not the screen's.
+        cameraHandler.post {
+            val id = runCatching {
+                manager.cameraIdList.firstOrNull {
+                    manager.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
+                } ?: manager.cameraIdList.firstOrNull()
+            }.getOrNull()
+            val sizes = id?.let {
+                runCatching { manager.getCameraCharacteristics(it).get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)?.getOutputSizes(ImageFormat.YUV_420_888) }.getOrNull()
+            }.orEmpty()
+            runOnUiThread {
+                if (handler !== cameraHandler || isDestroyed) return@runOnUiThread
+                if (id == null) say(getString(R.string.deck_camera_none)) else open(manager, id, sizes)
+            }
+        }
+    }
+
+    private fun open(manager: CameraManager, id: String, sizes: Array<out Size>) {
         size = sizes.filter { it.width <= 1920 && it.height <= 1080 }.maxByOrNull { it.width * it.height } ?: sizes.firstOrNull() ?: size
         val images = ImageReader.newInstance(size.width, size.height, ImageFormat.YUV_420_888, 2)
         images.setOnImageAvailableListener({ frame(it) }, handler)
@@ -296,7 +309,9 @@ class DeckScanActivity : Activity() {
         val h = image.height
         val plane = image.planes[0]
         val buffer = plane.buffer
-        val lum = ByteArray(w * h)
+        // One frame is read at a time (reading): its buffer serves the next.
+        if (luminance.size != w * h) luminance = ByteArray(w * h)
+        val lum = luminance
         runCatching {
             for (y in 0 until h) {
                 buffer.position(y * plane.rowStride)

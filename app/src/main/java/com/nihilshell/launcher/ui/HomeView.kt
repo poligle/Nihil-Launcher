@@ -29,6 +29,7 @@ import com.nihilshell.launcher.core.IconStyle
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 class HomeView(context: Context, private val host: Host) : FrameLayout(context) {
     interface Host {
@@ -193,10 +194,18 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
         invalidate()
     }
 
+    private var timeFormat: SimpleDateFormat? = null
+    private var dateFormat: SimpleDateFormat? = null
+    private var dateLocale: Locale? = null
+
     fun updateClock(animate: Boolean) {
         val now = Date()
         val is24 = DateFormat.is24HourFormat(context)
-        val time = SimpleDateFormat(if (is24) "HH:mm" else "h:mm", Locale.ROOT).format(now)
+        val pattern = if (is24) "HH:mm" else "h:mm"
+        // Made again only when the pattern or the language changes; the time zone set each minute.
+        val times = timeFormat?.takeIf { it.toPattern() == pattern } ?: SimpleDateFormat(pattern, Locale.ROOT).also { timeFormat = it }
+        times.timeZone = TimeZone.getDefault()
+        val time = times.format(now)
         if (clock.text.toString() != time) {
             clock.text = time
             if (animate) {
@@ -205,8 +214,14 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
             }
         }
         val locale = Locale.getDefault()
-        date.text = SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale).format(now)
-            .replaceFirstChar { it.titlecase(locale) }
+        val dates = dateFormat?.takeIf { dateLocale == locale }
+            ?: SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale).also {
+                dateFormat = it
+                dateLocale = locale
+            }
+        dates.timeZone = TimeZone.getDefault()
+        val day = dates.format(now).replaceFirstChar { it.titlecase(locale) }
+        if (date.text.toString() != day) date.text = day
     }
 
     fun updateBattery(level: Int, charging: Boolean) {

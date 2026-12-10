@@ -1,5 +1,12 @@
 # Changelog
 
+- Lighter: a cover or an icon from the computer, and a web's favicon, is decoded near the
+  size it is shown, where a big one took tens of megabytes; the Glyph light leaves aside
+  what doesn't count (ongoing and foreground notifications) and reads the rest off the main
+  thread; the torch and the pairing camera ask the camera service off it too, so the home
+  comes up sooner. The battery's LEDs while charging, the clock, the glass, the deck's keys
+  and the QR reader no longer make something new each frame or each poll, and many apps
+  installed or updated at once reload the list once.
 - Tasks: a change made while the board is on its way to the computer, or just before
   leaving Tasks, goes right after, where it waited until Tasks opened again with the status
   saying it was synced. The phone keeps the newest 10,000 removals, as the desktop does, so

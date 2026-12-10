@@ -22,6 +22,7 @@ import android.os.UserManager
 import android.util.LruCache
 import java.text.Collator
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 sealed interface Entry {
     val key: String
@@ -107,10 +108,20 @@ object Apps {
         listeners -= listener
     }
 
+    private val queued = AtomicBoolean(false)
+    private val reloadSoon = Runnable { reload() }
+    private val stale = HashSet<String>()
+
+    /** At once, but once for however many ask while one waits to begin. */
     fun reload() {
+        if (!queued.compareAndSet(false, true)) return
         loader.execute {
+            queued.set(false)
             val list = runCatching { load() }.getOrDefault(all)
             main.post {
+                // An icon drawn again while the reload waited could be the old one.
+                stale.forEach { evict(it) }
+                stale.clear()
                 all = list
                 loaded = true
                 listeners.toList().forEach { it() }
@@ -217,26 +228,36 @@ object Apps {
         icons.snapshot().keys.filter { it.startsWith("$packageName/") }.forEach { icons.remove(it) }
     }
 
+    /** A store updating many apps calls back for each, several times: one reload for all that come within [GATHER]. */
+    private fun reloadLater() {
+        main.removeCallbacks(reloadSoon)
+        main.postDelayed(reloadSoon, GATHER)
+    }
+
+    private const val GATHER = 300L
+
     private val callback = object : LauncherApps.Callback() {
         override fun onPackageRemoved(packageName: String, user: UserHandle) {
             evict(packageName)
-            reload()
+            stale += packageName
+            reloadLater()
         }
 
-        override fun onPackageAdded(packageName: String, user: UserHandle) = reload()
+        override fun onPackageAdded(packageName: String, user: UserHandle) = reloadLater()
 
         override fun onPackageChanged(packageName: String, user: UserHandle) {
             evict(packageName)
-            reload()
+            stale += packageName
+            reloadLater()
         }
 
-        override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = reload()
+        override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = reloadLater()
 
-        override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = reload()
+        override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = reloadLater()
 
-        override fun onPackagesSuspended(packageNames: Array<out String>, user: UserHandle) = reload()
+        override fun onPackagesSuspended(packageNames: Array<out String>, user: UserHandle) = reloadLater()
 
-        override fun onPackagesUnsuspended(packageNames: Array<out String>, user: UserHandle) = reload()
+        override fun onPackagesUnsuspended(packageNames: Array<out String>, user: UserHandle) = reloadLater()
     }
 
     private val profilesChanged = object : BroadcastReceiver() {

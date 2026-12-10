@@ -148,7 +148,7 @@ class Halo(private val view: View) {
         if (reach <= 1f || fade <= 0f) return
         val long = half * 0.12f
         val short = max(half * 0.05f, 24 * density)
-        for (side in intArrayOf(-1, 1)) {
+        for (side in SIDES) {
             beam(canvas, side, reach, reach, 0.14f * fade, 2 * density)
             beam(canvas, side, reach, long, 0.26f * fade, 2 * density)
             beam(canvas, side, reach, short, 0.22f * fade, 7 * density)
@@ -179,6 +179,7 @@ class Halo(private val view: View) {
     }
 
     private companion object {
+        val SIDES = intArrayOf(-1, 1)
         const val SWEEP = 1100L
         const val RISE = 1800L
         val IN_OUT_CUBIC = PathInterpolator(0.65f, 0f, 0.35f, 1f)

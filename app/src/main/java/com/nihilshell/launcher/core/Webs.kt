@@ -3,7 +3,6 @@ package com.nihilshell.launcher.core
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -94,7 +93,7 @@ object Webs {
         waiting[cacheKey] = mutableListOf(ready)
         val app = context.applicationContext
         painter.execute {
-            val bitmap = runCatching { IconRenderer.renderWeb(kept(app, web.url), web.label, size, style, Nihil.fonts(app).sans) }.getOrNull()
+            val bitmap = runCatching { IconRenderer.renderWeb(kept(app, web.url, size), web.label, size, style, Nihil.fonts(app).sans) }.getOrNull()
             main.post {
                 val waiters = waiting.remove(cacheKey).orEmpty()
                 if (bitmap != null) {
@@ -108,9 +107,9 @@ object Webs {
 
     fun clearIcons() = icons.evictAll()
 
-    private fun kept(context: Context, url: String): Bitmap? {
+    private fun kept(context: Context, url: String, size: Int): Bitmap? {
         val bytes = DeckCache.file(context, WebEntry.KEY + url).takeIf { it.isFile }?.readBytes() ?: return null
-        return if (bytes.isEmpty()) null else BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        return if (bytes.isEmpty()) null else Pictures.decode(bytes, size)
     }
 
     /** The webs' icons from the computer, off the main thread; after it didn't answer, not again for a while, and never over Bluetooth. */

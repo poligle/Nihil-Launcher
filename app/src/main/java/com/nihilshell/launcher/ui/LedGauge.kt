@@ -69,7 +69,8 @@ class LedGauge(context: Context, private val count: Int = 10, private val warns:
             paint.color = blend(Nihil.OFF, on, glow[i])
             canvas.drawCircle(cx, r, r * (0.62f + 0.38f * glow[i]), paint)
         }
-        if (running || moving) postInvalidateOnAnimation()
+        // Between steps nothing moves: the next frame is the next step, not every vsync.
+        if (moving) postInvalidateOnAnimation() else if (running) postInvalidateDelayed((STEP - (now - lastStep)).coerceIn(1L, STEP))
     }
 
     override fun onAttachedToWindow() {

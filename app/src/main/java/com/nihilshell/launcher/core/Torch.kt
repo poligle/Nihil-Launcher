@@ -20,14 +20,22 @@ object Torch {
         if (manager != null) return
         val cm = context.applicationContext.getSystemService(CameraManager::class.java) ?: return
         manager = cm
-        cameraId = runCatching {
-            cm.cameraIdList.firstOrNull { id ->
-                val c = cm.getCameraCharacteristics(id)
-                c.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true &&
-                    c.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
+        val main = Handler(Looper.getMainLooper())
+        // Each camera's characteristics is a call to the camera service, the first one connecting
+        // to it: off the main thread, where the home is being made.
+        Thread {
+            val id = runCatching {
+                cm.cameraIdList.firstOrNull { id ->
+                    val c = cm.getCameraCharacteristics(id)
+                    c.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true &&
+                        c.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
+                }
+            }.getOrNull()
+            main.post {
+                cameraId = id
+                cm.registerTorchCallback(callback, main)
             }
-        }.getOrNull()
-        cm.registerTorchCallback(callback, Handler(Looper.getMainLooper()))
+        }.start()
     }
 
     fun listen(listener: (Boolean) -> Unit) {

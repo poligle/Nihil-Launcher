@@ -26,6 +26,8 @@ import android.view.WindowManager
 import com.nihilshell.launcher.core.Prefs
 import java.io.File
 import java.util.concurrent.Executors
+import kotlin.math.atan2
+import kotlin.math.hypot
 import kotlin.math.log2
 import kotlin.math.max
 import kotlin.math.min
@@ -58,6 +60,7 @@ object Glass {
             levels = emptyList()
             shader = null
             levelShaders.clear()
+            flatShaders.clear()
             loadedId = Int.MIN_VALUE
             return
         }
@@ -87,6 +90,7 @@ object Glass {
                     levels = chain
                     shader = null
                     levelShaders.clear()
+                    flatShaders.clear()
                 }
                 changed()
             }
@@ -133,6 +137,7 @@ object Glass {
     private var shader: BitmapShader? = null
     private var shaderFor = 0L
     private val levelShaders = HashMap<Int, BitmapShader>()
+    private val flatShaders = HashMap<Bitmap, BitmapShader>()
 
     private fun screenKey(context: Context): Pair<Long, android.graphics.Rect> {
         val bounds = context.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
@@ -156,6 +161,7 @@ object Glass {
         val (key, bounds) = screen
         shader?.let { if (shaderFor == key) return it }
         levelShaders.clear()
+        flatShaders.clear()
         return cover(bitmap, bitmap, bounds).also {
             shader = it
             shaderFor = key
@@ -182,6 +188,10 @@ object Glass {
     private val glint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val flatMatrix = Matrix()
+    private val flatLocal = Matrix()
+    private val glintMatrix = Matrix()
+    private val glints = HashMap<Boolean, LinearGradient>()
+    private val smokes = HashMap<Long, ColorMatrixColorFilter>()
 
     fun seesWallpaper(view: View): Boolean {
         val params = view.rootView.layoutParams as? WindowManager.LayoutParams ?: return false
@@ -249,11 +259,12 @@ object Glass {
             flatMatrix.reset()
             flatMatrix.postTranslate(-screenX, -screenY)
             val frosted = blurShader(screen, frost * density) ?: behind
-            val local = Matrix()
-            frosted.getLocalMatrix(local)
-            local.postConcat(flatMatrix)
-            val flat = BitmapShader(frostBitmap(screen, frost * density) ?: bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-            flat.setLocalMatrix(local)
+            flatLocal.reset()
+            frosted.getLocalMatrix(flatLocal)
+            flatLocal.postConcat(flatMatrix)
+            val source = frostBitmap(screen, frost * density) ?: bitmap
+            val flat = flatShaders.getOrPut(source) { BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
+            flat.setLocalMatrix(flatLocal)
             fill.shader = flat
             fill.colorFilter = smoke(tint, through)
             canvas.drawPath(shape, fill)
@@ -269,11 +280,20 @@ object Glass {
 
     fun glint(canvas: Canvas, context: Context, box: RectF, radius: Float, pane: Boolean) {
         val density = context.resources.displayMetrics.density
+        val w = box.width()
+        val h = box.height()
+        if (w <= 0f || h <= 0f) return
         glint.strokeWidth = density
-        glint.shader = LinearGradient(
-            box.left, box.top, box.right, box.bottom,
-            withAlpha(Nihil.INK, if (pane) 0.32f else 0.24f), 0x00000000, Shader.TileMode.CLAMP,
-        )
+        // One gradient for each kind, laid along the box's diagonal by its matrix, not a new one each frame.
+        val gradient = glints.getOrPut(pane) {
+            LinearGradient(0f, 0f, 1f, 0f, withAlpha(Nihil.INK, if (pane) 0.32f else 0.24f), 0x00000000, Shader.TileMode.CLAMP)
+        }
+        val length = hypot(w, h)
+        glintMatrix.setScale(length, length)
+        glintMatrix.postRotate(Math.toDegrees(atan2(h, w).toDouble()).toFloat())
+        glintMatrix.postTranslate(box.left, box.top)
+        gradient.setLocalMatrix(glintMatrix)
+        glint.shader = gradient
         val inset = density / 2f
         canvas.drawRoundRect(
             box.left + inset, box.top + inset, box.right - inset, box.bottom - inset,
@@ -293,6 +313,13 @@ object Glass {
     }
 
     private fun smoke(tint: Int, through: Float): ColorMatrixColorFilter {
+        val key = (tint.toLong() shl 32) or (through.toRawBits().toLong() and 0xFFFFFFFFL)
+        smokes[key]?.let { return it }
+        if (smokes.size >= 32) smokes.clear()
+        return smokeOf(tint, through).also { smokes[key] = it }
+    }
+
+    private fun smokeOf(tint: Int, through: Float): ColorMatrixColorFilter {
         val r = ((tint shr 16) and 0xFF) * (1f - through)
         val g = ((tint shr 8) and 0xFF) * (1f - through)
         val b = (tint and 0xFF) * (1f - through)

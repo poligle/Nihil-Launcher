@@ -3,7 +3,6 @@ package com.nihilshell.launcher
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.drawable.InsetDrawable
@@ -35,6 +34,7 @@ import android.widget.TextView
 import com.nihilshell.launcher.core.DotRender
 import com.nihilshell.launcher.core.Fit
 import com.nihilshell.launcher.core.Order
+import com.nihilshell.launcher.core.Pictures
 import com.nihilshell.launcher.core.Focus
 import com.nihilshell.launcher.core.IconStyle
 import com.nihilshell.launcher.core.Prefs
@@ -65,6 +65,7 @@ import com.nihilshell.launcher.ui.lp
 import com.nihilshell.launcher.ui.mono
 import com.nihilshell.launcher.ui.nameLines
 import com.nihilshell.launcher.ui.pad
+import com.nihilshell.launcher.ui.renew
 import com.nihilshell.launcher.ui.ripple
 import com.nihilshell.launcher.ui.role
 import com.nihilshell.launcher.ui.rounded
@@ -552,16 +553,18 @@ class DeckActivity : Activity() {
         learn(state, computer)
         val media = state.optJSONObject("media")
         if (media == null) {
-            track?.text = getString(R.string.deck_nothing_playing)
-            artist?.text = ""
+            track?.renew(getString(R.string.deck_nothing_playing))
+            artist?.renew("")
             playing = false
         } else {
-            track?.text = media.optString("title").ifEmpty { media.optString("player") }
-            artist?.text = media.optString("artist")
+            track?.renew(media.optString("title").ifEmpty { media.optString("player") })
+            artist?.renew(media.optString("artist"))
             playing = media.optBoolean("playing")
         }
         showCover(media?.optString("cover").orEmpty())
-        play?.setImageDrawable(LineIcon(if (playing) LineIcon.Shape.PAUSE else LineIcon.Shape.PLAY, Nihil.VOID))
+        // Polled every 2.5 s: what is the same stays as it is drawn.
+        val key = if (playing) LineIcon.Shape.PAUSE else LineIcon.Shape.PLAY
+        if ((play?.drawable as? LineIcon)?.shape != key) play?.setImageDrawable(LineIcon(key, Nihil.VOID))
         showVolume(state.optJSONObject("volume"))
         lit(caffeineKey, state.optBoolean("caffeine"))
         lit(nightKey, state.optBoolean("night"))
@@ -592,7 +595,7 @@ class DeckActivity : Activity() {
         val computer = store.computer ?: return
         pool.execute {
             val bytes = DeckClient(computer, store.token()).call("GET", "/v1/cover?c=" + Uri.encode(token))?.takeIf { it.status == 200 }?.bytes
-            val bitmap = bytes?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size)?.let { picture -> dotted(picture) } }.getOrNull() }
+            val bitmap = bytes?.let { runCatching { Pictures.decode(it, dp(COVER))?.let { picture -> dotted(picture) } }.getOrNull() }
             main.post {
                 if (!isDestroyed && coverShown == token) view.setImageBitmap(bitmap)
             }
@@ -701,7 +704,7 @@ class DeckActivity : Activity() {
             contentDescription = label
             setOnClickListener { onTap() }
         }
-        val size = dp(46)
+        val size = dp(ICON)
         val holder = FrameLayout(this)
         val letter = text(letterOf.trim().take(1).uppercase(), Nihil.Text.HEADING, Nihil.DIM).apply {
             gravity = Gravity.CENTER
@@ -754,7 +757,7 @@ class DeckActivity : Activity() {
                 ?: DeckClient(computer, store.token()).call("GET", path)?.takeIf { it.status == 200 }?.bytes?.also { fetched ->
                     DeckCache.keep(this, key, fetched)
                 }
-            val bitmap = bytes?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() } ?: return@execute
+            val bitmap = bytes?.let { Pictures.decode(it, dp(ICON)) } ?: return@execute
             main.post {
                 if (isDestroyed) return@post
                 pictures[key] = bitmap
@@ -907,8 +910,10 @@ class DeckActivity : Activity() {
 
     private fun lit(view: ImageView?, on: Boolean) {
         view ?: return
-        view.isActivated = on
         view.stateDescription = getString(if (on) R.string.state_on else R.string.state_off)
+        // Drawn again only when it turns: a key held keeps its ripple through a poll.
+        if (view.isActivated == on) return
+        view.isActivated = on
         paint(view, on)
     }
 
@@ -924,6 +929,7 @@ class DeckActivity : Activity() {
         private const val TRACKPAD = 2
         private const val POLL = 2500L
         private const val COVER = 104
+        private const val ICON = 46
         private const val REQUEST_BLUETOOTH = 13
     }
 }
