@@ -2,6 +2,7 @@ package com.nihilshell.launcher
 
 import android.Manifest
 import android.app.Activity
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.ImageFormat
@@ -107,8 +108,14 @@ class DeckScanActivity : Activity() {
             setOnClickListener { allowCamera() }
         }
         bottom.addView(allow, llp(WRAP, WRAP).apply { topMargin = dp(14) })
-        bottom.addView(KeyButton(this, getString(R.string.cancel)).apply { setOnClickListener { finish() } },
-            llp(WRAP, WRAP).apply { topMargin = dp(14) })
+        val keys = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        keys.addView(KeyButton(this, getString(R.string.deck_paste)).apply { setOnClickListener { paste() } })
+        keys.addView(KeyButton(this, getString(R.string.cancel)).apply { setOnClickListener { finish() } },
+            llp(WRAP, WRAP).apply { marginStart = dp(8) })
+        bottom.addView(keys, llp(WRAP, WRAP).apply { topMargin = dp(14) })
         root.addView(bottom, lp(MATCH, WRAP, Gravity.BOTTOM))
         root.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -314,6 +321,14 @@ class DeckScanActivity : Activity() {
         reader = null
         thread = null
         handler = null
+    }
+
+    /** Without the camera: the invitation `nihil-deck pair` prints under its QR, copied here as text. */
+    private fun paste() {
+        if (done) return
+        val clip = getSystemService(ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }
+        val text = clip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+        if (DeckClient.Invitation.parse(text) == null) say(getString(R.string.deck_not_invitation)) else found(text)
     }
 
     private fun found(text: String) {

@@ -14,7 +14,8 @@
 
 `INTERNET` reaches only the paired computer, over HTTPS pinned to its key; the webs'
 icons come through it too. The camera's frames never leave the phone: NIHIL reads the QR
-itself. Bluetooth is for the same computer, when its addresses don't answer: the phone looks
+itself. The clipboard is read only when you ask: Vector's paste, and Paste invitation when
+pairing. Bluetooth is for the same computer, when its addresses don't answer: the phone looks
 only for the UUIDs its key makes, a key it gives paired devices alone and the phone keeps
 encrypted as the token, never for where it is (`neverForLocation`), and on the channel goes
 the same HTTPS, pinned to its key. Of a notification, NIHIL looks at which app posted it,

@@ -9,6 +9,12 @@ or read the computer's files.
 2. On the phone: the laptop key under the drawer's field, `> computer`, or Settings →
    Computer → **Pair**, and point the camera at the QR.
 
+Without the camera, or without seeing the QR: `nihil-deck pair` on the computer prints the
+same invitation as text under its QR (`nihil-deck pair --json` gives it as `uri`, as NIHIL for
+Wear OS takes it). Copy it to the phone and tap **Paste invitation** on the pairing screen. It
+pairs once and for a few minutes, and the computer still asks you to allow the phone; anything
+the invitation went through saw its code until then.
+
 <p align="center">
   <img src="screens/deck-music.webp" width="420" alt="The deck in landscape, its first workspace: the cover of what plays on the computer, its keys, and the volume in dots beside it.">&nbsp;
   <img src="screens/deck-apps.webp" width="420" alt="The deck's second workspace: the computer's apps with their icons, and the webs kept on the phone with their favicons.">
@@ -60,7 +66,8 @@ pinch zooms, and the desktop's gestures run: switching workspaces, closing a win
 launcher. The dots light up under your fingers. The key in its corner takes it full screen,
 the header, the dots and the system's bars out of the way; the same key, or back, brings
 them again. It keeps out of the edges where Android's back and home gestures start, so those
-stay Android's. It needs NIHIL on the computer from 10 November 2026 on; an older one says
+stay Android's. It is made for the eyes and the fingers: with TalkBack on, the touches are
+TalkBack's, and there is no other way to move the pointer from the phone. It needs NIHIL on the computer from 10 November 2026 on; an older one says
 so.
 
 ## Tasks

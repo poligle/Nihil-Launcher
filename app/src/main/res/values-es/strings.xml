@@ -115,6 +115,8 @@
     <string name="deck_camera_allow">Permitir la cámara</string>
     <string name="deck_camera_none">La cámara no está disponible.</string>
     <string name="deck_not_qr">Ese QR no es de un ordenador NIHIL.</string>
+    <string name="deck_paste">Pegar invitación</string>
+    <string name="deck_not_invitation">Eso no es una invitación de un ordenador NIHIL.</string>
     <string name="deck_pairing">Emparejando con %1$s…</string>
     <string name="deck_error_wrong">%1$s no ha aceptado el código: vuelve a mostrar el QR.</string>
     <string name="deck_error_declined">%1$s no lo ha permitido: muestra un QR nuevo.</string>

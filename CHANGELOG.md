@@ -1,5 +1,10 @@
 # Changelog
 
+- Pairing without the camera: `nihil-deck pair` on the computer prints the invitation under
+  its QR, and **Paste invitation** on the pairing screen takes it from the clipboard, for
+  whoever can't point the camera or see the QR. The trackpad no longer tells TalkBack it can
+  be tapped; the documentation says that it and the QR need sight. With Android's animations
+  off, the Glyph light is a still ring for 600 ms where it used to show nothing at all.
 - Putting things in order no longer needs a drag: a task's menu has **Move up** and **Move
   down** in its column, and holding an app or a web in the deck opens a menu with them too, as
   the favourites' had. The trackpad keeps out of the edges where Android's back and home

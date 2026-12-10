@@ -32,6 +32,9 @@ With TalkBack or Switch Access, **All apps** waits at the bottom of the home scr
 the drawer. Its actions, and the clock card's, reach what the swipe and holding the home
 screen do: Search, Computer, Tasks, NIHIL wallpaper, Add a web and NIHIL settings.
 
+Two things need sight: the deck's trackpad, and pairing by the QR. Pairing can go without the
+camera, by pasting the computer's invitation ([the deck](deck.md)).
+
 ## The drawer
 
 | Type           | Gets                                                                 |

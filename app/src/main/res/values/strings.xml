@@ -118,6 +118,8 @@
     <string name="deck_camera_allow">Allow the camera</string>
     <string name="deck_camera_none">The camera isn’t available.</string>
     <string name="deck_not_qr">That QR isn’t a NIHIL computer’s.</string>
+    <string name="deck_paste">Paste invitation</string>
+    <string name="deck_not_invitation">That isn’t a NIHIL computer’s invitation.</string>
     <string name="deck_pairing">Pairing with %1$s…</string>
     <string name="deck_error_wrong">%1$s didn’t take the code: show the QR again.</string>
     <string name="deck_error_declined">%1$s didn’t allow it: show a new QR.</string>

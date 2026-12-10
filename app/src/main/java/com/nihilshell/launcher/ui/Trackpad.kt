@@ -48,10 +48,6 @@ class Trackpad(context: Context) : View(context) {
     }
     private val lit = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    init {
-        isClickable = true
-    }
-
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         columns = (w / pitch).toInt().coerceAtLeast(1)
