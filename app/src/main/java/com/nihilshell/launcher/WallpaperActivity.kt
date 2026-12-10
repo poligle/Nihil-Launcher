@@ -13,6 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.WindowInsets
@@ -32,6 +33,7 @@ import com.nihilshell.launcher.ui.AppMenu
 import com.nihilshell.launcher.ui.Choice
 import com.nihilshell.launcher.ui.WRAP
 import com.nihilshell.launcher.ui.dp
+import com.nihilshell.launcher.ui.escape
 import com.nihilshell.launcher.ui.isTablet
 import com.nihilshell.launcher.ui.llp
 import com.nihilshell.launcher.ui.lp
@@ -271,6 +273,8 @@ class WallpaperActivity : Activity() {
             for (i in 0 until childCount) getChildAt(i).layout(dx, 0, dx + inner, measuredHeight)
         }
     }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean = escape(event) { finish() } || super.onKeyDown(keyCode, event)
 
     private companion object {
         const val PICK = 1

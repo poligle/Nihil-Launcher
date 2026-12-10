@@ -56,5 +56,8 @@ arms it, ringed in red and saying "Again to…", with no LED before it; at rest 
 What went wrong is said in ink, Space Grotesk at 13, after a red LED (`Status`, `Notice`);
 what is under way, after an ink light that pulses every `PULSE`.
 
+Where the keyboard is, as the desktop's `FocusRing`: a 2 dp ring of ink round what has the
+focus, with void inside it so it shows on a lit key too (`focused` in `ui/Widgets.kt`).
+
 Motion uses one curve, `cubic-bezier(0.2, 0, 0, 1)` (`EASE`), and where the launcher copies
 a piece of the desktop, that piece's timings: Vector's box, the charging sweep, the light.

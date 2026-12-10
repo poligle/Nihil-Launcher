@@ -8,6 +8,7 @@
     <string name="alarm_next">Alarm %1$s</string>
     <string name="favorites_empty">Swipe up and hold an app to add it here.</string>
 
+    <string name="drawer_open">All apps</string>
     <string name="search_hint">Search</string>
     <string name="apps_count">%1$d apps</string>
     <string name="mode_actions">Actions</string>

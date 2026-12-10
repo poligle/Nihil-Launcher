@@ -171,6 +171,7 @@ class PageDots(context: Context, names: List<String>, private val onPick: (Int) 
         names.forEachIndexed { index, name ->
             val dot = View(context).apply {
                 contentDescription = name
+                foreground = focused(context.dp(11f))
                 setOnClickListener { onPick(index) }
             }
             dots += dot

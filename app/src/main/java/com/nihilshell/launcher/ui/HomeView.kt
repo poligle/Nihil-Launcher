@@ -15,8 +15,11 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.os.Bundle
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.widget.ScrollView
 import com.nihilshell.launcher.R
 import com.nihilshell.launcher.core.Entry
@@ -69,6 +72,10 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
     }
     private var shownKeys: List<String> = emptyList()
     private val empty = context.mono(context.getString(R.string.favorites_empty), color = Nihil.DIM)
+    private val opener = View(context).apply {
+        contentDescription = context.getString(R.string.drawer_open)
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+    }
 
     private val scrim = Paint()
     private var bottomShade: Shader? = null
@@ -123,6 +130,7 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
             host.orderFavorites(keys)
         }
         addView(empty, lp(MATCH, WRAP, Gravity.BOTTOM))
+        addView(opener, lp(MATCH, 0, Gravity.BOTTOM))
 
         empty.setShadowLayer(context.dp(6f), 0f, 0f, 0x99000000.toInt())
         updateClock(animate = false)
@@ -137,8 +145,43 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
         val side = context.dp(24)
         favoritesHolder.setPadding(side - context.dp(8), 0, side, bottom + context.dp(22))
         empty.setPadding(side, 0, side, bottom + context.dp(34))
+        opener.layoutParams.height = bottom + context.dp(22)
         requestLayout()
         invalidate()
+    }
+
+    /**
+     * Without a swipe: All apps at the bottom, for TalkBack and Switch Access, and on it and on the
+     * clock's card, the actions that the swipe and the long press reach. Each label's id is its action's.
+     */
+    fun reach(openDrawer: () -> Unit, actions: List<Pair<Int, () -> Unit>>) {
+        card.isScreenReaderFocusable = true
+        card.accessibilityDelegate = Reach(null, actions)
+        opener.accessibilityDelegate = Reach(openDrawer, actions)
+    }
+
+    private class Reach(private val click: (() -> Unit)?, private val actions: List<Pair<Int, () -> Unit>>) : AccessibilityDelegate() {
+        override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+            super.onInitializeAccessibilityNodeInfo(host, info)
+            if (click != null) {
+                info.className = android.widget.Button::class.java.name
+                info.isClickable = true
+                info.addAction(AccessibilityAction.ACTION_CLICK)
+            }
+            for ((label, _) in actions) info.addAction(AccessibilityAction(label, host.context.getString(label)))
+        }
+
+        override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean {
+            if (action == AccessibilityNodeInfo.ACTION_CLICK && click != null) {
+                click.invoke()
+                return true
+            }
+            actions.firstOrNull { it.first == action }?.let {
+                it.second()
+                return true
+            }
+            return super.performAccessibilityAction(host, action, args)
+        }
     }
 
     fun setDim(value: Boolean) {

@@ -1,6 +1,7 @@
 package com.nihilshell.launcher.ui
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Typeface
 import android.util.TypedValue
 
@@ -86,3 +87,7 @@ fun Context.dp(value: Float): Float =
 fun Context.dp(value: Int): Int = (dp(value.toFloat()) + 0.5f).toInt()
 
 val Context.isTablet: Boolean get() = resources.configuration.smallestScreenWidthDp >= Nihil.TABLET_DP
+
+/** A keyboard of keys is attached and open: the one on the screen isn't wanted. */
+val Context.hasKeys: Boolean
+    get() = resources.configuration.run { keyboard != Configuration.KEYBOARD_NOKEYS && hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO }

@@ -107,6 +107,7 @@ class Sheet(private val context: Context, title: CharSequence) {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         dialog.setContentView(root)
         dialog.setOnDismissListener { onDismiss() }
+        dialog.setOnKeyListener { _, _, event -> escape(event) { dialog.dismiss() } }
         dialog.window?.apply {
             setBackgroundDrawable(ColorDrawable(0))
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)

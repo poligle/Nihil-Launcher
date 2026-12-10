@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.widget.LinearLayout
@@ -28,6 +29,7 @@ import com.nihilshell.launcher.ui.Choice
 import com.nihilshell.launcher.ui.WRAP
 import com.nihilshell.launcher.ui.Wordmark
 import com.nihilshell.launcher.ui.dp
+import com.nihilshell.launcher.ui.escape
 import com.nihilshell.launcher.ui.llp
 import com.nihilshell.launcher.ui.mono
 import com.nihilshell.launcher.ui.ripple
@@ -309,6 +311,8 @@ class SettingsActivity : Activity() {
             addView(rule(), llp(MATCH, dp(1)))
         }
     }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean = escape(event) { finish() } || super.onKeyDown(keyCode, event)
 
     private companion object {
         const val REQUEST_HOME = 7

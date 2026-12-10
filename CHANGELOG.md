@@ -1,5 +1,13 @@
 # Changelog
 
+- Everything a swipe or a long press opens can be reached without them. With TalkBack or
+  Switch Access, **All apps** at the bottom of the home screen opens the drawer, and its
+  actions and the clock card's reach the search, the computer, Tasks, the wallpaper studio,
+  adding a web and the settings. With a keyboard, typing on the home screen opens the drawer
+  with what was typed in its search (the search and all-apps keys open it too, and Menu the
+  home screen's menu); Esc closes the drawer, a menu or a sheet and leaves a page, as back
+  does; what has the focus is ringed in ink, as on the desktop, and the drawer's list shows
+  the row the arrows are on. With a keyboard attached, the one on the screen stays away.
 - Over Bluetooth the computer goes by a UUID that changes every 15 minutes with its address,
   made from a key it gives only to paired devices, inside TLS: whoever has seen it once no
   longer knows the laptop again. The phone keeps the key encrypted as the token, takes the

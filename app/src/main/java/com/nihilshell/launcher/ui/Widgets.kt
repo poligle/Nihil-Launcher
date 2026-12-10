@@ -13,9 +13,12 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
+import android.graphics.drawable.StateListDrawable
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -24,6 +27,7 @@ import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.nihilshell.launcher.core.Keys
 
 val EASE = PathInterpolator(0.2f, 0f, 0f, 1f)
 val OUT_CUBIC = PathInterpolator(0.33f, 1f, 0.68f, 1f)
@@ -58,12 +62,35 @@ fun rounded(color: Int, radius: Float, strokeWidth: Int = 0, strokeColor: Int = 
 fun ripple(radius: Float, content: Drawable? = null): RippleDrawable =
     RippleDrawable(
         ColorStateList.valueOf(withAlpha(Nihil.INK, 0.11f)),
-        content,
+        LayerDrawable(arrayOf(content ?: ColorDrawable(0), focused(radius))),
         GradientDrawable().apply {
             setColor(Nihil.INK)
             cornerRadius = radius
         },
     )
+
+/** Where the keyboard is: a 2 dp ring of ink with void inside it, seen on ink as on black. Only while focused. */
+fun focused(radius: Float): Drawable = StateListDrawable().apply {
+    addState(intArrayOf(android.R.attr.state_focused), ring(radius))
+}
+
+private fun ring(radius: Float): Drawable {
+    val line = (2 * android.content.res.Resources.getSystem().displayMetrics.density + 0.5f).toInt()
+    fun stroke(color: Int, r: Float) = GradientDrawable().apply {
+        cornerRadius = r
+        setStroke(line, color)
+    }
+    return LayerDrawable(arrayOf(stroke(Nihil.INK, radius), stroke(Nihil.VOID, (radius - line).coerceAtLeast(0f)))).apply {
+        setLayerInset(1, line, line, line, line)
+    }
+}
+
+/** Esc does what Back does: [back] once, however long it is held. */
+fun escape(event: KeyEvent, back: () -> Unit): Boolean {
+    if (!Keys.escape(event.keyCode, event.isCtrlPressed || event.isMetaPressed)) return false
+    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) back()
+    return true
+}
 
 fun View.pad(all: Int) = setPadding(all, all, all, all)
 
@@ -213,6 +240,7 @@ class Choice(
             val item = context.text(label, Nihil.Text.BODY, Nihil.MUTED).apply {
                 gravity = Gravity.CENTER
                 minHeight = context.dp(36)
+                foreground = focused(context.dp(Nihil.Radius.SMALL))
                 setOnClickListener { select(index, notify = true) }
             }
             items += item

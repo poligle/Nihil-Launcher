@@ -95,7 +95,9 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
             adapter = this@DrawerView.adapter
             divider = null
             dividerHeight = 0
-            selector = android.graphics.drawable.ColorDrawable(0)
+            selector = focused(context.dp(Nihil.Radius.ROW))
+            setDrawSelectorOnTop(true)
+            itemsCanFocus = true
             isVerticalScrollBarEnabled = false
             clipToPadding = false
             setPadding(context.dp(SIDE - 4), context.dp(14), context.dp(SIDE - 4), context.dp(10))
@@ -241,11 +243,17 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
         refresh()
     }
 
-    fun opened(keyboard: Boolean) {
-        if (keyboard) {
-            search.requestFocus()
-            host.showKeyboard(search)
-        }
+    /** With [keyboard], the one on the screen; with [keys] or something typed, the search takes the focus. */
+    fun opened(keyboard: Boolean, keys: Boolean) {
+        if (keyboard || keys || query.isNotEmpty()) search.requestFocus()
+        if (keyboard) host.showKeyboard(search)
+    }
+
+    /** What was typed on a keyboard of keys before the search had the focus. */
+    fun type(text: CharSequence) {
+        search.append(text)
+        search.setSelection(search.text.length)
+        if (isShown) search.requestFocus()
     }
 
     fun closed() {

@@ -22,6 +22,7 @@ import android.os.HandlerThread
 import android.provider.Settings
 import android.util.Size
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.Surface
 import android.view.TextureView
 import android.view.View
@@ -39,6 +40,7 @@ import com.nihilshell.launcher.ui.Nihil
 import com.nihilshell.launcher.ui.Status
 import com.nihilshell.launcher.ui.WRAP
 import com.nihilshell.launcher.ui.dp
+import com.nihilshell.launcher.ui.escape
 import com.nihilshell.launcher.ui.llp
 import com.nihilshell.launcher.ui.lp
 import com.nihilshell.launcher.ui.mono
@@ -372,6 +374,8 @@ class DeckScanActivity : Activity() {
     }
 
     private fun say(message: String) = status.wrong(message)
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean = escape(event) { finish() } || super.onKeyDown(keyCode, event)
 
     private companion object {
         const val CAMERA_REQUEST = 4

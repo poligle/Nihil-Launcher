@@ -16,6 +16,22 @@ Uninstall and remove, in these menus, take a second tap: the row turns red and s
 
 In the drawer, a downward drag closes it when the list is at the top; back does the same.
 
+## Without gestures
+
+| Key                  | Does                                                                   |
+|----------------------|------------------------------------------------------------------------|
+| A letter or a number | On the home screen, opens the drawer with it in the search             |
+| Search, All apps     | Open the drawer                                                        |
+| Menu                 | NIHIL wallpaper, Add a web, NIHIL settings                             |
+| Esc                  | Closes the drawer, a menu or a sheet, and leaves a page (in the deck, full screen first) |
+| Arrows, Tab, Enter   | Go through what can be used, ringed in ink, and use it                 |
+
+With a keyboard attached, the one on the screen stays away.
+
+With TalkBack or Switch Access, **All apps** waits at the bottom of the home screen and opens
+the drawer. Its actions, and the clock card's, reach what the swipe and holding the home
+screen do: Search, Computer, Tasks, NIHIL wallpaper, Add a web and NIHIL settings.
+
 ## The drawer
 
 | Type           | Gets                                                                 |

@@ -18,6 +18,7 @@ import android.text.TextUtils
 import android.text.format.Formatter
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewOutlineProvider
@@ -52,6 +53,7 @@ import com.nihilshell.launcher.ui.VectorBox
 import com.nihilshell.launcher.ui.WRAP
 import com.nihilshell.launcher.ui.againTo
 import com.nihilshell.launcher.ui.dp
+import com.nihilshell.launcher.ui.escape
 import com.nihilshell.launcher.ui.llp
 import com.nihilshell.launcher.ui.lp
 import com.nihilshell.launcher.ui.mono
@@ -645,6 +647,8 @@ class TasksActivity : Activity() {
             }
         }
     }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean = escape(event) { finish() } || super.onKeyDown(keyCode, event)
 
     private companion object {
         const val REQUEST_PICK = 11

@@ -27,6 +27,7 @@ import android.graphics.ImageDecoder
 import android.service.notification.NotificationListenerService
 import android.text.format.DateFormat
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.RoundedCorner
 import android.view.View
 import android.view.ViewGroup
@@ -40,6 +41,7 @@ import com.nihilshell.launcher.core.ActionHost
 import com.nihilshell.launcher.core.Actions
 import com.nihilshell.launcher.core.AppEntry
 import com.nihilshell.launcher.core.Entry
+import com.nihilshell.launcher.core.Keys
 import com.nihilshell.launcher.core.DotMatrix
 import com.nihilshell.launcher.core.DotRender
 import com.nihilshell.launcher.core.Apps
@@ -65,6 +67,8 @@ import com.nihilshell.launcher.ui.RootLayout
 import com.nihilshell.launcher.ui.WebDialog
 import com.nihilshell.launcher.ui.WRAP
 import com.nihilshell.launcher.ui.dp
+import com.nihilshell.launcher.ui.escape
+import com.nihilshell.launcher.ui.hasKeys
 import com.nihilshell.launcher.ui.isTablet
 import com.nihilshell.launcher.ui.lp
 import java.net.URLEncoder
@@ -126,6 +130,19 @@ class LauncherActivity :
         }
         setContentView(root)
 
+        drawer.accessibilityPaneTitle = getString(R.string.drawer_open)
+        home.reach(
+            openDrawer = { openDrawer("") },
+            actions = listOf(
+                R.string.drawer_open to { openDrawer("") },
+                R.string.search_hint to { openDrawer("", keyboard = true) },
+                R.string.deck_title to { openDeck() },
+                R.string.tasks_title to { openTasks() },
+                R.string.act_wallpaper to { openStudio() },
+                R.string.web_add to { addWeb() },
+                R.string.act_nihil to { openSettings() },
+            ),
+        )
         root.scrollableAt = { x, y, dy -> home.favoritesScrollAt(x, y, dy) }
         root.backgroundAt = { x, y -> home.backgroundAt(x, y) }
         root.setOnApplyWindowInsetsListener { _, insets ->
@@ -248,6 +265,37 @@ class LauncherActivity :
         }
     }
 
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (escape(event) { back() }) return true
+        val shortcut = event.isCtrlPressed || event.isMetaPressed
+        when (Keys.onHome(keyCode, event.unicodeChar, shortcut, drawerProgress > 0f)) {
+            Keys.Does.DRAWER -> openDrawer("")
+            Keys.Does.TYPE -> openDrawer(String(Character.toChars(event.unicodeChar)))
+            Keys.Does.MENU -> homeMenu(root.width / 2f, root.height / 2f)
+            Keys.Does.NOTHING -> return super.onKeyDown(keyCode, event)
+        }
+        return true
+    }
+
+    override fun onSearchRequested(): Boolean {
+        openDrawer("")
+        return true
+    }
+
+    private var keyboardOnce = false
+
+    /** The drawer without a swipe: from a key, typing into its search, or from TalkBack's actions. */
+    private fun openDrawer(typed: String, keyboard: Boolean = false) {
+        popup.dismiss()
+        if (typed.isNotEmpty()) drawer.type(typed)
+        if (drawerProgress >= 1f) {
+            drawer.opened(keyboard, hasKeys)
+        } else {
+            keyboardOnce = keyboard
+            animateDrawer(open = true)
+        }
+    }
+
     private fun applyInsets(insets: WindowInsets) {
         val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
         val side = dp(6)
@@ -315,11 +363,12 @@ class LauncherActivity :
 
     private fun settled(open: Boolean) {
         if (open) {
-            drawer.opened(prefs.keyboardOnOpen)
+            drawer.opened(prefs.keyboardOnOpen || keyboardOnce, hasKeys)
         } else {
             drawer.closed()
             hideKeyboard()
         }
+        keyboardOnce = false
     }
 
     override val progress: Float get() = drawerProgress
@@ -356,6 +405,10 @@ class LauncherActivity :
 
     override fun onLongPress(x: Float, y: Float) {
         root.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        homeMenu(x, y)
+    }
+
+    private fun homeMenu(x: Float, y: Float) {
         popup.show(
             anchor = root,
             title = getString(R.string.app_name),
@@ -532,6 +585,7 @@ class LauncherActivity :
     }
 
     override fun showKeyboard(view: View) {
+        if (hasKeys) return
         view.post {
             window.insetsController?.show(WindowInsets.Type.ime())
             getSystemService(InputMethodManager::class.java)?.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)

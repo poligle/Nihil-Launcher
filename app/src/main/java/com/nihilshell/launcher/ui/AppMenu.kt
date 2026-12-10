@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -45,7 +46,13 @@ class AppMenu(private val context: Context) {
     ) {
         dismiss()
         val width = context.dp(248)
-        val panel = LinearLayout(context).apply {
+        val panel = object : LinearLayout(context) {
+            override fun dispatchKeyEvent(event: KeyEvent): Boolean = escape(event) { dismiss() } || super.dispatchKeyEvent(event)
+        }.apply {
+            // Focused itself in touch mode, so that Esc reaches it; with a keyboard its first row is.
+            isFocusableInTouchMode = true
+            descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+            defaultFocusHighlightEnabled = false
             orientation = LinearLayout.VERTICAL
             background = rounded(Nihil.VOID, context.dp(Nihil.Radius.CARD), context.dp(1), Nihil.LINE)
             setPadding(context.dp(6), context.dp(8), context.dp(6), context.dp(8))
@@ -143,6 +150,7 @@ class AppMenu(private val context: Context) {
         panel.scaleX = 0.96f
         panel.scaleY = 0.96f
         window.showAtLocation(root, Gravity.NO_GRAVITY, px, py)
+        panel.requestFocus()
         panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(Nihil.FAST).setInterpolator(EASE).start()
     }
 

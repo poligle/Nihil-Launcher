@@ -14,6 +14,7 @@ import android.os.Looper
 import android.text.InputType
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import com.nihilshell.launcher.ui.LedGauge
@@ -52,6 +53,7 @@ import com.nihilshell.launcher.ui.Wordmark
 import com.nihilshell.launcher.ui.Workspaces
 import com.nihilshell.launcher.ui.WRAP
 import com.nihilshell.launcher.ui.dp
+import com.nihilshell.launcher.ui.escape
 import com.nihilshell.launcher.ui.llp
 import com.nihilshell.launcher.ui.lp
 import com.nihilshell.launcher.ui.mono
@@ -318,6 +320,9 @@ class DeckActivity : Activity() {
     override fun onBackPressed() {
         if (full) setFull(false) else super.onBackPressed()
     }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean =
+        escape(event) { if (full) setFull(false) else finish() } || super.onKeyDown(keyCode, event)
 
     /** What plays and how loud: polled while on screen, and after a key that changes it. */
     private fun refreshState(now: Boolean = false) {
