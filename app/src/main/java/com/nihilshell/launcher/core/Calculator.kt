@@ -217,8 +217,7 @@ object Calculator {
             .replace('×', '*')
             .replace('÷', '/')
             .replace('−', '-')
-            .replace(DECIMAL_COMMA, ".")
-            .replace(',', ';')
+            .let(::commas)
         private var i = 0
         private var depth = 0
         private var percent = false
@@ -374,7 +373,51 @@ object Calculator {
         }
     }
 
-    private val DECIMAL_COMMA = Regex("(?<=\\d),(?=\\d)")
+    // Calls that take several arguments: a comma between digits in them separates arguments,
+    // unless a ';' or a comma and a space already do.
+    private val SEVERAL = setOf(
+        "log", "root", "min", "max", "hypot", "gcd", "lcm",
+        "diff", "derivative", "derivada", "deriva", "der", "integrate", "integral", "integra", "int",
+        "solve", "resuelve", "resolver", "sum", "suma", "sumatorio", "product", "producto", "prod",
+        "limit", "limite", "límite", "lim",
+    )
+
+    // Turns each comma into '.' when it is decimal and ';' when it separates arguments.
+    internal fun commas(text: String): String {
+        val open = ArrayList<Int>()
+        val explicit = HashSet<Int>()
+        for ((k, c) in text.withIndex()) when (c) {
+            '(' -> open += k
+            ')' -> open.removeLastOrNull()
+            ';' -> open.lastOrNull()?.let { explicit += it }
+            ',' -> if (text.getOrNull(k + 1)?.isWhitespace() == true) open.lastOrNull()?.let { explicit += it }
+        }
+        open.clear()
+        val out = StringBuilder(text.length)
+        for ((k, c) in text.withIndex()) {
+            when (c) {
+                '(' -> open += k
+                ')' -> open.removeLastOrNull()
+            }
+            if (c != ',') {
+                out.append(c)
+                continue
+            }
+            val digits = k > 0 && text[k - 1].isDigit() && k + 1 < text.length && text[k + 1].isDigit()
+            val at = open.lastOrNull()
+            val separates = at != null && at !in explicit && callAt(text, at) in SEVERAL
+            out.append(if (digits && !separates) '.' else ';')
+        }
+        return out.toString()
+    }
+
+    private fun callAt(text: String, paren: Int): String {
+        var end = paren
+        while (end > 0 && text[end - 1].isWhitespace()) end--
+        var start = end
+        while (start > 0 && text[start - 1].isLetter()) start--
+        return text.substring(start, end)
+    }
 
     private val CONSTANTS = mapOf(
         "pi" to PI, "π" to PI, "e" to E, "tau" to 2 * PI, "τ" to 2 * PI,

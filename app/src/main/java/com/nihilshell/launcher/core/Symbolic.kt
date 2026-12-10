@@ -56,11 +56,9 @@ object Symbolic {
 
     fun parse(text: String): Node = TreeParser(normalize(text)).parse()
 
-    private val DECIMAL_COMMA = Regex("(?<=\\d),(?=\\d)")
-
     private fun normalize(text: String) = text.lowercase()
         .replace('×', '*').replace('÷', '/').replace('−', '-')
-        .replace(DECIMAL_COMMA, ".").replace(',', ';')
+        .let(Calculator::commas)
         .replace("∞", "inf")
 
     private class TreeParser(private val s: String) {

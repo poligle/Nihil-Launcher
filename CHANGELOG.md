@@ -1,5 +1,10 @@
 # Changelog
 
+- In the calculator, a comma between digits separates the arguments of a function that takes
+  several when no `;` and no comma with a space do: `max(1,2)` is 2 and `gcd(12,18)` 6, where
+  they gave 1.2 and nothing. With a `;` or a `, ` there the comma is still decimal, so
+  `max(3,5; 1)` is 3.5 and `max(1,5, 2)` 2, and so it is in brackets and in a function of one
+  argument, as in `sqrt(2,25)`.
 - When the computer's address changes, the phone looks on the network only for what is
   announced as the computer announces itself (NIHIL), three addresses at most, and goes on
   as soon as one answers, where it waited three seconds and then tried, one after another,

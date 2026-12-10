@@ -197,4 +197,37 @@ class CalculatorTest {
         assertTrue(Calculator.isConversion("10 km to mi"))
         assertFalse(Calculator.isConversion("go to work"))
     }
+
+    @Test
+    fun aCommaSeparatesArgumentsUnlessASemicolonDoes() {
+        assertEquals(2.0, eval("max(1,2)"), 0.0)
+        assertEquals(1.0, eval("min(1,5,2)"), 0.0)
+        assertEquals(6.0, eval("gcd(12,18)"), 0.0)
+        assertEquals(-2.0, eval("root(-8,3)"), 1e-12)
+        assertEquals(3.0, eval("log(8,2)"), 1e-12)
+        assertEquals(3.5, eval("max(3,5; 1)"), 0.0)
+        assertEquals(2.5, eval("max(1,5; 2,5)"), 0.0)
+        assertEquals(2.5, eval("max(1,5; sqrt(6,25))"), 0.0)
+        assertEquals(1.5, eval("sqrt(2,25)"), 0.0)
+        assertEquals(3.0, eval("(1,5)*2"), 0.0)
+        assertEquals(2.25, eval("max(1,2) + 0,25"), 0.0)
+        assertEquals(1.0 / 3, eval("int(x^2,0,1)"), 1e-9)
+        assertEquals(55.0, eval("sum(k,k,1,10)"), 0.0)
+        assertEquals("max(1;2)", Calculator.commas("max(1,2)"))
+        assertEquals("max(3.5; 1)", Calculator.commas("max(3,5; 1)"))
+        assertEquals("1.5*max (2;3)", Calculator.commas("1,5*max (2,3)"))
+    }
+
+    @Test
+    fun aCommaAndASpaceSeparateAndLeaveTheOthersDecimal() {
+        assertEquals(2.0, eval("max(1,5, 2)"), 0.0)
+        assertEquals(0.5, eval("min(0,5, 3)"), 0.0)
+        assertEquals(2.5, eval("max(2,5 , 1)"), 0.0)
+        assertEquals(2.5, eval("root(15,625, 3)"), 1e-12)
+        assertEquals(2.0, eval("max(1, 2)"), 0.0)
+        assertEquals(2.5, eval("max(1,5, 2,5)"), 0.0)
+        // Only that level counts: the inner call has no space, so its commas separate.
+        assertEquals(3.5, eval("max(1,5, max(2,3) + 0,5)"), 1e-12)
+        assertEquals("max(1.5; 2)", Calculator.commas("max(1,5, 2)"))
+    }
 }

@@ -90,7 +90,7 @@ As near the desktop's (qalc) as one Kotlin file gets, comma or point for decimal
 | `2(3+4)^2`, `5!`, `2pi`      | The usual, with implicit products                      |
 | `200 + 15%`, `200 * 15%`     | 230 and 30: percentages as qalc reads them; `mod` for the remainder |
 | `sin(30°)`, `atan(1)`        | Degrees with `°`, radians otherwise                    |
-| `max(3; 4)`, `gcd(12; 18)`   | Several arguments, apart with `;` or `, `              |
+| `max(1,2)`, `gcd(12; 18)`    | Several arguments, apart with `;`, `, ` or `,`; with a `;` or a `, ` there, a comma between digits is decimal: `max(3,5; 1)` is 3.5, `max(1,5, 2)` is 2 |
 | `10 km to mi`, `100 °F a °C` | Length, mass, time, temperature, data, speed, volume, area, energy, pressure, power, angle |
 | `0xff`, `255 to hex`         | Hex, binary and octal, both ways                       |
 | `diff(x^2)`, `diff(x^3; 2)`  | 2x, and its value at 2: 12                             |
