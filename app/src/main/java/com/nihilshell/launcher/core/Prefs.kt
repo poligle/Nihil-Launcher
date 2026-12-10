@@ -78,6 +78,19 @@ class Prefs private constructor(context: Context) {
         get() = sp.getString(COLOUR_BEFORE, null)
         set(value) = sp.edit().putString(COLOUR_BEFORE, value).apply()
 
+    /** Focus, and what it turned on itself, to turn off again. */
+    var focus: Boolean
+        get() = sp.getBoolean(FOCUS, false)
+        set(value) = sp.edit().putBoolean(FOCUS, value).apply()
+
+    var focusDnd: Boolean
+        get() = sp.getBoolean(FOCUS_DND, false)
+        set(value) = sp.edit().putBoolean(FOCUS_DND, value).apply()
+
+    var focusGrey: Boolean
+        get() = sp.getBoolean(FOCUS_GREY, false)
+        set(value) = sp.edit().putBoolean(FOCUS_GREY, value).apply()
+
     var dotPitch: Int
         get() = sp.getInt(PITCH, 20)
         set(value) = sp.edit().putInt(PITCH, value).apply()
@@ -158,6 +171,9 @@ class Prefs private constructor(context: Context) {
         const val PAUSED = "paused"
         const val WEBS = "webs"
         const val COLOUR_BEFORE = "colour_before"
+        const val FOCUS = "focus"
+        const val FOCUS_DND = "focus_dnd"
+        const val FOCUS_GREY = "focus_grey"
 
         @Volatile
         private var instance: Prefs? = null

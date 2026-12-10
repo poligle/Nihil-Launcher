@@ -35,6 +35,7 @@ import android.widget.TextView
 import com.nihilshell.launcher.core.DotRender
 import com.nihilshell.launcher.core.Fit
 import com.nihilshell.launcher.core.Order
+import com.nihilshell.launcher.core.Focus
 import com.nihilshell.launcher.core.IconStyle
 import com.nihilshell.launcher.core.Prefs
 import com.nihilshell.launcher.deck.BleLink
@@ -94,6 +95,7 @@ class DeckActivity : Activity() {
     private var playing = false
     private var caffeineKey: ImageView? = null
     private var nightKey: ImageView? = null
+    private var focusKey: ImageView? = null
     private var cover: ImageView? = null
     private var coverShown = ""
     private val popup by lazy { AppMenu(this) }
@@ -237,6 +239,8 @@ class DeckActivity : Activity() {
             toggle("night", nightKey, R.string.deck_night_on, R.string.deck_night_off)
         }
         header.addView(nightKey, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply { marginEnd = dp(2) })
+        focusKey = if (Focus.available(this)) key(R.drawable.mdi_bell_off, R.string.act_focus) { focus() } else null
+        focusKey?.let { header.addView(it, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply { marginEnd = dp(2) }) }
         header.addView(key(R.drawable.mdi_lock, R.string.deck_lock) { lock() }, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply { marginEnd = dp(14) })
         header.addView(forgetKey(computer))
         screen.addView(header, llp(MATCH, WRAP))
@@ -549,6 +553,7 @@ class DeckActivity : Activity() {
         showVolume(state.optJSONObject("volume"))
         lit(caffeineKey, state.optBoolean("caffeine"))
         lit(nightKey, state.optBoolean("night"))
+        lit(focusKey, Focus.on(this))
     }
 
     /** What the computer says of its Bluetooth, kept: the deck reaches it so with no network in common. */
@@ -759,6 +764,24 @@ class DeckActivity : Activity() {
     }
 
     private fun lock() = send("/v1/lock", JSONObject()) { computer, _ -> getString(R.string.deck_locked, computer.name) }
+
+    /** Do not disturb here and on the computer, as one key. */
+    private fun focus() {
+        val on = !Focus.on(this)
+        Focus.turn(
+            this, on,
+            phoneDone = phone@{ ok ->
+                if (isDestroyed) return@phone
+                lit(focusKey, if (ok) on else !on)
+                if (!ok) notice.show(getString(R.string.switch_failed, getString(R.string.act_focus)), wrong = true)
+            },
+            computerDone = computer@{ name, outcome ->
+                if (isDestroyed) return@computer
+                if (outcome == Focus.Computer.FORGOTTEN && name != null) return@computer lost(name)
+                Focus.said(this, on, name, outcome)?.let { (text, wrong) -> notice.show(text, wrong) }
+            },
+        )
+    }
 
     private fun toggle(kind: String, view: ImageView?, on: Int, off: Int) =
         send("/v1/$kind", JSONObject().put("action", "toggle"), missing = true) { computer, reply ->

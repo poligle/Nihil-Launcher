@@ -26,7 +26,8 @@ scrolling on its own, in the second; the trackpad in the third. Swipe the header
 dots to go from one to another; on the first two, a swipe anywhere does it too. Hold an app
 or a web and move it to put them in order, or choose **Move up** or **Move down** in the menu
 that holding it opens. In the header, the computer's caffeine, night
-light and lock, with the desktop's own icons and lit while on. What plays on the computer
+light and lock, with the desktop's own icons and lit while on, and Focus, Do not disturb on
+the phone and on the computer at once, where NIHIL can turn the phone's. What plays on the computer
 shows as it changes. **Screen on in the deck**, in Settings, keeps this phone's screen on
 while it is open. The apps come with the computer's icons; the webs are kept on the phone
 (add one, or share it from the browser), with icons the computer finds for them.

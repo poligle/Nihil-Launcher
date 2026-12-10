@@ -71,12 +71,15 @@ without what it needs, it opens the panel or the setting, as it says.
 | Battery saver    | Write secure settings, or Shizuku                             | Its setting        |
 | Dark theme       | Shizuku                                                       | Display settings   |
 | Greyscale        | Write secure settings, or Shizuku                             | Not shown          |
+| Focus            | What Do not disturb needs; the paired computer's own, at once | Not shown          |
 
 Do not disturb by notification access is, from Android 15, a mode of NIHIL's own under
 Settings → Modes, and off it ends only that mode: one from the shade or a schedule stays on,
 and the switch says it didn't change. Through Shizuku it is the phone's. Greyscale is
 Android's colour correction set to monochromacy, and turned off it gives back the correction
-you had.
+you had. Focus is Do not disturb on the phone and on the computer, and greyscale with write
+secure settings; turned off, it undoes only what it turned on, however long ago and through
+restarts. The deck has it as a key in its header.
 
 ### The calculator
 

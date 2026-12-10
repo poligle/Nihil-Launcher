@@ -37,6 +37,7 @@
     <string name="act_saver">Battery saver</string>
     <string name="act_dark">Dark theme</string>
     <string name="act_grey">Greyscale</string>
+    <string name="act_focus">Focus</string>
     <string name="hint_on">On</string>
     <string name="hint_off">Off</string>
     <string name="hint_on_m">On</string>
@@ -214,6 +215,8 @@
     <string name="deck_night">Night light</string>
     <string name="deck_night_on">Night light on in %1$s</string>
     <string name="deck_night_off">Night light off in %1$s</string>
+    <string name="deck_focus_on">Focus on: %1$s and this phone are quiet</string>
+    <string name="deck_focus_off">Focus off</string>
     <string name="deck_older">%1$s\'s NIHIL doesn\'t know this yet: update it</string>
     <string name="set_deck_screen">Screen on in the deck</string>
     <string name="about_icons">The icons the deck, the tasks and Vector share with the desktop are Material Design Icons, under the Pictogrammers Free License.</string>

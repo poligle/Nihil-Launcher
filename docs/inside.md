@@ -7,7 +7,7 @@ app/src/main/java/com/nihilshell/launcher/
 ├── LauncherActivity.kt    the home screen: layers, insets, gestures, receivers
 ├── SettingsActivity.kt    settings, also "NIHIL" in the app list
 ├── WallpaperActivity.kt   the studio
-├── DeckActivity.kt        the deck: music, volume, caffeine, night light, lock, apps and webs, trackpad
+├── DeckActivity.kt        the deck: music, volume, caffeine, night light, Focus, lock, apps and webs, trackpad
 ├── DeckScanActivity.kt    pairing: the camera and the QR
 ├── DeckShareActivity.kt   "Open on the computer" in the share sheet
 ├── WebShareActivity.kt    "Add to NIHIL" in the share sheet
@@ -36,6 +36,7 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── QrDecoder.kt       the deck's QR reader
 │   ├── TaskBoard.kt       the kanban and how two boards merge
 │   ├── Actions.kt         the "> actions"
+│   ├── Focus.kt           Do not disturb on the phone and the computer at once, and what it undoes
 │   ├── DotMatrix.kt       a photo as LEDs (pure Kotlin)
 │   ├── DotRender.kt       decoding and drawing for the studio
 │   ├── Prefs.kt           everything NIHIL remembers

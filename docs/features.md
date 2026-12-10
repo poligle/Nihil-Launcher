@@ -35,6 +35,11 @@
   the Glyph light has (on Android 15 and later it is a mode of NIHIL's own), and all of them
   can go through Shizuku. Without, each opens its panel or setting, as before, and greyscale
   isn't there. [More](reference.md#switches).
+- **Focus.** `> focus`, or its key in the deck's header: Do not disturb on the phone and on
+  the paired computer at once, and greyscale too with write secure settings. Turned off, it
+  undoes only what it did: a Do not disturb that was already on stays on. A watch that
+  mirrors the phone's Do not disturb follows it. It is there when NIHIL can turn Do not
+  disturb where you are.
 - **Pause or stop an app.** With Shizuku, holding an app that isn't the system's offers to
   pause it, its icon faded and closed to you until you resume it from the same menu, and
   holding any app to force-stop it, with a second tap. Never NIHIL, Shizuku, Settings, what

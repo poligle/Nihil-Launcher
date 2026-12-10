@@ -1,5 +1,13 @@
 # Changelog
 
+- Focus, after the `>` or as a key in the deck's header beside caffeine and the night light:
+  Do not disturb on the phone and on the paired computer at once (the computer needs the
+  `/v1/dnd` of a NIHIL as new as this), and greyscale too with write secure settings. Off,
+  it undoes only what it turned on, so a Do not disturb or a greyscale that was already on
+  stays on; the computer's goes off with it. What it turned is kept across a restart of
+  NIHIL and when it is turned on again, and if the phone's Do not disturb won't take it, the
+  greyscale it put goes back. It says what the computer did, as the other
+  keys do, and it is offered only where NIHIL can turn the phone's Do not disturb itself.
 - With Shizuku, an app's menu pauses an app that isn't the system's and resumes one NIHIL
   paused, and force-stops it after a second tap, as uninstalling takes one: a paused app's
   icon fades, as a paused work profile's did, and so does that of an app Android's own

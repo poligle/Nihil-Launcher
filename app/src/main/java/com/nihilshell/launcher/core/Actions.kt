@@ -58,6 +58,7 @@ object Actions {
     const val SAVER = "saver"
     const val DARK = "dark"
     const val GREY = "grey"
+    const val FOCUS = "focus"
 
     private val KINDS = mapOf(
         WIFI to Kind.WIFI, BLUETOOTH to Kind.BLUETOOTH, DATA to Kind.DATA, AIRPLANE to Kind.AIRPLANE, LOCATION to Kind.LOCATION,
@@ -99,6 +100,10 @@ object Actions {
             Action(DND, s(R.string.act_dnd), "dnd disturb molestar silence silencio quiet", LineIcon.Shape.BELL_OFF) {
                 state(Kind.DND, R.string.hint_panel)
             },
+            Action(
+                FOCUS, s(R.string.act_focus), "focus concentracion concentrarse quiet silencio work trabajo", LineIcon.Shape.FOCUS,
+                shown = { Focus.available(context) },
+            ) { s(if (Focus.on(context)) R.string.hint_on_f else R.string.hint_off_f) },
             Action(SOUND, s(R.string.act_sound), "sound volume sonido volumen audio", LineIcon.Shape.SOUND) { s(R.string.hint_panel) },
             Action(BATTERY, s(R.string.act_battery), "battery bateria energia power", LineIcon.Shape.BATTERY) { s(R.string.hint_system) },
             Action(SAVER, s(R.string.act_saver), "saver ahorro battery bateria energia power", LineIcon.Shape.BOLT) {
@@ -131,7 +136,8 @@ object Actions {
 
     /** Done in place, so the drawer closes: the torch, and a switch NIHIL can turn. */
     fun closes(action: Action, context: Context): Boolean =
-        action.id == TORCH || KINDS[action.id]?.let { Switches.inPlace(Privileged.way(context, it)) } == true
+        action.id == TORCH || (action.id == FOCUS && Focus.available(context)) ||
+            KINDS[action.id]?.let { Switches.inPlace(Privileged.way(context, it)) } == true
 
     private fun elsewhere(kind: Kind): List<Intent> = when (kind) {
         Kind.WIFI -> listOf(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), Intent(Settings.ACTION_WIFI_SETTINGS))
@@ -155,9 +161,22 @@ object Actions {
         return intents.isNotEmpty() && host.start(*intents.toTypedArray())
     }
 
+    private fun focus(action: Action, host: ActionHost): Boolean {
+        val context = host.context
+        if (!Focus.available(context)) return false
+        val on = !Focus.on(context)
+        Focus.turn(
+            context, on,
+            phoneDone = { ok -> if (!ok) host.notice(context.getString(R.string.switch_failed, action.label), wrong = true) },
+            computerDone = { name, outcome -> Focus.said(context, on, name, outcome)?.let { (text, wrong) -> host.notice(text, wrong) } },
+        )
+        return true
+    }
+
     fun run(action: Action, host: ActionHost): Boolean = when (action.id) {
         TORCH -> Torch.toggle().also { ok -> if (!ok) host.notice(host.context.getString(R.string.torch_unavailable), wrong = true) }
         in KINDS -> switch(action, KINDS.getValue(action.id), host)
+        FOCUS -> focus(action, host)
         SOUND -> host.start(Intent(Settings.Panel.ACTION_VOLUME), Intent(Settings.ACTION_SOUND_SETTINGS))
         BATTERY -> host.start(Intent(Intent.ACTION_POWER_USAGE_SUMMARY), Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
         ALARMS -> host.start(Intent(AlarmClock.ACTION_SHOW_ALARMS))

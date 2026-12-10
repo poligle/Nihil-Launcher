@@ -84,7 +84,7 @@ What the light on the frame and the double tap need, and how to build it, is in
   shared by Google and used according to terms described in the
   [Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/).
   Android is a trademark of Google LLC.
-- The deck's caffeine, night light and lock, and the tasks' broom: the desktop's own glyphs, from
+- The deck's caffeine, night light, Focus and lock, and the tasks' broom: the desktop's own glyphs, from
   [Material Design Icons](https://pictogrammers.com/library/mdi/), under the
   [Pictogrammers Free License](https://github.com/Templarian/MaterialDesign/blob/master/LICENSE).
 - [Shizuku](https://github.com/RikkaApps/Shizuku-API), whose protocol NIHIL speaks without

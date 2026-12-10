@@ -34,6 +34,7 @@
     <string name="act_saver">Ahorro de batería</string>
     <string name="act_dark">Tema oscuro</string>
     <string name="act_grey">Escala de grises</string>
+    <string name="act_focus">Concentración</string>
     <string name="hint_on">Encendida</string>
     <string name="hint_off">Apagada</string>
     <string name="hint_on_m">Activado</string>
@@ -210,6 +211,8 @@
     <string name="deck_night">Luz nocturna</string>
     <string name="deck_night_on">Luz nocturna encendida en %1$s</string>
     <string name="deck_night_off">Luz nocturna apagada en %1$s</string>
+    <string name="deck_focus_on">Concentración: %1$s y este móvil, en silencio</string>
+    <string name="deck_focus_off">Concentración desactivada</string>
     <string name="deck_older">El NIHIL de %1$s aún no sabe hacer esto: actualízalo</string>
     <string name="set_deck_screen">Pantalla encendida en el deck</string>
     <string name="about_icons">Los iconos que el deck, las tareas y Vector comparten con el escritorio son de Material Design Icons, con la Pictogrammers Free License.</string>

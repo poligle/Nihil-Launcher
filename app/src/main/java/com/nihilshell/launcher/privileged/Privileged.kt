@@ -82,9 +82,19 @@ object Privileged {
 
     /** Switches [kind] in place; false when this phone has no way to, and [done] won't come. */
     fun toggle(context: Context, kind: Kind, done: (Boolean) -> Unit): Boolean {
+        val now = on(context, kind) ?: return false
+        return set(context, kind, !now, done)
+    }
+
+    /** Puts [kind] on or off in place, nothing when it already is; false as for [toggle]. */
+    fun set(context: Context, kind: Kind, want: Boolean, done: (Boolean) -> Unit): Boolean {
         val way = way(context, kind)
         if (!Switches.inPlace(way)) return false
-        val want = !(on(context, kind) ?: return false)
+        val now = on(context, kind) ?: return false
+        if (now == want) {
+            done(true)
+            return true
+        }
         val app = context.applicationContext
         when (way) {
             Way.SECURE -> done(Secure.set(app, kind, want))
