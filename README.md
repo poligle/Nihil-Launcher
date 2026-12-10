@@ -87,6 +87,8 @@ What the light on the frame and the double tap need, and how to build it, is in
 - The deck's caffeine, night light and lock, and the tasks' broom: the desktop's own glyphs, from
   [Material Design Icons](https://pictogrammers.com/library/mdi/), under the
   [Pictogrammers Free License](https://github.com/Templarian/MaterialDesign/blob/master/LICENSE).
+- [Shizuku](https://github.com/RikkaApps/Shizuku-API), whose protocol NIHIL speaks without
+  its library, under the MIT License.
 - Fonts: [Doto](https://github.com/oliverlalan/Doto),
   [Space Grotesk](https://github.com/floriankarsten/space-grotesk) and Space Mono, under the
   SIL Open Font License 1.1 ([`OFL.txt`](app/src/main/assets/fonts/OFL.txt)).

@@ -105,4 +105,6 @@ Open **NIHIL** from the app list, the gear in the drawer, or hold the home scree
 | Screen on in the deck           | Off     | This phone's screen doesn't turn off while the deck is open       |
 | Glyph light                     | On      | The light on the frame and the unread icons (needs notification access); over other apps too with Accessibility |
 | Accessibility                   | Off     | The double tap to lock, and the Glyph light over other apps: NIHIL's accessibility service, which reads nothing |
+| Shizuku                         |         | Whether it runs and NIHIL has access; a tap asks for it, or opens Shizuku when it is stopped |
+| Secure settings                 |         | Whether NIHIL has write secure settings; with Shizuku, **Grant** gives it and notification access |
 | Hidden apps                     |         | Show them in the list again                                       |

@@ -16,6 +16,8 @@ import com.nihilshell.launcher.core.Apps
 import com.nihilshell.launcher.core.IconStyle
 import com.nihilshell.launcher.core.Prefs
 import com.nihilshell.launcher.deck.DeckStore
+import com.nihilshell.launcher.privileged.Privileged
+import com.nihilshell.launcher.privileged.Shizuku
 import com.nihilshell.launcher.system.Access
 import com.nihilshell.launcher.system.Glyph
 import com.nihilshell.launcher.ui.Toggle
@@ -48,9 +50,15 @@ class SettingsActivity : Activity() {
     private lateinit var glyphSub: Status
     private lateinit var lockSwitch: Toggle
     private lateinit var lockSub: Status
+    private lateinit var shizukuStatus: TextView
+    private lateinit var shizukuLed: View
+    private lateinit var secureStatus: TextView
+    private lateinit var secureLed: View
+    private lateinit var grantKey: KeyButton
     private lateinit var hiddenList: LinearLayout
 
     private val appsChanged: () -> Unit = { fillHidden() }
+    private val shizukuChanged: (Shizuku.State) -> Unit = { refreshAccess() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,6 +83,7 @@ class SettingsActivity : Activity() {
 
         build()
         Apps.listen(appsChanged)
+        Shizuku.listen(shizukuChanged)
     }
 
     override fun onResume() {
@@ -85,6 +94,7 @@ class SettingsActivity : Activity() {
 
     override fun onDestroy() {
         Apps.unlisten(appsChanged)
+        Shizuku.unlisten(shizukuChanged)
         super.onDestroy()
     }
 
@@ -188,6 +198,27 @@ class SettingsActivity : Activity() {
             refreshAccess()
         }
 
+        shizukuLed = View(this)
+        shizukuStatus = body("")
+        column.addView(row(getString(R.string.set_shizuku), shizukuStatus, shizukuLed.also { it.layoutParams = llp(dp(10), dp(10)) }) {
+            when (Shizuku.state) {
+                Shizuku.State.ASK -> Shizuku.ask()
+                Shizuku.State.STOPPED -> Shizuku.manager(this)?.let { Access.startFirst(this, listOf(it)) }
+                Shizuku.State.ALLOWED -> Unit
+            }
+        })
+
+        secureLed = View(this)
+        secureStatus = body("")
+        grantKey = KeyButton(this, getString(R.string.secure_grant)).apply { setOnClickListener { grant() } }
+        val secureEnd = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(grantKey, llp(WRAP, WRAP).apply { marginEnd = dp(16) })
+            addView(secureLed, llp(dp(10), dp(10)))
+        }
+        column.addView(row(getString(R.string.set_secure), secureStatus, secureEnd, onClick = null))
+
         section(R.string.section_apps)
         hiddenList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         column.addView(hiddenList, llp(MATCH, WRAP))
@@ -222,6 +253,29 @@ class SettingsActivity : Activity() {
         val lock = Access.hasLockService(this)
         if (prefs.doubleTapLock && !lock) lockSub.wrong(getString(R.string.lock_needs_service) + "\n" + getString(R.string.restricted_hint)) else lockSub.note("")
         lockSub.visibility = if (lockSub.text.isEmpty()) View.GONE else View.VISIBLE
+
+        val shizuku = Shizuku.state
+        shizukuStatus.text = getString(
+            when (shizuku) {
+                Shizuku.State.ALLOWED -> R.string.shizuku_allowed
+                Shizuku.State.ASK -> R.string.shizuku_ask
+                Shizuku.State.STOPPED -> R.string.shizuku_stopped
+            },
+        )
+        shizukuLed.background = rounded(if (shizuku == Shizuku.State.ALLOWED) Nihil.INK else Nihil.OFF, dp(5f))
+        val secure = Privileged.secure(this)
+        secureStatus.text = getString(if (secure) R.string.secure_on else R.string.secure_off)
+        secureLed.background = rounded(if (secure) Nihil.INK else Nihil.OFF, dp(5f))
+        grantKey.visibility = if (Privileged.canGrant(this)) View.VISIBLE else View.GONE
+    }
+
+    private fun grant() {
+        grantKey.isEnabled = false
+        Privileged.grant(this) {
+            if (isDestroyed) return@grant
+            grantKey.isEnabled = true
+            refreshAccess()
+        }
     }
 
     private fun fillHidden() {

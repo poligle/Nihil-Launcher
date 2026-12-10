@@ -28,6 +28,12 @@
 - **Icons in one voice.** Themed icons in ink; apps without one get their foreground layer
   in greys. Or grey, or the original colours. NIHIL's own is the Android robot in dots, as
   the desktop wears the NixOS snowflake.
+- **What only adb can grant, granted once.** `tools/phone grant` from the computer, or
+  [Shizuku](https://shizuku.rikka.app) on the phone with one tap on **Grant**, gives NIHIL
+  write secure settings and notification access, with no restricted setting in the way; the
+  secure settings stay until NIHIL is uninstalled, with or without Shizuku. Settings says
+  whether Shizuku is running and whether they are granted. Without either, nothing changes.
+  [More](install.md#grant-once-from-the-computer).
 - **Spanish or English**, the phone's language or its own (Android 13 and later).
 - **Smoked glass**, off unless chosen: the frame and every surface as dark glass, as on the
   desktop. The wallpaper NIHIL put on shows through frosted, clear and bent near the edges,

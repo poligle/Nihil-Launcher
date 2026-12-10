@@ -61,6 +61,13 @@
     <string name="set_keyboard">Teclado al abrir el cajón</string>
     <string name="set_glyph">Luz Glyph</string>
     <string name="set_lock">Accesibilidad</string>
+    <string name="shizuku_allowed">Funcionando, con acceso</string>
+    <string name="shizuku_ask">Funcionando, sin acceso</string>
+    <string name="shizuku_stopped">Parado</string>
+    <string name="set_secure">Ajustes seguros</string>
+    <string name="secure_on">Concedidos</string>
+    <string name="secure_off">Sin conceder</string>
+    <string name="secure_grant">Conceder</string>
     <string name="section_apps">Apps</string>
     <string name="set_hidden_none">No hay apps ocultas</string>
     <string name="set_unhide">Mostrar</string>

@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# phone by poligle
+#
+# The computer's side of NIHIL for Android, over adb: what Android only lets
+# the shell grant, granted once. Inside nix develop, which brings adb.
+#
+#   tools/phone pair HOST:PORT        adb pairs with the phone, and asks for its
+#                                     code: on it, Developer options, Wireless
+#                                     debugging, Pair device with pairing code
+#   tools/phone connect HOST:PORT     adb connects: the address on Wireless
+#                                     debugging's own screen
+#   tools/phone grant                 what NIHIL's switches need, until it is
+#                                     uninstalled: write secure settings, and
+#                                     notification access for the Glyph light
+#
+# With a watch on adb too, the phone is the device whose build doesn't say
+# watch; NIHIL_PHONE=SERIAL picks one.
+
+set -euo pipefail
+
+package=com.nihilshell.launcher
+
+fail() {
+    echo "$*" >&2
+    exit 1
+}
+
+need() {
+    command -v "$1" > /dev/null || fail "$1 isn't here: run tools/phone inside nix develop."
+}
+
+usage() {
+    sed -n '4,/^$/s/^# \{0,1\}//p' "$0"
+    exit 2
+}
+
+# The phone's serial on adb.
+phone() {
+    if [ -n "${NIHIL_PHONE:-}" ]; then
+        echo "$NIHIL_PHONE"
+        return
+    fi
+    local serial state found=()
+    while read -r serial state _; do
+        [ "$state" = device ] || continue
+        # -n: adb's shell would read the rest of the list from this loop's input.
+        if ! adb -s "$serial" shell -n getprop ro.build.characteristics 2> /dev/null | grep -q watch; then
+            found+=("$serial")
+        fi
+    done < <(adb devices | tail -n +2)
+    case ${#found[@]} in
+        0) fail "No phone on adb: tools/phone pair, then tools/phone connect." ;;
+        1) echo "${found[0]}" ;;
+        *) fail "More than one phone on adb (${found[*]}): NIHIL_PHONE=SERIAL tools/phone …" ;;
+    esac
+}
+
+command_grant() {
+    local serial=$1
+    adb -s "$serial" shell -n pm path "$package" > /dev/null 2>&1 || fail "NIHIL isn't installed on $serial."
+    adb -s "$serial" shell -n pm grant "$package" android.permission.WRITE_SECURE_SETTINGS
+    adb -s "$serial" shell -n cmd notification allow_listener "$package/$package.system.GlyphListener"
+    echo "Granted: NIHIL has write secure settings and notification access."
+}
+
+need adb
+case ${1:-} in
+    pair)
+        [ $# -eq 2 ] || usage
+        adb pair "$2"
+        ;;
+    connect)
+        [ $# -eq 2 ] || usage
+        adb connect "$2"
+        ;;
+    grant)
+        [ $# -eq 1 ] || usage
+        serial=$(phone)
+        "command_$1" "$serial"
+        ;;
+    *)
+        usage
+        ;;
+esac

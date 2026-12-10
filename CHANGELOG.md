@@ -1,5 +1,14 @@
 # Changelog
 
+- What Android lets only the shell grant, granted once: `tools/phone grant`, from the
+  computer over adb, or **Grant** in Settings with Shizuku running gives NIHIL write secure
+  settings, and notification access for the Glyph light without the restricted setting in
+  the way. `tools/phone pair` and `connect` bring the phone onto wireless debugging, as
+  `tools/watch` does the watch. Settings → Behaviour says whether Shizuku is running and
+  NIHIL has access (a tap asks for it, or opens Shizuku when it is stopped) and whether the
+  secure settings are granted, each with its LED. NIHIL speaks Shizuku's protocol itself,
+  without its library, and runs as the shell only what you tap, each command as its words;
+  without Shizuku or the grant, nothing changes.
 - Pairing without the camera: `nihil-deck pair` on the computer prints the invitation under
   its QR, and **Paste invitation** on the pairing screen takes it from the clipboard, for
   whoever can't point the camera or see the QR. The trackpad no longer tells TalkBack it can

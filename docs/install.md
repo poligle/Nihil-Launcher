@@ -15,6 +15,23 @@ starts; the studio changes it. Installed from an APK file, Android 13 and
 later may grey them out as a *restricted setting*: App info → ⋮ → **Allow restricted
 settings**.
 
+## Grant once from the computer
+
+What Android lets only the shell grant, the computer grants over adb, once: write secure
+settings, which NIHIL's switches use, and notification access for the Glyph light, with no
+restricted setting in the way. With the phone on wireless debugging, from this repository
+inside `nix develop`:
+
+```sh
+tools/phone pair IP:PORT       # Developer options → Wireless debugging → Pair device with pairing code
+tools/phone connect IP:PORT    # the port on Wireless debugging's own screen
+tools/phone grant
+```
+
+It lasts until NIHIL is uninstalled. With [Shizuku](https://shizuku.rikka.app) running on the
+phone, Settings → **Shizuku** gives NIHIL access, and **Grant**, beside Secure settings, does
+the same in one tap.
+
 ## Build
 
 JDK 17 and the Android SDK: platform 35, build-tools 35.0.0.

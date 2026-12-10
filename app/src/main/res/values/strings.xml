@@ -64,6 +64,14 @@
     <string name="set_keyboard">Keyboard when the drawer opens</string>
     <string name="set_glyph">Glyph light</string>
     <string name="set_lock">Accessibility</string>
+    <string name="set_shizuku" translatable="false">Shizuku</string>
+    <string name="shizuku_allowed">Running, with access</string>
+    <string name="shizuku_ask">Running, without access</string>
+    <string name="shizuku_stopped">Not running</string>
+    <string name="set_secure">Secure settings</string>
+    <string name="secure_on">Granted</string>
+    <string name="secure_off">Not granted</string>
+    <string name="secure_grant">Grant</string>
     <string name="section_apps">Apps</string>
     <string name="set_hidden_none">No hidden apps</string>
     <string name="set_unhide">Show</string>

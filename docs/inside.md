@@ -53,12 +53,21 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── VectorBox.kt       Vector's box, its LEDs running round when something goes or comes
 │   ├── LedGauge.kt, LineIcon.kt, AppMenu.kt, Sheet.kt, WebDialog.kt, EntryIcon.kt, Widgets.kt
 │   └── Nihil.kt           tokens, fonts, motion
-└── system/
-    ├── GlyphListener.kt   notification access (optional)
-    ├── LockService.kt     accessibility, to lock and light (optional)
-    ├── HaloOverlay.kt     the Glyph light over other apps
-    ├── Glyph.kt           the bus between the two
-    └── Access.kt          home role, accesses, the shade
+├── system/
+│   ├── GlyphListener.kt   notification access (optional)
+│   ├── LockService.kt     accessibility, to lock and light (optional)
+│   ├── HaloOverlay.kt     the Glyph light over other apps
+│   ├── Glyph.kt           the bus between the two
+│   └── Access.kt          home role, accesses, the shade
+└── privileged/            what only the shell can do, with Shizuku or adb (optional)
+    ├── Privileged.kt      what the rest of NIHIL asks of it
+    ├── Shizuku.kt         a client of Shizuku's server, without its library
+    ├── ShizukuWire.kt     its protocol: descriptors, codes, keys
+    ├── BinderProvider.kt  where Shizuku's server hands over its binder
+    ├── Commands.kt        each command as its words, and what it answers
+    └── Secure.kt          write secure settings
+app/src/main/java/moe/shizuku/api/BinderContainer.kt   the one class outside: Shizuku sends its binder by this name
+tools/phone                pair, connect, and grant over adb
 ```
 
 ## Technical details
@@ -66,6 +75,12 @@ app/src/main/java/com/nihilshell/launcher/
 - **No libraries.** Views are built in code on the framework: `ListView`, `PopupWindow`,
   `LauncherApps`, `RoleManager`, `WindowInsets`. The only dependencies are the Kotlin
   standard library and, for the tests, JUnit.
+- **Shizuku without its library.** Its server hands over its binder through a provider only
+  the shell can call, as a Parcelable it names `moe.shizuku.api.BinderContainer`, the one
+  class NIHIL keeps under that name (`app/proguard-rules.pro`). The rest is `IBinder.transact`
+  with the codes of Shizuku's AIDL: attach, ask, and `newProcess`, which takes each command
+  as its words and runs it with no shell between, for eight seconds at most. NIHIL calls
+  nothing hidden of Android.
 - **The frame** is one even-odd path: the screen minus a rounded card whose corner comes
   from the display's own `RoundedCorner`. Opening the drawer only moves the card's bottom
   edge, so each frame of the animation is a single path redraw.
