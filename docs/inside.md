@@ -66,7 +66,8 @@ app/src/main/java/com/nihilshell/launcher/
     ├── BinderProvider.kt  where Shizuku's server hands over its binder
     ├── Commands.kt        each command as its words
     ├── Switches.kt        which way each switch of the actions goes, from what the phone has
-    └── Secure.kt          write secure settings
+    ├── Secure.kt          write secure settings
+    └── SecureList.kt      NIHIL's accessibility service among those on, the others untouched
 app/src/main/java/moe/shizuku/api/BinderContainer.kt   the one class outside: Shizuku sends its binder by this name
 tools/phone                pair, connect, and grant over adb
 ```

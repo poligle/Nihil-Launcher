@@ -186,7 +186,7 @@ class SettingsActivity : Activity() {
         lockSwitch = Toggle(this)
         column.addView(row(getString(R.string.set_lock), lockSub, lockSwitch) {
             if (prefs.doubleTapLock && !Access.hasLockService(this)) {
-                Access.startFirst(this, listOf(Access.lockServiceIntent()))
+                turnLockService(true)
             } else {
                 lockSwitch.performClick()
             }
@@ -194,7 +194,7 @@ class SettingsActivity : Activity() {
         lockSwitch.set(prefs.doubleTapLock)
         lockSwitch.onChange = { on ->
             prefs.doubleTapLock = on
-            if (on && !Access.hasLockService(this)) Access.startFirst(this, listOf(Access.lockServiceIntent()))
+            if (on && !Access.hasLockService(this)) turnLockService(true) else if (!on) turnLockService(false)
             refreshAccess()
         }
 
@@ -267,6 +267,15 @@ class SettingsActivity : Activity() {
         secureStatus.text = getString(if (secure) R.string.secure_on else R.string.secure_off)
         secureLed.background = rounded(if (secure) Nihil.INK else Nihil.OFF, dp(5f))
         grantKey.visibility = if (Privileged.canGrant(this)) View.VISIBLE else View.GONE
+    }
+
+    /** With write secure settings NIHIL turns its service on itself; without, Android's Accessibility. */
+    private fun turnLockService(on: Boolean) {
+        if (Privileged.lockService(this, on)) {
+            column.postDelayed({ if (!isDestroyed) refreshAccess() }, SETTLE)
+        } else if (on) {
+            Access.startFirst(this, listOf(Access.lockServiceIntent()))
+        }
     }
 
     private fun grant() {
@@ -371,5 +380,6 @@ class SettingsActivity : Activity() {
 
     private companion object {
         const val REQUEST_HOME = 7
+        const val SETTLE = 700L
     }
 }

@@ -43,6 +43,9 @@ object Privileged {
         Shizuku.runAll(wanted, done)
     }
 
+    /** From the Accessibility switch alone: NIHIL turns its own service on or off, when it may write secure settings. */
+    fun lockService(context: Context, on: Boolean): Boolean = Secure.granted(context) && Secure.lockService(context, on)
+
     fun way(context: Context, kind: Kind): Way =
         Switches.way(kind, Switches.Have(shell, Secure.granted(context), GlyphListener.bound))
 

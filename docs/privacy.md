@@ -13,7 +13,7 @@
 | Accessibility, optional        | To lock the phone on a double tap, and the Glyph light over other apps |
 | `ACCESS_WIFI_STATE`, `ACCESS_NETWORK_STATE` | Whether Wi-Fi and mobile data are on, beside their switches |
 | Shizuku, optional (`moe.shizuku.manager.permission.API_V23`) | The switches NIHIL turns as the shell, and granting what is below in one tap |
-| `WRITE_SECURE_SETTINGS`, optional | Location, battery saver and greyscale, from their switches; only adb or Shizuku can grant it |
+| `WRITE_SECURE_SETTINGS`, optional | Location, battery saver and greyscale, from their switches, and NIHIL's own accessibility service, from its switch; only adb or Shizuku can grant it |
 
 `INTERNET` reaches only the paired computer, over HTTPS pinned to its key; the webs'
 icons come through it too. The camera's frames never leave the phone: NIHIL reads the QR
@@ -33,5 +33,7 @@ notification access. Each command
 goes as its words, never through a shell, and NIHIL asks Android for nothing hidden. Its
 server hands NIHIL its binder through `content://com.nihilshell.launcher.shizuku`, which
 only the shell can call. Write secure settings, once granted, stays until NIHIL is
-uninstalled; NIHIL writes with it only the settings of the switches you tap. The state beside
+uninstalled; NIHIL writes with it only the settings of the switches you tap, and its own
+accessibility service when you turn its switch on or off, added to the services that are on
+and taken out alone, never any other. The state beside
 a switch comes from Android's public answers, not from a command.

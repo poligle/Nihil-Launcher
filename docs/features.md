@@ -38,7 +38,9 @@
 - **What only adb can grant, granted once.** `tools/phone grant` from the computer, or
   [Shizuku](https://shizuku.rikka.app) on the phone with one tap on **Grant**, gives NIHIL
   write secure settings and notification access, with no restricted setting in the way; the
-  secure settings stay until NIHIL is uninstalled, with or without Shizuku. Settings says
+  secure settings stay until NIHIL is uninstalled, with or without Shizuku. With them,
+  NIHIL's Accessibility switch turns its own service on and off, beside any others that
+  are on, with no trip to Android's Accessibility. Settings says
   whether Shizuku is running and whether they are granted. Without either, nothing changes.
   [More](install.md#grant-once-from-the-computer).
 - **Spanish or English**, the phone's language or its own (Android 13 and later).

@@ -1,16 +1,32 @@
 package com.nihilshell.launcher.privileged
 
+import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.Settings
 import com.nihilshell.launcher.core.Prefs
+import com.nihilshell.launcher.system.LockService
 
 /** WRITE_SECURE_SETTINGS, granted once by adb or Shizuku: it lasts until NIHIL is uninstalled. */
 object Secure {
     private const val LOW_POWER = "low_power"
 
     fun granted(context: Context) = context.checkSelfPermission(Commands.SECURE) == PackageManager.PERMISSION_GRANTED
+
+    /** NIHIL's own accessibility service, added to those on or taken out, the others left as they are. */
+    fun lockService(context: Context, on: Boolean): Boolean = runCatching {
+        val cr = context.contentResolver
+        val service = ComponentName(context, LockService::class.java).flattenToString()
+        val current = Settings.Secure.getString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+        if (on) {
+            Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, SecureList.with(current, service)) &&
+                Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+        } else {
+            !SecureList.has(current, service) ||
+                Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, SecureList.without(current, service))
+        }
+    }.getOrDefault(false)
 
     fun grey(context: Context): Boolean? = runCatching {
         val cr = context.contentResolver

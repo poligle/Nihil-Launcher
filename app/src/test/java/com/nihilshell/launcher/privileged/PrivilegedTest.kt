@@ -142,4 +142,26 @@ class PrivilegedTest {
         assertEquals(Switches.Colour(0, null, leaveMode = true), Switches.after(null))
         assertEquals(Switches.Colour(0, null, leaveMode = true), Switches.after("x"))
     }
+
+    @Test
+    fun accessibilityKeepsTheOtherServices() {
+        val nihil = "com.nihilshell.launcher/com.nihilshell.launcher.system.LockService"
+        val other = "org.example.reader/org.example.reader.Speak"
+        assertEquals(nihil, SecureList.with(null, nihil))
+        assertEquals(nihil, SecureList.with("", nihil))
+        assertEquals(nihil, SecureList.with("null", nihil))
+        assertEquals("$other:$nihil", SecureList.with(other, nihil))
+        // Already there, in the short form Android may write: nothing added.
+        assertEquals("$other:com.nihilshell.launcher/.system.LockService", SecureList.with("$other:com.nihilshell.launcher/.system.LockService", nihil))
+        assertEquals("$other:$nihil", SecureList.with("$other:$nihil", nihil))
+        assertEquals(other, SecureList.without("$nihil:$other", nihil))
+        assertEquals(other, SecureList.without("com.nihilshell.launcher/.system.LockService:$other", nihil))
+        assertEquals("", SecureList.without(nihil, nihil))
+        assertEquals(other, SecureList.without(other, nihil))
+        assertEquals("", SecureList.without(null, nihil))
+        assertTrue(SecureList.has("$other:com.nihilshell.launcher/.system.LockService", nihil))
+        assertFalse(SecureList.has(other, nihil))
+        assertFalse(SecureList.has("null", nihil))
+        assertFalse(SecureList.has("com.nihilshell.launcher/.system.LockServiceOld", nihil))
+    }
 }

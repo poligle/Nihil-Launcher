@@ -13,7 +13,8 @@ other apps, the accessibility service. NIHIL's settings take you to both. The fi
 NIHIL is the home app it puts on its own wallpaper, the night in LEDs, as the desktop
 starts; the studio changes it. Installed from an APK file, Android 13 and
 later may grey them out as a *restricted setting*: App info → ⋮ → **Allow restricted
-settings**.
+settings**, or grant them [from the computer](#grant-once-from-the-computer), after which
+NIHIL's Accessibility switch turns the service on by itself.
 
 ## Grant once from the computer
 

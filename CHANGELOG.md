@@ -1,5 +1,9 @@
 # Changelog
 
+- With write secure settings, the Accessibility switch in Settings turns NIHIL's own service
+  on and off by itself, where it used to send you to Android's Accessibility and, for an
+  APK, past the restricted setting: it adds NIHIL to the services that are on and takes
+  out only NIHIL, never any other. Without the grant, the switch does what it did.
 - Switches after the `>`: Wi-Fi, Bluetooth, mobile data, aeroplane mode, location, Do not
   disturb, battery saver, dark theme and greyscale turn on or off with a tap where you are,
   the drawer closing, and say beside them whether they are on, as the torch does (in
