@@ -59,6 +59,7 @@ class WallpaperActivity : Activity() {
     private var screenH = 0
     private var cover: Bitmap? = null
     private var result: Bitmap? = null
+    private var picked: Uri? = null
     private var generation = 0
 
     private val pitches by lazy { intArrayOf(dp(5), dp(7), dp(10)) }
@@ -158,6 +159,13 @@ class WallpaperActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
         })
         showControls(false)
+        // Turned, split or resized: the photo chosen comes back, and its render with it.
+        savedInstanceState?.getString(PICKED)?.let { load(Uri.parse(it)) }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        picked?.let { outState.putString(PICKED, it.toString()) }
     }
 
     override fun onDestroy() {
@@ -198,6 +206,7 @@ class WallpaperActivity : Activity() {
 
     private fun load(uri: Uri) {
         val job = ++generation
+        picked = uri
         status.busy(getString(R.string.studio_rendering))
         val resolver = contentResolver
         worker.execute {
@@ -205,6 +214,7 @@ class WallpaperActivity : Activity() {
             main.post {
                 if (job != generation) return@post
                 if (decoded == null) {
+                    picked = null
                     status.wrong(getString(R.string.studio_failed))
                     return@post
                 }
@@ -278,5 +288,6 @@ class WallpaperActivity : Activity() {
 
     private companion object {
         const val PICK = 1
+        const val PICKED = "picked"
     }
 }

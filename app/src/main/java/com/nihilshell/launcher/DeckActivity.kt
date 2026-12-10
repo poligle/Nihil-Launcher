@@ -44,6 +44,7 @@ import com.nihilshell.launcher.deck.DeckCache
 import com.nihilshell.launcher.deck.DeckClient
 import com.nihilshell.launcher.deck.DeckStore
 import com.nihilshell.launcher.deck.TrackpadLink
+import com.nihilshell.launcher.deck.Vector
 import com.nihilshell.launcher.deck.Web
 import com.nihilshell.launcher.ui.KeyButton
 import com.nihilshell.launcher.ui.LineIcon
@@ -111,6 +112,7 @@ class DeckActivity : Activity() {
     private var fullKey: ImageView? = null
     private var full = false
     private var asking = false
+    private var notifying = false
     private var showing: Computer? = null
     private val poll = object : Runnable {
         override fun run() {
@@ -154,6 +156,13 @@ class DeckActivity : Activity() {
 
     private fun showPaired() {
         store.computer?.let { main.postDelayed({ notice.show(getString(R.string.deck_paired, it.name)) }, 300) }
+        // Vector receives from now on: notifications are asked for first, and nearby devices after.
+        notifying = Vector.askToNotify(this)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == Vector.REQUEST_NOTIFY) notifying = false
     }
 
     /** Which computer the screen shows: another, or none, when it was paired or forgotten elsewhere. */
@@ -529,7 +538,10 @@ class DeckActivity : Activity() {
                 }
                 status?.note(getString(R.string.deck_connected, if (apps.air) getString(R.string.deck_bluetooth) else computer.last.orEmpty()))
                 apps.json?.optJSONArray("apps")?.let { list ->
-                    showApps(List(list.length()) { list.getJSONObject(it) }.map { it.getString("id") to it.optString("name") }, computer)
+                    val named = (0 until list.length()).mapNotNull { i ->
+                        list.optJSONObject(i)?.let { o -> o.optString("id").takeIf(String::isNotEmpty)?.let { it to o.optString("name") } }
+                    }
+                    showApps(named, computer)
                 }
                 state?.json?.let { showState(it, computer) }
             }
@@ -564,7 +576,7 @@ class DeckActivity : Activity() {
     /** Once, when the computer is on Bluetooth: Android's question for nearby devices. */
     private fun askForBluetooth() {
         val computer = store.computer ?: return
-        if (!onScreen || computer.psm == null || store.askedBluetooth || BleLink.allowed(this)) return
+        if (!onScreen || notifying || computer.psm == null || store.askedBluetooth || BleLink.allowed(this)) return
         store.askedBluetooth = true
         requestPermissions(BleLink.PERMISSIONS, REQUEST_BLUETOOTH)
     }

@@ -42,12 +42,14 @@ import com.nihilshell.launcher.ui.text
 class SettingsActivity : Activity() {
     private lateinit var prefs: Prefs
     private lateinit var column: LinearLayout
+    private lateinit var scroll: ScrollView
     private val fonts by lazy { Nihil.fonts(this) }
 
     private lateinit var homeStatus: TextView
     private lateinit var homeLed: View
     private lateinit var glyphSwitch: Toggle
     private lateinit var glyphSub: Status
+    private lateinit var glyphTry: View
     private lateinit var lockSwitch: Toggle
     private lateinit var lockSub: Status
     private lateinit var shizukuStatus: TextView
@@ -69,7 +71,7 @@ class SettingsActivity : Activity() {
         window.isNavigationBarContrastEnforced = false
 
         column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val scroll = ScrollView(this).apply {
+        scroll = ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
             setBackgroundColor(Nihil.VOID)
             addView(column, llp(MATCH, WRAP))
@@ -82,6 +84,7 @@ class SettingsActivity : Activity() {
         }
 
         build()
+        savedInstanceState?.getInt(SCROLLED)?.let { y -> scroll.post { scroll.scrollTo(0, y) } }
         Apps.listen(appsChanged)
         Shizuku.listen(shizukuChanged)
     }
@@ -90,6 +93,11 @@ class SettingsActivity : Activity() {
         super.onResume()
         refreshAccess()
         fillHidden()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(SCROLLED, scroll.scrollY)
     }
 
     override fun onDestroy() {
@@ -167,12 +175,13 @@ class SettingsActivity : Activity() {
             }
         })
         glyphSwitch.set(prefs.glyph)
-        column.addView(KeyButton(this, getString(R.string.glyph_try)).apply {
+        glyphTry = KeyButton(this, getString(R.string.glyph_try)).apply {
             setOnClickListener {
                 finish()
                 android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ Glyph.pulse(Glyph.Pulse.NOTIFY) }, 700)
             }
-        }, llp(WRAP, WRAP).apply {
+        }
+        column.addView(glyphTry, llp(WRAP, WRAP).apply {
             topMargin = dp(16)
             bottomMargin = dp(12)
         })
@@ -250,6 +259,8 @@ class SettingsActivity : Activity() {
             else -> glyphSub.note("")
         }
         glyphSub.visibility = if (glyphSub.text.isEmpty()) View.GONE else View.VISIBLE
+        // The pulse is drawn by NIHIL's home: with the light off, or another home, there is nothing to try.
+        glyphTry.visibility = if (prefs.glyph && isHome) View.VISIBLE else View.GONE
         val lock = Access.hasLockService(this)
         if (prefs.doubleTapLock && !lock) lockSub.wrong(getString(R.string.lock_needs_service) + "\n" + getString(R.string.restricted_hint)) else lockSub.note("")
         lockSub.visibility = if (lockSub.text.isEmpty()) View.GONE else View.VISIBLE
@@ -381,5 +392,6 @@ class SettingsActivity : Activity() {
     private companion object {
         const val REQUEST_HOME = 7
         const val SETTLE = 700L
+        const val SCROLLED = "scrolled"
     }
 }

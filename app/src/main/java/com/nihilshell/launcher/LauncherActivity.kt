@@ -313,7 +313,7 @@ class LauncherActivity :
         frame.setFrame(left, bandTop, right, bandBottom, radius)
         home.setCard(left, bandTop, right, bandBottom)
         val bottom = max(bandBottom, imeBottom)
-        drawer.setInsets(bandTop, bottom)
+        drawer.setInsets(bars.left, bandTop, bars.right, bottom)
         (noticeView.layoutParams as android.widget.FrameLayout.LayoutParams).bottomMargin = bottom + dp(28)
         noticeView.requestLayout()
         setProgress(drawerProgress)

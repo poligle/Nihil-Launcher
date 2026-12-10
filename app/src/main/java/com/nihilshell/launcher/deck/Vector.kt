@@ -1,5 +1,7 @@
 package com.nihilshell.launcher.deck
 
+import android.Manifest
+import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -11,6 +13,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
@@ -40,6 +43,8 @@ object Vector {
     const val NOTIFICATION = 0x7EC
     const val FOLDER = "Vector"
     private const val CHANNEL = "vector"
+    private const val ASKED = "asked"
+    const val REQUEST_NOTIFY = 12
     private const val WAIT = 50
     private const val TEXT = 256 * 1024
     private const val FRESH = 24 * 60 * 60L
@@ -336,6 +341,20 @@ object Vector {
 
     private fun action(app: Context, icon: Int, label: Int, intent: PendingIntent): Notification.Action =
         Notification.Action.Builder(Icon.createWithResource(app, icon), app.getString(label), intent).setAuthenticationRequired(true).build()
+
+    /**
+     * Once, after pairing or before the first send: without it what the computer sends comes in
+     * silence. Answers whether Android's question is up.
+     */
+    fun askToNotify(activity: Activity): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || DeckStore.get(activity).computer == null) return false
+        if (activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return false
+        val asked = prefs(activity)
+        if (asked.getBoolean(ASKED, false)) return false
+        asked.edit().putBoolean(ASKED, true).apply()
+        activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFY)
+        return true
+    }
 
     fun notifies(context: Context): Boolean =
         context.getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() == true

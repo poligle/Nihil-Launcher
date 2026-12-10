@@ -51,6 +51,7 @@ class VectorShareActivity : Activity() {
         Sheet(this, if (label.isEmpty()) getString(R.string.vector_send_it, computer.name) else getString(R.string.vector_send_confirm, label, computer.name))
             .show(getString(R.string.vector_send), onDismiss = { if (!confirmed) finish() }) {
                 confirmed = true
+                Vector.askToNotify(this)
                 send(payload)
                 true
             }

@@ -1,11 +1,9 @@
 package com.nihilshell.launcher
 
-import android.Manifest
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.ClipData
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.drawable.Drawable
@@ -95,6 +93,8 @@ class TasksActivity : Activity() {
     private var column = 0
     private var syncing = false
     private var visible = false
+    private var sheet: Sheet? = null
+    private var editing: Pair<String, EditText>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -108,7 +108,8 @@ class TasksActivity : Activity() {
         status = Status(this)
         column.addView(status, llp(MATCH, WRAP).apply { topMargin = dp(6) })
         column.addView(vectorBox(), llp(MATCH, WRAP).apply { topMargin = dp(18) })
-        tabs = Choice(this, titles(), 0) { show(it) }
+        val chosen = savedInstanceState?.getInt(STATE_COLUMN, 0)?.coerceIn(0, TaskBoard.COLUMNS - 1) ?: 0
+        tabs = Choice(this, titles(), chosen) { show(it) }
         column.addView(tabs, llp(MATCH, WRAP).apply { topMargin = dp(18) })
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(this).apply {
@@ -154,8 +155,25 @@ class TasksActivity : Activity() {
             insets
         }
         setContentView(root)
-        show(0)
-        askToNotify()
+        show(chosen)
+        savedInstanceState?.getString(STATE_TYPED)?.let { field.setText(it) }
+        val editingId = savedInstanceState?.getString(STATE_EDITING)
+        val card = tasks.board.cards.firstOrNull { it.id == editingId }
+        if (card != null) {
+            edit(card, savedInstanceState?.getString(STATE_EDITED) ?: card.text)
+        } else {
+            Vector.askToNotify(this)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_COLUMN, column)
+        outState.putString(STATE_TYPED, field.text.toString())
+        editing?.let { (id, input) ->
+            outState.putString(STATE_EDITING, id)
+            outState.putString(STATE_EDITED, input.text.toString())
+        }
     }
 
     override fun onStart() {
@@ -182,22 +200,16 @@ class TasksActivity : Activity() {
     override fun onStop() {
         visible = false
         Vector.unlisten(vector)
+        // With no one listening the lap would run on unseen; onStart puts it back.
+        box.busy = false
         super.onStop()
     }
 
     override fun onDestroy() {
+        sheet?.dismiss()
         main.removeCallbacks(syncSoon)
         worker.shutdown()
         super.onDestroy()
-    }
-
-    private fun askToNotify() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || DeckStore.get(this).computer == null) return
-        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
-        val asked = getSharedPreferences("vector", MODE_PRIVATE)
-        if (asked.getBoolean("asked", false)) return
-        asked.edit().putBoolean("asked", true).apply()
-        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFY)
     }
 
     private fun vectorBox(): View {
@@ -616,10 +628,17 @@ class TasksActivity : Activity() {
         popup.show(anchor = from, title = card.text, items = items)
     }
 
-    private fun edit(card: TaskBoard.Card) {
+    private fun edit(card: TaskBoard.Card, draft: String = card.text) {
         val sheet = Sheet(this, getString(R.string.tasks_edit))
-        val input = sheet.field(card.text, getString(R.string.tasks_new), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
-        sheet.show(getString(R.string.save)) {
+        val input = sheet.field(draft, getString(R.string.tasks_new), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        this.sheet = sheet
+        editing = card.id to input
+        sheet.show(getString(R.string.save), onDismiss = {
+            if (this.sheet === sheet) {
+                this.sheet = null
+                editing = null
+            }
+        }) {
             val typed = input.text.toString()
             if (typed.isNotBlank()) {
                 tasks.edit(card.id, typed)
@@ -688,8 +707,11 @@ class TasksActivity : Activity() {
 
     private companion object {
         const val REQUEST_PICK = 11
-        const val REQUEST_NOTIFY = 12
         const val LEAVE = 300L
+        const val STATE_COLUMN = "column"
+        const val STATE_TYPED = "typed"
+        const val STATE_EDITING = "editing"
+        const val STATE_EDITED = "edited"
         const val SPOKEN = 300
     }
 }

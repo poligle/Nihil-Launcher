@@ -241,11 +241,13 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
         host.showKeyboard(search)
     }
 
-    fun setInsets(top: Int, bottom: Int) {
-        if (top == topInset && bottom == bottomInset) return
+    fun setInsets(left: Int, top: Int, right: Int, bottom: Int) {
+        if (top == topInset && bottom == bottomInset && left == paddingLeft && right == paddingRight) return
         topInset = top
         bottomInset = bottom
+        setPadding(left, 0, right, 0)
         column.setPadding(0, top, 0, bottom)
+        fit(width)
     }
 
     fun setContent(apps: List<Entry>, hidden: Set<String>, actions: List<Action>, style: IconStyle) {
@@ -281,7 +283,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         (column.layoutParams as? LayoutParams)?.apply {
-            width = minOf(MeasureSpec.getSize(widthMeasureSpec), context.dp(MAX_WIDTH))
+            width = minOf(MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight, context.dp(MAX_WIDTH)).coerceAtLeast(0)
             gravity = Gravity.CENTER_HORIZONTAL
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
@@ -289,7 +291,12 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        val room = (minOf(w, context.dp(MAX_WIDTH)) - context.dp(2 * (SIDE - 4))).toFloat()
+        fit(w)
+    }
+
+    private fun fit(w: Int) {
+        if (w == 0) return
+        val room = (minOf(w - paddingLeft - paddingRight, context.dp(MAX_WIDTH)) - context.dp(2 * (SIDE - 4))).toFloat()
         val wanted = Fit.columns(room, context.dp(92f), context.resources.configuration.fontScale, least = 4)
         if (wanted != columns) {
             columns = wanted

@@ -1,5 +1,15 @@
 # Changelog
 
+- The drawer follows the phone's language as soon as it changes, its names and their order,
+  where it kept the old ones until an app was installed; in landscape it keeps clear of the
+  three-button bar and the camera's cutout at the sides. Android asks to let NIHIL notify
+  right after pairing, and before the first thing shared to the computer, not only when
+  Tasks opens, so what the computer sends doesn't come in silence. Turned, split or with
+  another font size, Tasks keeps its column, what was being typed and the task being
+  edited, the studio its photo, and Settings its place; Vector's ring no longer turns with
+  Tasks out of sight. **Try the light** is there only where it lights: with the Glyph light
+  on and NIHIL as home. A list of the computer's apps with an odd entry leaves that entry
+  out, where it closed the deck.
 - Focus, after the `>` or as a key in the deck's header beside caffeine and the night light:
   Do not disturb on the phone and on the paired computer at once (the computer needs the
   `/v1/dnd` of a NIHIL as new as this), and greyscale too with write secure settings. Off,
