@@ -28,6 +28,10 @@ class DeckClient(private val computer: Computer, val token: String?) {
 
     /** An answer; air, whether it came over Bluetooth. */
     class Reply(val status: Int, val type: String?, val bytes: ByteArray, val air: Boolean = false) {
+        /** The computer's clock less this phone's, from the answer's Date. */
+        var skew: Long? = null
+            private set
+
         val json: JSONObject?
             get() = if (type?.startsWith("application/json") == true) runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }.getOrNull() else null
 
@@ -37,6 +41,8 @@ class DeckClient(private val computer: Computer, val token: String?) {
         val stranger: Boolean get() = status == STRANGER
 
         fun aired() = Reply(status, type, bytes, true)
+
+        fun dated(head: Http.Head): Reply = apply { skew = Http.date(head)?.let { it - System.currentTimeMillis() } }
     }
 
     /** A request: what goes, and how its answer is read; early, listened for while a long body goes. */
@@ -81,13 +87,14 @@ class DeckClient(private val computer: Computer, val token: String?) {
     private fun each(again: Boolean, context: Context?, ask: Ask, air: Air = Air.NOW): Reply? {
         var stranger: Reply? = null
         fun done(reply: Reply?): Boolean {
+            reply?.skew?.let { computer.skew = it }
             if (reply?.stranger == true) stranger = reply
             return reply != null && !reply.stranger && (reply.status != LOST || !again)
         }
         val psm = computer.psm.takeIf { air != Air.NEVER }
         val background = air == Air.LATER
         val first = psm != null && BleLink.lately()
-        if (first) air(computer.pin, psm, ask, background).let { if (done(it)) return it!!.found() }
+        if (first) air(computer.beacon(), psm, ask, background).let { if (done(it)) return it!!.found() }
         val tried = LinkedHashSet<String>()
         val hosts = listOfNotNull(computer.last) + computer.hosts
         for (host in hosts.asSequence() + (if (context != null) discovered(context) else emptySequence())) {
@@ -97,7 +104,7 @@ class DeckClient(private val computer: Computer, val token: String?) {
             if (done(reply)) return reply!!.found()
         }
         if (first) return stranger
-        val reply = air(computer.pin, psm, ask, background)
+        val reply = air(computer.beacon(), psm, ask, background)
         if (reply != null && !reply.stranger && reply.status != LOST) BleLink.answered()
         if (done(reply)) return reply!!.found()
         return stranger
@@ -171,7 +178,7 @@ class DeckClient(private val computer: Computer, val token: String?) {
             if (head.status == 101) Reply(101, null, ByteArray(0), true) else Reply(head.status, head.type, Http.body(input, head, 65536), true)
         }
         for (attempt in 0..1) {
-            val line = line(computer.pin, psm) ?: return if (refused.get() == true) null to STRANGE else null
+            val line = line(computer.beacon(), psm) ?: return if (refused.get() == true) null to STRANGE else null
             val pipe = line.pipe
             pipe.idle(CALL_IDLE)
             val sent = Http.exchange(pipe.input, BufferedOutputStream(pipe.output, CHUNK), write, read)
@@ -228,7 +235,7 @@ class DeckClient(private val computer: Computer, val token: String?) {
         private val STRANGE = Reply(STRANGER, null, ByteArray(0))
 
         fun pair(invitation: Invitation, device: String): Pairing {
-            val body = JSONObject().put("code", invitation.code).put("device", device)
+            val body = JSONObject().put("code", invitation.code).put("device", device).put("ble", 2)
             for (host in invitation.hosts) {
                 val hello = net(host, invitation.port, invitation.pin, json(null, "GET", "/v1/hello", null, CALL_IDLE)) ?: continue
                 if (hello.status != 200) continue
@@ -237,9 +244,10 @@ class DeckClient(private val computer: Computer, val token: String?) {
                 return paired(invitation, reply, host)
             }
             val psm = invitation.psm ?: return Pairing.Failed("unreachable")
-            val hello = air(invitation.pin, psm, json(null, "GET", "/v1/hello", null, CALL_IDLE))
+            val beacon = BleLink.Beacon(invitation.pin)
+            val hello = air(beacon, psm, json(null, "GET", "/v1/hello", null, CALL_IDLE))
             if (hello?.status != 200) return Pairing.Failed("unreachable")
-            val reply = air(invitation.pin, psm, json(null, "POST", "/v1/pair", body, PAIR_IDLE))
+            val reply = air(beacon, psm, json(null, "POST", "/v1/pair", body, PAIR_IDLE))
                 ?.takeIf { it.status != LOST } ?: return Pairing.Failed("unreachable")
             return paired(invitation, reply, null)
         }
@@ -248,8 +256,9 @@ class DeckClient(private val computer: Computer, val token: String?) {
             val json = reply.json
             if (reply.status != 200 || json == null) return Pairing.Failed(reply.error ?: "unreachable")
             val name = json.optString("name").ifEmpty { invitation.name }
-            val psm = if (json.has("ble")) BleLink.psm(json.optJSONObject("ble"), invitation.pin) else invitation.psm
-            val computer = Computer(name, invitation.pin, invitation.port, invitation.hosts, host, json.optString("device"), psm)
+            val said = BleLink.said(json.optJSONObject("ble"), invitation.pin)
+            val psm = if (json.has("ble")) said?.psm else invitation.psm
+            val computer = Computer(name, invitation.pin, invitation.port, invitation.hosts, host, json.optString("device"), psm, said?.key, reply.skew ?: 0)
             return Pairing.Paired(computer, json.getString("token"))
         }
 
@@ -297,7 +306,7 @@ class DeckClient(private val computer: Computer, val token: String?) {
             } finally {
                 pipe.close()
             }
-            return (sent as? Http.Sent.Answered)?.value ?: GONE
+            return (sent as? Http.Sent.Answered)?.let { it.value.dated(it.head) } ?: GONE
         }
 
         /** With a deadline, its body has as long as its length needs once the head came. */
@@ -336,10 +345,10 @@ class DeckClient(private val computer: Computer, val token: String?) {
          * A request over Bluetooth, on a line kept from the last answer or a new one. A kept line
          * the computer had let go fails before any answer: then once more, on a new one.
          */
-        private fun air(pin: String, psm: Int?, ask: Ask, background: Boolean = false): Reply? {
+        private fun air(beacon: BleLink.Beacon, psm: Int?, ask: Ask, background: Boolean = false): Reply? {
             if (psm == null) return null
             for (attempt in 0..1) {
-                val line = line(pin, psm, background) ?: return if (refused.get() == true) STRANGE else null
+                val line = line(beacon, psm, background) ?: return if (refused.get() == true) STRANGE else null
                 val pipe = line.pipe
                 pipe.idle(ask.idle)
                 pipe.until(ask.total)
@@ -348,8 +357,8 @@ class DeckClient(private val computer: Computer, val token: String?) {
                     ask.send(output)
                 }, paced(pipe, ask), ask.early)
                 if (sent is Http.Sent.Answered) {
-                    if (sent.head.reusable && !pipe.closed) BleLink.keep(pin, pipe) else pipe.close()
-                    return sent.value.aired()
+                    if (sent.head.reusable && !pipe.closed) BleLink.keep(beacon.pin, pipe) else pipe.close()
+                    return sent.value.aired().dated(sent.head)
                 }
                 val again = line.kept && !pipe.closed && (sent == Http.Sent.Unsent || sent == Http.Sent.Dropped)
                 pipe.close()
@@ -358,9 +367,9 @@ class DeckClient(private val computer: Computer, val token: String?) {
             return GONE
         }
 
-        private fun line(pin: String, psm: Int, background: Boolean = false): BleLink.Line? {
+        private fun line(beacon: BleLink.Beacon, psm: Int, background: Boolean = false): BleLink.Line? {
             refused.set(false)
-            return BleLink.line(pin, psm, background) { engine(pin) }
+            return BleLink.line(beacon, psm, background) { engine(beacon.pin) }
         }
 
         private fun engine(pin: String): SSLEngine = tls(pin).createSSLEngine(BleLink.HOST, 443).apply { useClientMode = true }

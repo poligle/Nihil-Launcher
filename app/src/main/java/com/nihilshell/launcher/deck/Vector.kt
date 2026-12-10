@@ -20,6 +20,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.util.Size
@@ -218,6 +219,7 @@ object Vector {
         val store = DeckStore.get(app)
         var failures = 0
         var missed = 0
+        var stated = 0L
         while (true) {
             val computer = store.computer ?: return
             val token = store.token() ?: return
@@ -244,6 +246,11 @@ object Vector {
                 }
                 else -> {
                     failures = 0
+                    // The key the computer is found by over Bluetooth changes when another device is forgotten.
+                    if (stated == 0L || SystemClock.elapsedRealtime() - stated >= BleLink.EPOCH * 1000) {
+                        stated = SystemClock.elapsedRealtime()
+                        client.call("GET", DeckStore.STATE)?.takeIf { it.status == 200 }?.json?.let { store.learn(it, computer) }
+                    }
                     val id = json.optString("id")
                     when {
                         id == since -> Unit

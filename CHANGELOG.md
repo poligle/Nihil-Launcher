@@ -1,5 +1,15 @@
 # Changelog
 
+- Over Bluetooth the computer goes by a UUID that changes every 15 minutes with its address,
+  made from a key it gives only to paired devices, inside TLS: whoever has seen it once no
+  longer knows the laptop again. The phone keeps the key encrypted as the token, takes the
+  computer's time from the Date of its answers, so clocks apart don't matter, and looks for
+  the UUID made from the pin only with a computer not updated. It takes the key from every
+  state it asks for, the deck's and Vector's listening every 15 minutes, as the key changes
+  when the computer forgets another device. A device found is used until its UUID changes,
+  and one that takes the channel and fails the pin, as anything near can announce the UUID it
+  heard, is passed over for three minutes instead of tried again each time; a handshake cut
+  short only sends the phone to look again.
 - NIHIL's own sheets in place of Android's dialogs, which brought the phone maker's type,
   colours, buttons and shadow: adding or editing a web, adding one to the computer, editing a
   task, Open on the computer and sending with Vector from the share sheet. Flat and opaque

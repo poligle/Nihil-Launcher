@@ -326,7 +326,7 @@ class DeckActivity : Activity() {
         pool.execute {
             val computer = store.computer
             val client = computer?.let { DeckClient(it, store.token()) }
-            val state = client?.call("GET", "/v1/state")
+            val state = client?.call("GET", DeckStore.STATE)
             val forgotten = state?.status == 401 && store.unpaired(client.token)
             main.post {
                 asking = false
@@ -472,7 +472,7 @@ class DeckActivity : Activity() {
             val computer = store.computer ?: return@execute
             val client = DeckClient(computer, store.token())
             val apps = client.call("GET", "/v1/apps", null, this)
-            val state = if (apps != null && apps.status == 200) client.call("GET", "/v1/state", null, this) else null
+            val state = if (apps != null && apps.status == 200) client.call("GET", DeckStore.STATE, null, this) else null
             store.save(computer)
             val forgotten = apps?.status == 401 && store.unpaired(client.token)
             main.post {
@@ -519,11 +519,7 @@ class DeckActivity : Activity() {
 
     /** What the computer says of its Bluetooth, kept: the deck reaches it so with no network in common. */
     private fun learn(state: JSONObject, computer: Computer) {
-        val psm = BleLink.psm(state.optJSONObject("ble"), computer.pin)
-        if (psm == computer.psm) return
-        computer.psm = psm
-        store.save(computer)
-        askForBluetooth()
+        if (store.learn(state, computer)) askForBluetooth()
     }
 
     /** Once, when the computer is on Bluetooth: Android's question for nearby devices. */

@@ -15,8 +15,9 @@
 `INTERNET` reaches only the paired computer, over HTTPS pinned to its key; the webs'
 icons come through it too. The camera's frames never leave the phone: NIHIL reads the QR
 itself. Bluetooth is for the same computer, when its addresses don't answer: the phone looks
-only for the UUID its pin makes, never for where it is (`neverForLocation`), and on the channel
-goes the same HTTPS, pinned to its key. Of a notification, NIHIL looks at which app posted it,
+only for the UUIDs its key makes, a key it gives paired devices alone and the phone keeps
+encrypted as the token, never for where it is (`neverForLocation`), and on the channel goes
+the same HTTPS, pinned to its key. Of a notification, NIHIL looks at which app posted it,
 its flags and its category, never its text; silent notifications and anything Do Not
 Disturb holds back stay dark. The accessibility service reads no content and only
 listens to NIHIL's own windows; the light it draws is a window of its own that takes no

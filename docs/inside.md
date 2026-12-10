@@ -85,8 +85,12 @@ app/src/main/java/com/nihilshell/launcher/
   scrolling and pinches and Hyprland's gestures behave as on the laptop. The frames keep the
   phone's spacing there, 25 ms late: libinput reads speed from their times.
 - **Bluetooth**, when none of the computer's addresses answer: an LE connection-oriented
-  channel (L2CAP) to the computer, found by the UUID its pin makes, with no bonding: TLS is the
-  check, as over the network. The channel is no socket, so TLS runs in an `SSLEngine` on its
+  channel (L2CAP) to the computer, found by the UUIDs its key makes for the epoch before, this
+  one and the next, on the computer's clock as its last `Date` said (by the one its pin makes,
+  before it gave a key), with no bonding: TLS is the check, as over the network. A device found
+  is used until its epoch ends; one that fails the pin is passed over for three minutes. The
+  key comes with every state, the deck's and the one Vector's listening asks for every 15
+  minutes, and is kept from whichever comes. The channel is no socket, so TLS runs in an `SSLEngine` on its
   two streams and HTTP/1.1 is written by hand on top (`deck/Wire.kt`), the trackpad's upgrade
   too. A channel is kept six seconds for the next request, and once Bluetooth has answered
   where the network didn't, it goes first for half a minute.
@@ -107,4 +111,4 @@ app/src/main/java/com/nihilshell/launcher/
   reader (codes drawn square and in dots, turned, small, noisy and damaged, and the
   desktop's QR as it shows on a screen), the LED font, the dot matrix and icon statistics,
   and the deck's wire: TLS both ways at once on two streams, heads and bodies, and the
-  Bluetooth UUID as the computer makes it.
+  Bluetooth UUIDs as the computer makes them.

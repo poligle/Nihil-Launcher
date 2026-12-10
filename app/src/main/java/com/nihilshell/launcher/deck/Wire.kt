@@ -6,6 +6,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.ByteBuffer
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
 import java.util.concurrent.FutureTask
 import java.util.concurrent.ScheduledFuture
@@ -344,6 +346,11 @@ object Http {
         Sent.Dropped
     } catch (e: Exception) {
         Sent.Lost
+    }
+
+    /** The time an answer says it was given (Date), in ms since 1970. */
+    fun date(head: Head): Long? = head.headers["date"]?.let {
+        runCatching { ZonedDateTime.parse(it, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() }.getOrNull()
     }
 
     fun request(output: OutputStream, method: String, path: String, host: String, fields: List<Pair<String, String>>) {
