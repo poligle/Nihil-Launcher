@@ -10,9 +10,9 @@
 
 The light on the frame needs notification access; the double tap, and the same light over
 other apps, the accessibility service. NIHIL's settings take you to both. The first time
-NIHIL is the home app it puts on its own wallpaper, the night in LEDs, as the desktop
-starts; the studio changes it. Installed from an APK file, Android 13 and
-later may grey them out as a *restricted setting*: App info → ⋮ → **Allow restricted
+NIHIL is the home app it asks whether to put on its own wallpaper, the night in LEDs, as
+the desktop starts, or keep yours; the studio changes it. Installed from an APK file,
+Android 13 and later may grey them out as a *restricted setting*: App info → ⋮ → **Allow restricted
 settings**, or grant them [from the computer](#grant-once-from-the-computer), after which
 NIHIL's Accessibility switch turns the service on by itself.
 

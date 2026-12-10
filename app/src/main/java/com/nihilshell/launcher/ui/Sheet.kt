@@ -78,23 +78,35 @@ class Sheet(private val context: Context, title: CharSequence) {
     fun dismiss() = dialog.dismiss()
 
     /** [onConfirm] answers whether the sheet is done; [onDismiss] comes however it goes. */
-    fun show(confirm: CharSequence, onDismiss: () -> Unit = {}, onConfirm: () -> Boolean) {
+    fun show(
+        confirm: CharSequence,
+        cancel: CharSequence = context.getString(R.string.cancel),
+        onDismiss: () -> Unit = {},
+        onConfirm: () -> Boolean,
+    ) {
+        val width = minOf(context.resources.displayMetrics.widthPixels - 2 * context.dp(Nihil.Space.DRAWER_PADDING), context.dp(MAX_WIDTH))
         panel.addView(alert, llp(MATCH, WRAP).apply { topMargin = context.dp(10) })
-        val keys = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        val no = KeyButton(context, cancel).apply { setOnClickListener { dialog.dismiss() } }
+        val yes = KeyButton(context, confirm, accent = true).apply { setOnClickListener { if (onConfirm()) dialog.dismiss() } }
+        val gap = context.dp(8)
+        val room = width - panel.paddingLeft - panel.paddingRight
+        val keys = LinearLayout(context)
+        if (listOf(no, yes).sumOf { it.measure(0, 0); it.measuredWidth } + gap <= room) {
+            keys.orientation = LinearLayout.HORIZONTAL
+            keys.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            keys.addView(no)
+            keys.addView(yes, llp(WRAP, WRAP).apply { marginStart = gap })
+        } else {
+            keys.orientation = LinearLayout.VERTICAL
+            keys.addView(yes, llp(MATCH, WRAP))
+            keys.addView(no, llp(MATCH, WRAP))
         }
-        keys.addView(KeyButton(context, context.getString(R.string.cancel)).apply { setOnClickListener { dialog.dismiss() } })
-        keys.addView(KeyButton(context, confirm, accent = true).apply {
-            setOnClickListener { if (onConfirm()) dialog.dismiss() }
-        }, llp(WRAP, WRAP).apply { marginStart = context.dp(8) })
         panel.addView(keys, llp(MATCH, WRAP).apply { topMargin = context.dp(12) })
         fields.lastOrNull()?.setOnEditorActionListener { _, _, _ ->
             if (onConfirm()) dialog.dismiss()
             true
         }
 
-        val width = minOf(context.resources.displayMetrics.widthPixels - 2 * context.dp(Nihil.Space.DRAWER_PADDING), context.dp(MAX_WIDTH))
         val root = FrameLayout(context).apply {
             setOnClickListener { dialog.dismiss() }
             addView(panel, FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))

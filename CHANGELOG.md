@@ -1,5 +1,9 @@
 # Changelog
 
+- The first time NIHIL is the home app it no longer changes the wallpaper by itself: it asks,
+  with **Use NIHIL's wallpaper** and **Keep mine**, and keeping yours, or closing the sheet,
+  leaves it as it was. Where the keys of a sheet don't fit side by side they go one above
+  the other.
 - In the calculator, a comma between digits separates the arguments of a function that takes
   several when no `;` and no comma with a space do: `max(1,2)` is 2 and `gcd(12,18)` 6, where
   they gave 1.2 and nothing. With a `;` or a `, ` there the comma is still decimal, so

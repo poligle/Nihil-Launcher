@@ -132,7 +132,10 @@
         <item quantity="one">%d result</item>
         <item quantity="other">%d results</item>
     </plurals>
-    <string name="wallpaper_seeded">NIHIL’s wallpaper is on: the studio changes it</string>
+    <string name="wallpaper_title">Wallpaper</string>
+    <string name="wallpaper_use">Use NIHIL’s wallpaper</string>
+    <string name="wallpaper_keep">Keep mine</string>
+    <string name="wallpaper_failed">Couldn’t set the wallpaper</string>
     <string name="keys_actions">Actions</string>
     <string name="keys_calc">Calculate</string>
     <string name="keys_open">Open</string>

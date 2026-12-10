@@ -2,7 +2,7 @@
 
 | Permission                     | What for                                                          |
 |--------------------------------|-------------------------------------------------------------------|
-| `SET_WALLPAPER`                | The studio, and NIHIL's wallpaper the first time it is home       |
+| `SET_WALLPAPER`                | The studio, and NIHIL's wallpaper if you take it when it is home  |
 | `EXPAND_STATUS_BAR`            | Swipe down for the notifications                                  |
 | `REQUEST_DELETE_PACKAGES`      | "Uninstall" in the app menu                                       |
 | `INTERNET`                     | The deck, only ever to the computer it was paired with            |

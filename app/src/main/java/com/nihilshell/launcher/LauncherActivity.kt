@@ -66,6 +66,7 @@ import com.nihilshell.launcher.ui.MATCH
 import com.nihilshell.launcher.ui.Nihil
 import com.nihilshell.launcher.ui.Notice
 import com.nihilshell.launcher.ui.RootLayout
+import com.nihilshell.launcher.ui.Sheet
 import com.nihilshell.launcher.ui.WebDialog
 import com.nihilshell.launcher.ui.WRAP
 import com.nihilshell.launcher.ui.dp
@@ -200,7 +201,7 @@ class LauncherActivity :
         home.updateClock(animate = false)
         updateAlarm()
         Webs.fetchIcons(this, prefs.webs)
-        if (!prefs.wallpaperSeeded && Access.isDefaultHome(this)) seedWallpaper()
+        if (!prefs.wallpaperSeeded && Access.isDefaultHome(this)) offerWallpaper()
         Glass.start(this) { if (::root.isInitialized) redraw(root) }
     }
 
@@ -729,10 +730,17 @@ class LauncherActivity :
         home.updateBattery(level * 100 / scale, plugged)
     }
 
-    private fun seedWallpaper() {
+    private fun offerWallpaper() {
         prefs.wallpaperSeeded = true
         val info = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull() ?: return
         if (info.firstInstallTime != info.lastUpdateTime) return
+        Sheet(this, getString(R.string.wallpaper_title)).show(getString(R.string.wallpaper_use), getString(R.string.wallpaper_keep)) {
+            seedWallpaper()
+            true
+        }
+    }
+
+    private fun seedWallpaper() {
         val bounds = windowManager.maximumWindowMetrics.bounds
         val (width, height) = DotMatrix.wallpaperSize(bounds.width(), bounds.height(), isTablet)
         val pitch = prefs.dotPitch
@@ -744,7 +752,7 @@ class LauncherActivity :
                 val id = WallpaperManager.getInstance(app).setBitmap(dots, null, true, WallpaperManager.FLAG_SYSTEM)
                 Glass.remember(app, dots, id)
             }.isSuccess
-            if (done) runOnUiThread { if (!isDestroyed) notice(getString(R.string.wallpaper_seeded)) }
+            if (!done) runOnUiThread { if (!isDestroyed) notice(getString(R.string.wallpaper_failed), wrong = true) }
         }.start()
     }
 

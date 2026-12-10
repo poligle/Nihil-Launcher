@@ -128,7 +128,10 @@
         <item quantity="many">%d resultados</item>
         <item quantity="other">%d resultados</item>
     </plurals>
-    <string name="wallpaper_seeded">Fondo de NIHIL puesto: el estudio lo cambia</string>
+    <string name="wallpaper_title">Fondo de pantalla</string>
+    <string name="wallpaper_use">Usar el fondo de NIHIL</string>
+    <string name="wallpaper_keep">Mantener el mío</string>
+    <string name="wallpaper_failed">No se ha podido poner el fondo</string>
     <string name="keys_actions">Acciones</string>
     <string name="keys_calc">Calcular</string>
     <string name="keys_open">Abrir</string>
