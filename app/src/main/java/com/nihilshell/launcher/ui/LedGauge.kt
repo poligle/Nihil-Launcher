@@ -58,7 +58,7 @@ class LedGauge(context: Context, private val count: Int = 10, private val warns:
         var moving = false
         for (i in 0 until count) {
             val target = if (i < lit || (running && i == head)) 1f else 0f
-            val change = dt.toFloat() / Nihil.FAST
+            val change = if (moving) dt.toFloat() / Nihil.FAST else 1f
             glow[i] = if (glow[i] < target) minOf(target, glow[i] + change) else maxOf(target, glow[i] - change)
             if (glow[i] != target) moving = true
         }
@@ -88,7 +88,7 @@ class LedGauge(context: Context, private val count: Int = 10, private val warns:
     }
 
     private fun update(visible: Boolean = isShown) {
-        val want = scanning && visible && isAttachedToWindow
+        val want = scanning && visible && isAttachedToWindow && moving
         if (want == running) return
         running = want
         if (!running) head = -1

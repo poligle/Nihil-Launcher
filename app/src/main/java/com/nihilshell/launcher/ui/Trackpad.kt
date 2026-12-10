@@ -132,12 +132,13 @@ class Trackpad(context: Context) : View(context) {
         canvas.drawPoints(grid, off)
         if (glows.isEmpty()) return
         val now = SystemClock.uptimeMillis()
+        val fade = if (moving) FADE.toFloat() else 0f
         light.fill(0f)
         var fading = false
         val each = glows.values.iterator()
         while (each.hasNext()) {
             val glow = each.next()
-            val strength = if (glow.released < 0) 1f else 1f - (now - glow.released) / FADE.toFloat()
+            val strength = if (glow.released < 0) 1f else if (fade <= 0f) 0f else 1f - (now - glow.released) / fade
             if (strength <= 0f) {
                 each.remove()
                 continue

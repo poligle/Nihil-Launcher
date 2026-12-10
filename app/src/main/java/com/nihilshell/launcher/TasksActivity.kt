@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.InsetDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -19,7 +20,6 @@ import android.text.format.Formatter
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
-import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.WindowInsets
@@ -213,7 +213,7 @@ class TasksActivity : Activity() {
         }
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(12), dp(12), dp(12))
+            setPadding(dp(16), dp(12), dp(8), dp(12))
         }
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -233,15 +233,15 @@ class TasksActivity : Activity() {
         texts.addView(vectorDetail, llp(MATCH, WRAP).apply { topMargin = dp(4) })
         row.addView(texts, llp(0, WRAP, 1f))
         emptyKeys = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        emptyKeys.addView(vectorKey(getDrawable(R.drawable.mdi_clipboard), R.string.vector_paste) { paste() }, llp(dp(40), dp(40)).apply { marginStart = dp(8) })
-        emptyKeys.addView(vectorKey(LineIcon(LineIcon.Shape.PLUS, Nihil.DIM), R.string.vector_pick) { pick() }, llp(dp(40), dp(40)).apply { marginStart = dp(8) })
+        emptyKeys.addView(vectorKey(getDrawable(R.drawable.mdi_clipboard), R.string.vector_paste) { paste() }, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply { marginStart = dp(4) })
+        emptyKeys.addView(vectorKey(LineIcon(LineIcon.Shape.PLUS, Nihil.DIM), R.string.vector_pick) { pick() }, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)))
         row.addView(emptyKeys, llp(WRAP, WRAP))
         content.addView(row, llp(MATCH, WRAP))
         itemKeys = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END
         }
-        content.addView(itemKeys, llp(MATCH, WRAP).apply { topMargin = dp(10) })
+        content.addView(itemKeys, llp(MATCH, WRAP).apply { topMargin = dp(6) })
         box.addView(content, lp(MATCH, WRAP))
 
         outgoing = LinearLayout(this).apply {
@@ -269,11 +269,12 @@ class TasksActivity : Activity() {
         }
     }
 
+    /** Drawn 40 across, 8 apart, in 48 to the touch. */
     private fun vectorKey(icon: Drawable?, description: Int, onTap: () -> Unit): ImageView = ImageView(this).apply {
         val r = dp(20f)
         setImageDrawable(icon?.mutate()?.apply { setTint(Nihil.DIM) })
-        pad(dp(10))
-        background = ripple(r, rounded(Nihil.SURFACE, r, dp(1), Nihil.LINE))
+        pad(dp(14))
+        background = InsetDrawable(ripple(r, rounded(Nihil.SURFACE, r, dp(1), Nihil.LINE)), dp(4))
         contentDescription = getString(description)
         role(BUTTON)
         setOnClickListener { onTap() }
@@ -359,7 +360,7 @@ class TasksActivity : Activity() {
                 "share" -> LineIcon.Shape.SHARE
                 else -> LineIcon.Shape.CLOSE
             }
-            itemKeys.addView(vectorKey(LineIcon(shape, Nihil.DIM), labelOf(action)) { act(action) }, llp(dp(40), dp(40)).apply { marginStart = dp(8) })
+            itemKeys.addView(vectorKey(LineIcon(shape, Nihil.DIM), labelOf(action)) { act(action) }, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)))
         }
         // What waits is read, not only the box's name, and a tap says what it does.
         val detail = if (vectorDetail.visibility == View.VISIBLE) vectorDetail.text else null
@@ -523,14 +524,14 @@ class TasksActivity : Activity() {
             val broom = ImageView(this)
             val arming = Arming(broom) { armed ->
                 broom.setImageDrawable(getDrawable(R.drawable.mdi_broom)?.mutate()?.apply { setTint(if (armed) Nihil.INK else Nihil.DIM) })
-                broom.background = ripple(r, rounded(Nihil.SURFACE, r, dp(1), if (armed) Nihil.SIGNAL else Nihil.LINE))
+                broom.background = InsetDrawable(ripple(r, rounded(Nihil.SURFACE, r, dp(1), if (armed) Nihil.SIGNAL else Nihil.LINE)), dp(2))
                 broom.contentDescription = if (armed) againTo(getString(R.string.tasks_clear_done)) else getString(R.string.tasks_clear_done)
                 if (armed) notice.show(againTo(getString(R.string.tasks_clear_done)), hold = Nihil.DISARM)
             }
             list.addView(broom.apply {
                 setImageDrawable(getDrawable(R.drawable.mdi_broom)?.mutate()?.apply { setTint(Nihil.DIM) })
-                pad(dp(11))
-                background = ripple(r, rounded(Nihil.SURFACE, r, dp(1), Nihil.LINE))
+                pad(dp(13))
+                background = InsetDrawable(ripple(r, rounded(Nihil.SURFACE, r, dp(1), Nihil.LINE)), dp(2))
                 contentDescription = getString(R.string.tasks_clear_done)
                 role(BUTTON)
                 setOnClickListener {
@@ -539,8 +540,8 @@ class TasksActivity : Activity() {
                         changed()
                     }
                 }
-            }, llp(dp(44), dp(44)).apply {
-                topMargin = dp(16)
+            }, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply {
+                topMargin = dp(14)
                 gravity = Gravity.END
             })
         }
@@ -549,8 +550,8 @@ class TasksActivity : Activity() {
     private fun row(card: TaskBoard.Card, rows: ReorderList): View = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(48)
-        setPadding(dp(14), dp(6), dp(6), dp(6))
+        minimumHeight = dp(Nihil.TOUCH)
+        setPadding(dp(14), 0, 0, 0)
         val r = dp(Nihil.Radius.ROW)
         background = ripple(r, rounded(Nihil.SURFACE, r, dp(1), Nihil.LINE))
         val dot = View(this@TasksActivity).apply {
@@ -562,22 +563,21 @@ class TasksActivity : Activity() {
         }
         addView(dot, llp(dp(6), dp(6)).apply { marginEnd = dp(12) })
         addView(text(card.text, Nihil.Text.BODY, if (card.column == 2) Nihil.MUTED else Nihil.INK).apply {
-            setPadding(0, dp(4), 0, dp(4))
+            setPadding(0, dp(10), 0, dp(10))
             if (card.column == 2) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
         }, llp(0, WRAP, 1f))
         addView(ImageView(this@TasksActivity).apply {
             setImageDrawable(LineIcon(LineIcon.Shape.PENCIL, Nihil.MUTED))
-            pad(dp(9))
-            background = ripple(dp(17f))
+            pad(dp(15))
+            background = InsetDrawable(ripple(dp(17f)), dp(6))
             contentDescription = getString(R.string.tasks_edit)
             role(BUTTON)
             setOnClickListener { edit(card) }
-        }, llp(dp(36), dp(36)).apply { marginStart = dp(6) })
+        }, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)))
         setOnClickListener { menu(card, this) }
         rows.movable(this)
         setOnLongClickListener {
             rows.arm(it)
-            it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             true
         }
     }

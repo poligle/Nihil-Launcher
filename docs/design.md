@@ -37,7 +37,8 @@ dots.
 
 The scales have names too. One pixel of the desktop is one dp here, text in sp: the same
 piece looks a little bigger in the hand than on a monitor, as a phone wants. What is touched is
-48 dp at least (`Nihil.TOUCH`), even when it is drawn smaller: a key is drawn 36 dp high.
+48 dp at least (`Nihil.TOUCH`), even when it is drawn smaller: a key is drawn 36 dp high, a
+round key 34 or 40 across. With large text, grids take fewer columns and cells grow.
 
 | Scale            | In `Nihil.kt`                                         | Values                           |
 |------------------|-------------------------------------------------------|----------------------------------|
@@ -61,3 +62,5 @@ focus, with void inside it so it shows on a lit key too (`focused` in `ui/Widget
 
 Motion uses one curve, `cubic-bezier(0.2, 0, 0, 1)` (`EASE`), and where the launcher copies
 a piece of the desktop, that piece's timings: Vector's box, the charging sweep, the light.
+With Android's animations off, what moves is drawn still (`moving` in `ui/Widgets.kt`): the
+charging LEDs lit to the level, the light of what is under way steady.

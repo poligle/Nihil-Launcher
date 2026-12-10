@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
+import android.graphics.drawable.InsetDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -32,6 +33,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.nihilshell.launcher.core.DotRender
+import com.nihilshell.launcher.core.Fit
 import com.nihilshell.launcher.core.IconStyle
 import com.nihilshell.launcher.core.Prefs
 import com.nihilshell.launcher.deck.BleLink
@@ -58,6 +60,7 @@ import com.nihilshell.launcher.ui.escape
 import com.nihilshell.launcher.ui.llp
 import com.nihilshell.launcher.ui.lp
 import com.nihilshell.launcher.ui.mono
+import com.nihilshell.launcher.ui.nameLines
 import com.nihilshell.launcher.ui.pad
 import com.nihilshell.launcher.ui.ripple
 import com.nihilshell.launcher.ui.role
@@ -209,8 +212,9 @@ class DeckActivity : Activity() {
         }
 
         val wide = resources.displayMetrics.widthPixels / resources.displayMetrics.density
-        appsColumns = ((wide * 0.6f - 40) / 84).toInt().coerceIn(4, 10)
-        websColumns = ((wide * 0.4f - 40) / 84).toInt().coerceIn(3, 6)
+        val scale = resources.configuration.fontScale
+        appsColumns = Fit.columns(wide * 0.6f - 40, 84f, scale, least = 4, most = 10)
+        websColumns = Fit.columns(wide * 0.4f - 40, 84f, scale, least = 3, most = 6)
 
         val screen = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val header = SwipeBar(this) { workspaces }.apply {
@@ -226,12 +230,12 @@ class DeckActivity : Activity() {
         caffeineKey = key(R.drawable.mdi_coffee, R.string.deck_caffeine, toggles = true) {
             toggle("caffeine", caffeineKey, R.string.deck_caffeine_on, R.string.deck_caffeine_off)
         }
-        header.addView(caffeineKey, llp(dp(40), dp(40)).apply { marginEnd = dp(10) })
+        header.addView(caffeineKey, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply { marginEnd = dp(2) })
         nightKey = key(R.drawable.mdi_night, R.string.deck_night, toggles = true) {
             toggle("night", nightKey, R.string.deck_night_on, R.string.deck_night_off)
         }
-        header.addView(nightKey, llp(dp(40), dp(40)).apply { marginEnd = dp(10) })
-        header.addView(key(R.drawable.mdi_lock, R.string.deck_lock) { lock() }, llp(dp(40), dp(40)).apply { marginEnd = dp(22) })
+        header.addView(nightKey, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply { marginEnd = dp(2) })
+        header.addView(key(R.drawable.mdi_lock, R.string.deck_lock) { lock() }, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply { marginEnd = dp(14) })
         header.addView(forgetKey(computer))
         screen.addView(header, llp(MATCH, WRAP))
 
@@ -248,7 +252,7 @@ class DeckActivity : Activity() {
             dots.select(it)
             trackpadOn()
         }
-        screen.addView(dots, llp(MATCH, dp(28)))
+        screen.addView(dots, llp(MATCH, dp(Nihil.TOUCH)))
         content.addView(screen, lp(MATCH, MATCH))
         showWebs()
     }
@@ -270,15 +274,15 @@ class DeckActivity : Activity() {
         })
         fullKey = ImageView(this).apply {
             setImageDrawable(LineIcon(LineIcon.Shape.EXPAND, Nihil.MUTED))
-            pad(dp(9))
-            background = ripple(dp(18f))
+            pad(dp(15))
+            background = InsetDrawable(ripple(dp(18f)), dp(6))
             contentDescription = getString(R.string.deck_full_screen)
             role(BUTTON)
             setOnClickListener { setFull(!full) }
         }
-        card.addView(fullKey, lp(dp(36), dp(36), Gravity.TOP or Gravity.END).apply {
-            rightMargin = dp(10)
-            topMargin = dp(10)
+        card.addView(fullKey, lp(dp(Nihil.TOUCH), dp(Nihil.TOUCH), Gravity.TOP or Gravity.END).apply {
+            rightMargin = dp(4)
+            topMargin = dp(4)
         })
         trackpad = pad
         return card
@@ -598,7 +602,6 @@ class DeckActivity : Activity() {
             grid.movable(cell)
             cell.setOnLongClickListener {
                 grid.arm(it)
-                it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
                 true
             }
             grid.addView(cell)
@@ -672,7 +675,7 @@ class DeckActivity : Activity() {
         cell.addView(holder, llp(size, size))
         cell.addView(mono(label).apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            maxLines = 1
+            maxLines = nameLines
             ellipsize = TextUtils.TruncateAt.END
         }, llp(MATCH, WRAP).apply { topMargin = dp(10) })
         picture(key, path, computer) { bitmap ->
@@ -697,7 +700,7 @@ class DeckActivity : Activity() {
         }, llp(dp(46), dp(46)))
         addView(mono(getString(R.string.deck_add_web)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            maxLines = 1
+            maxLines = nameLines
             ellipsize = TextUtils.TruncateAt.END
         }, llp(MATCH, WRAP).apply { topMargin = dp(10) })
     }
@@ -782,7 +785,7 @@ class DeckActivity : Activity() {
         val r = dp(20f)
         val arming = Arming(key) { armed ->
             key.setImageDrawable(LineIcon(LineIcon.Shape.CLOSE, if (armed) Nihil.INK else Nihil.DIM))
-            key.background = ripple(r, rounded(Nihil.SURFACE, r, dp(1), if (armed) Nihil.SIGNAL else Nihil.LINE))
+            key.background = InsetDrawable(ripple(r, rounded(Nihil.SURFACE, r, dp(1), if (armed) Nihil.SIGNAL else Nihil.LINE)), dp(4))
             key.contentDescription = if (armed) againTo(getString(R.string.deck_forget)) else getString(R.string.deck_forget)
             if (armed) notice.show(againTo(getString(R.string.deck_forget)), hold = Nihil.DISARM)
         }
@@ -818,22 +821,25 @@ class DeckActivity : Activity() {
         }
     }
 
+    /** A round key drawn [size] across, 48 to the touch when smaller. */
     private fun circle(shape: LineIcon.Shape, description: Int, big: Boolean = false, size: Int = 40, onTap: () -> Unit): ImageView =
         ImageView(this).apply {
             val r = dp(size / 2f)
+            val edge = maxOf(size, Nihil.TOUCH)
+            val inset = dp((edge - size) / 2)
             setImageDrawable(LineIcon(shape, if (big) Nihil.VOID else Nihil.DIM))
-            pad(dp(size * 0.27f).toInt())
-            background = ripple(r, if (big) rounded(Nihil.INK, r) else rounded(Nihil.SURFACE, r, dp(1), Nihil.LINE))
+            pad(dp(size * 0.27f).toInt() + inset)
+            background = InsetDrawable(ripple(r, if (big) rounded(Nihil.INK, r) else rounded(Nihil.SURFACE, r, dp(1), Nihil.LINE)), inset)
             contentDescription = getString(description)
             role(BUTTON)
             setOnClickListener { onTap() }
-            layoutParams = llp(dp(size), dp(size))
+            layoutParams = llp(dp(edge), dp(edge))
         }
 
     /** A key of the header; one that [toggles] is a toggle to TalkBack, on or off as the computer says. */
     private fun key(icon: Int, description: Int, toggles: Boolean = false, onTap: () -> Unit): ImageView = ImageView(this).apply {
         tag = icon
-        pad(dp(10))
+        pad(dp(14))
         contentDescription = getString(description)
         setOnClickListener { onTap() }
         if (toggles) role(android.widget.ToggleButton::class.java.name) { isActivated } else role(BUTTON)
@@ -847,10 +853,11 @@ class DeckActivity : Activity() {
         paint(view, on)
     }
 
+    /** Drawn 40 across, as before, in 48 to the touch. */
     private fun paint(view: ImageView, on: Boolean) {
         val r = dp(20f)
         view.setImageDrawable(getDrawable(view.tag as Int)?.mutate()?.apply { setTint(if (on) Nihil.VOID else Nihil.DIM) })
-        view.background = ripple(r, if (on) rounded(Nihil.INK, r) else rounded(Nihil.SURFACE, r, dp(1), Nihil.LINE))
+        view.background = InsetDrawable(ripple(r, if (on) rounded(Nihil.INK, r) else rounded(Nihil.SURFACE, r, dp(1), Nihil.LINE)), dp(4))
     }
 
     companion object {

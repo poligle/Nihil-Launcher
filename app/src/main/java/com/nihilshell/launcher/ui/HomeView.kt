@@ -24,6 +24,7 @@ import android.widget.ScrollView
 import com.nihilshell.launcher.R
 import com.nihilshell.launcher.core.Entry
 import com.nihilshell.launcher.core.Apps
+import com.nihilshell.launcher.core.Fit
 import com.nihilshell.launcher.core.IconStyle
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -78,6 +79,7 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
     }
 
     private val scrim = Paint()
+    private val fit = Paint()
     private var bottomShade: Shader? = null
     private var shadeFor = ""
     private var shadeLeft = 0
@@ -115,8 +117,10 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
         unread.addView(unreadMore)
         unread.setOnClickListener { host.openShade() }
         unread.background = ripple(context.dp(Nihil.Radius.CONTROL))
-        unread.setPadding(0, context.dp(6), context.dp(6), context.dp(2))
-        card.addView(unread, llp(MATCH, WRAP).apply { topMargin = context.dp(8) })
+        unread.minimumHeight = context.dp(Nihil.TOUCH)
+        unread.setPadding(0, 0, context.dp(6), 0)
+        // 48 to the touch, its icons where they were drawn: into the card's padding below.
+        card.addView(unread, llp(MATCH, WRAP).apply { bottomMargin = -context.dp(14) })
 
         header.addView(card, llp(MATCH, WRAP))
         addView(header, lp(MATCH, WRAP, Gravity.TOP))
@@ -239,13 +243,13 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
         val pane = minOf((w - insetLeft - insetRight - context.dp(GAP)) / 2, context.dp(PANE_MAX))
         val cardWidth = if (wide) insetLeft + pane else minOf(w, context.dp(CARD_MAX))
         val tablet = context.isTablet
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (tablet) CLOCK_TABLET else CLOCK_PHONE)
         header.setPadding(
             insetLeft + context.dp(14),
             insetTop + context.dp(14),
             (if (wide) 0 else insetRight) + context.dp(14),
             0,
         )
+        fitClock(if (tablet) CLOCK_TABLET else CLOCK_PHONE, cardWidth - header.paddingLeft - header.paddingRight - card.paddingLeft - card.paddingRight)
         (header.layoutParams as? LayoutParams)?.apply {
             width = cardWidth
             gravity = if (wide) Gravity.TOP or Gravity.START else Gravity.TOP or Gravity.CENTER_HORIZONTAL
@@ -266,6 +270,16 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
         }
         shadeLeft = if (wide) w - insetRight - pane else 0
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    /** The clock at [sp], or smaller when large text would take it past the card's [room]. */
+    private fun fitClock(sp: Float, room: Int) {
+        val wanted = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, resources.displayMetrics)
+        fit.set(clock.paint)
+        fit.textSize = wanted
+        val widest = fit.measureText("00:00")
+        val size = Fit.shrink(wanted, widest, room.toFloat())
+        if (clock.textSize != size) clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
     }
 
     fun favoritesScrollAt(rawX: Float, rawY: Float, dy: Float): Boolean {
@@ -315,6 +329,7 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
             }
             val label = context.text(entry.label, Nihil.Text.HEADING, Nihil.INK, fonts.sans, -0.01f).apply {
                 maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 setShadowLayer(context.dp(8f), 0f, 0f, 0x80000000.toInt())
             }
             row.addView(label, llp(WRAP, WRAP))

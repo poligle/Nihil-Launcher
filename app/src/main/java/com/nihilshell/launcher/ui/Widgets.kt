@@ -104,6 +104,17 @@ fun View.role(name: String, checked: (() -> Boolean)? = null) {
 val BUTTON: String = android.widget.Button::class.java.name
 val SWITCH: String = android.widget.Switch::class.java.name
 
+/** A drag picked up: Android 14's own feel for it, before it the long press's. */
+val DRAG_START: Int
+    get() = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        android.view.HapticFeedbackConstants.DRAG_START
+    } else {
+        android.view.HapticFeedbackConstants.LONG_PRESS
+    }
+
+/** With the animations off (the duration scale at 0), what moves is drawn still. */
+val moving: Boolean get() = ValueAnimator.areAnimatorsEnabled()
+
 /** [ms], or longer when Time to take action asks for it. */
 fun Context.timeout(ms: Long, controls: Boolean = false): Long {
     val manager = getSystemService(AccessibilityManager::class.java) ?: return ms
@@ -273,13 +284,13 @@ class Choice(
         options.forEachIndexed { index, label ->
             val item = context.text(label, Nihil.Text.BODY, Nihil.MUTED).apply {
                 gravity = Gravity.CENTER
-                minHeight = context.dp(36)
+                minHeight = context.dp(Nihil.TOUCH)
                 foreground = focused(context.dp(Nihil.Radius.SMALL))
                 setOnClickListener { select(index, notify = true) }
                 role(android.widget.RadioButton::class.java.name) { this@Choice.selected == index }
             }
             items += item
-            addView(item, llp(WRAP, context.dp(36)).apply { if (index > 0) marginStart = context.dp(20) })
+            addView(item, llp(WRAP, WRAP).apply { if (index > 0) marginStart = context.dp(20) })
         }
         select(selected, notify = false)
     }
@@ -301,7 +312,8 @@ class Choice(
             val on = i == selected
             item.setTextColor(if (!isEnabled) Nihil.FAINT else if (on) Nihil.INK else Nihil.MUTED)
             item.isSelected = on
-            item.background = if (on) Underline(context.dp(2f), if (isEnabled) Nihil.INK else Nihil.OFF) else null
+            // Drawn 36 high, as on the desktop, in 48 to the touch.
+            item.background = if (on) InsetDrawable(Underline(context.dp(2f), if (isEnabled) Nihil.INK else Nihil.OFF), 0, 0, 0, context.dp(6)) else null
         }
     }
 
@@ -411,16 +423,22 @@ class Status(
         setTextColor(if (wrong) Nihil.INK else color)
         setCompoundDrawablesRelative(if (wrong) led else if (working) light else null, null, null, null)
         busy = working
-        if (busy && isAttachedToWindow) {
-            if (!pulse.isStarted) pulse.start()
-        } else {
+        if (busy && isAttachedToWindow) glow() else pulse.cancel()
+    }
+
+    // With the animations off the light stays lit instead of pulsing.
+    private fun glow() {
+        if (!moving) {
             pulse.cancel()
+            light.alpha = 255
+        } else if (!pulse.isStarted) {
+            pulse.start()
         }
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        if (busy && !pulse.isStarted) pulse.start()
+        if (busy) glow()
     }
 
     override fun onDetachedFromWindow() {

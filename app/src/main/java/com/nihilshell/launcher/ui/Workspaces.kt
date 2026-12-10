@@ -2,6 +2,7 @@ package com.nihilshell.launcher.ui
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.drawable.InsetDrawable
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
@@ -171,11 +172,11 @@ class PageDots(context: Context, names: List<String>, private val onPick: (Int) 
         names.forEachIndexed { index, name ->
             val dot = View(context).apply {
                 contentDescription = name
-                foreground = focused(context.dp(11f))
+                foreground = InsetDrawable(focused(context.dp(11f)), context.dp(13))
                 setOnClickListener { onPick(index) }
             }
             dots += dot
-            addView(dot, llp(context.dp(22), context.dp(22)))
+            addView(dot, llp(context.dp(Nihil.TOUCH), context.dp(Nihil.TOUCH)))
         }
         select(0)
     }

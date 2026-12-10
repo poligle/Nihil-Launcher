@@ -1,7 +1,6 @@
 package com.nihilshell.launcher.ui
 
 import android.content.Context
-import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -75,7 +74,7 @@ class ReorderList(context: Context, private val gap: Int) : ViewGroup(context) {
         grabY = downY - child.top
         child.translationZ = 8 * resources.displayMetrics.density
         child.animate().scaleX(1.03f).scaleY(1.03f).alpha(0.92f).setDuration(Nihil.FAST).setInterpolator(EASE).start()
-        child.performHapticFeedback(HapticFeedbackConstants.DRAG_START)
+        child.performHapticFeedback(DRAG_START)
         parent?.requestDisallowInterceptTouchEvent(true)
     }
 

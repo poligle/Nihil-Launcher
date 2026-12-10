@@ -1,5 +1,14 @@
 # Changelog
 
+- What is touched is 48 dp to the touch and drawn as before: the drawer's keys, its clear key
+  and hints, the deck's header keys, full screen and page dots, Vector's keys, the pencil and
+  the broom in Tasks, the options and the unread row on the clock's card. With large text the
+  drawer and the deck show fewer columns, names under icons go on two lines, rows and cells
+  grow instead of cutting their text, the favourites end in an ellipsis and the clock shrinks
+  to fit its card. With the animations off (Android's animation scale at 0) what moves is
+  drawn still: the charging LEDs lit to the level, the light of what is under way steady, the
+  trackpad's glow gone with the finger, and Vector's box no longer starts its lap again every
+  frame. A drag picked up vibrates on Android 12 and 13 too, and a long press once, not twice.
 - TalkBack hears what is there, and once. A setting is one stop, its title as a switch, on or
   off, and says so when it changes; the switch is no stop of its own, nor a Tab of its own. The
   notices are spoken and stay as long as Time to take action asks, as does the second tap.

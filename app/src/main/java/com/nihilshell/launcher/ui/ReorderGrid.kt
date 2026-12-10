@@ -7,12 +7,14 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import kotlin.math.hypot
 
-class ReorderGrid(context: Context, columns: Int, private val cellHeight: Int) : ViewGroup(context) {
+class ReorderGrid(context: Context, columns: Int, private val minCell: Int) : ViewGroup(context) {
     var columns = columns.coerceAtLeast(1)
         set(value) {
             field = value.coerceAtLeast(1)
             requestLayout()
         }
+
+    private var cellHeight = minCell
 
     var fixedTail = 0
     var onReorder: ((from: Int, to: Int) -> Unit)? = null
@@ -64,6 +66,14 @@ class ReorderGrid(context: Context, columns: Int, private val cellHeight: Int) :
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val cell = MeasureSpec.makeMeasureSpec((width / columns).coerceAtLeast(1), MeasureSpec.EXACTLY)
+        // As tall as it was drawn, or as its tallest child with large text.
+        val free = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        var tallest = minCell
+        for (i in 0 until childCount) {
+            getChildAt(i).measure(cell, free)
+            tallest = maxOf(tallest, getChildAt(i).measuredHeight)
+        }
+        cellHeight = tallest
         val tall = MeasureSpec.makeMeasureSpec(cellHeight, MeasureSpec.EXACTLY)
         for (i in 0 until childCount) getChildAt(i).measure(cell, tall)
         val rows = (childCount + columns - 1) / columns
@@ -96,7 +106,7 @@ class ReorderGrid(context: Context, columns: Int, private val cellHeight: Int) :
         grabY = downY - child.top
         child.translationZ = 8 * resources.displayMetrics.density
         child.animate().scaleX(1.06f).scaleY(1.06f).alpha(0.92f).setDuration(Nihil.FAST).setInterpolator(EASE).start()
-        child.performHapticFeedback(android.view.HapticFeedbackConstants.DRAG_START)
+        child.performHapticFeedback(DRAG_START)
         parent?.requestDisallowInterceptTouchEvent(true)
         onStart?.invoke()
     }

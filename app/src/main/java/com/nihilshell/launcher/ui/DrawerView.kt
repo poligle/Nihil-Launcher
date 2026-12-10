@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.graphics.drawable.InsetDrawable
 import android.view.inputmethod.EditorInfo
 import android.widget.AbsListView
 import android.widget.BaseAdapter
@@ -24,6 +25,7 @@ import com.nihilshell.launcher.core.Action
 import com.nihilshell.launcher.core.AppEntry
 import com.nihilshell.launcher.core.Entry
 import com.nihilshell.launcher.core.Calculator
+import com.nihilshell.launcher.core.Fit
 import com.nihilshell.launcher.core.IconStyle
 import com.nihilshell.launcher.core.Search
 import java.util.concurrent.Callable
@@ -119,6 +121,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(context.dp(16), 0, context.dp(10), 0)
+            minimumHeight = context.dp(52)
             background = rounded(Nihil.SURFACE, context.dp(Nihil.Radius.CARD), context.dp(1), Nihil.LINE)
         }
         val glass = ImageView(context).apply { setImageDrawable(LineIcon(LineIcon.Shape.SEARCH, Nihil.MUTED)) }
@@ -154,15 +157,18 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
         field.addView(count, llp(WRAP, WRAP).apply { marginStart = context.dp(10) })
         clear.apply {
             setImageDrawable(LineIcon(LineIcon.Shape.CLOSE, Nihil.DIM))
-            pad(context.dp(8))
-            background = ripple(context.dp(16f))
+            pad(context.dp(16))
+            background = InsetDrawable(ripple(context.dp(16f)), context.dp(8))
             visibility = View.GONE
             contentDescription = context.getString(R.string.search_clear)
             role(BUTTON)
             setOnClickListener { search.setText("") }
         }
-        field.addView(clear, llp(context.dp(32), context.dp(32)).apply { marginStart = context.dp(4) })
-        column.addView(field, llp(MATCH, context.dp(52)).apply {
+        field.addView(clear, llp(context.dp(Nihil.TOUCH), context.dp(Nihil.TOUCH)).apply {
+            marginStart = context.dp(-4)
+            marginEnd = context.dp(-8)
+        })
+        column.addView(field, llp(MATCH, WRAP).apply {
             leftMargin = context.dp(SIDE)
             rightMargin = context.dp(SIDE)
         })
@@ -176,39 +182,39 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
         keys.addView(View(context), llp(0, 1, 1f))
         val deck = ImageView(context).apply {
             setImageDrawable(LineIcon(LineIcon.Shape.LAPTOP, Nihil.DIM))
-            pad(context.dp(8))
+            pad(context.dp(15))
             val r = context.dp(17f)
-            background = ripple(r, rounded(Nihil.SURFACE, r, context.dp(1), Nihil.LINE))
+            background = InsetDrawable(ripple(r, rounded(Nihil.SURFACE, r, context.dp(1), Nihil.LINE)), context.dp(7))
             contentDescription = context.getString(R.string.deck_title)
             role(BUTTON)
             setOnClickListener { host.openDeck() }
         }
         val tasks = ImageView(context).apply {
             setImageDrawable(LineIcon(LineIcon.Shape.TASKS, Nihil.DIM))
-            pad(context.dp(8))
+            pad(context.dp(15))
             val r = context.dp(17f)
-            background = ripple(r, rounded(Nihil.SURFACE, r, context.dp(1), Nihil.LINE))
+            background = InsetDrawable(ripple(r, rounded(Nihil.SURFACE, r, context.dp(1), Nihil.LINE)), context.dp(7))
             contentDescription = context.getString(R.string.tasks_title)
             role(BUTTON)
             setOnClickListener { host.openTasks() }
         }
-        keys.addView(tasks, llp(context.dp(34), context.dp(34)).apply { marginEnd = context.dp(10) })
-        keys.addView(deck, llp(context.dp(34), context.dp(34)).apply { marginEnd = context.dp(10) })
+        keys.addView(tasks, llp(context.dp(Nihil.TOUCH), context.dp(Nihil.TOUCH)))
+        keys.addView(deck, llp(context.dp(Nihil.TOUCH), context.dp(Nihil.TOUCH)))
         val settings = ImageView(context).apply {
             setImageDrawable(LineIcon(LineIcon.Shape.SETTINGS, Nihil.DIM))
-            pad(context.dp(8))
+            pad(context.dp(15))
             val r = context.dp(17f)
-            background = ripple(r, rounded(Nihil.SURFACE, r, context.dp(1), Nihil.LINE))
+            background = InsetDrawable(ripple(r, rounded(Nihil.SURFACE, r, context.dp(1), Nihil.LINE)), context.dp(7))
             contentDescription = context.getString(R.string.act_nihil)
             role(BUTTON)
             setOnClickListener { host.openSettings() }
         }
-        keys.addView(settings, llp(context.dp(34), context.dp(34)))
+        keys.addView(settings, llp(context.dp(Nihil.TOUCH), context.dp(Nihil.TOUCH)))
         column.addView(keys, llp(MATCH, WRAP).apply {
             leftMargin = context.dp(SIDE)
-            rightMargin = context.dp(SIDE)
-            topMargin = context.dp(10)
-            bottomMargin = context.dp(12)
+            rightMargin = context.dp(SIDE - 7)
+            topMargin = context.dp(3)
+            bottomMargin = context.dp(5)
         })
 
         addView(column, lp(MATCH, MATCH))
@@ -218,7 +224,8 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
     private fun hint(key: String, word: Int, onTap: () -> Unit): View = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, context.dp(6), context.dp(6), context.dp(6))
+        minimumHeight = context.dp(Nihil.TOUCH)
+        setPadding(0, 0, context.dp(6), 0)
         background = ripple(context.dp(Nihil.Radius.CONTROL))
         addView(context.keycap(key))
         addView(context.text(context.getString(word), Nihil.Text.CAPTION, Nihil.MUTED), llp(WRAP, WRAP).apply { marginStart = context.dp(Nihil.Space.GRID_GAP) })
@@ -282,7 +289,8 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        val wanted = ((minOf(w, context.dp(MAX_WIDTH)) - context.dp(2 * (SIDE - 4))) / context.dp(92)).coerceAtLeast(4)
+        val room = (minOf(w, context.dp(MAX_WIDTH)) - context.dp(2 * (SIDE - 4))).toFloat()
+        val wanted = Fit.columns(room, context.dp(92f), context.resources.configuration.fontScale, least = 4)
         if (wanted != columns) {
             columns = wanted
             refresh()
@@ -465,7 +473,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
 
         init {
             orientation = HORIZONTAL
-            layoutParams = AbsListView.LayoutParams(MATCH, context.dp(108))
+            layoutParams = AbsListView.LayoutParams(MATCH, WRAP)
         }
 
         fun bind(item: Item.Tiles, selectedFirst: Boolean): TileRow {
@@ -491,7 +499,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
         private val icon = ImageView(context)
         private val name = context.mono().apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            maxLines = 1
+            maxLines = context.nameLines
             ellipsize = TextUtils.TruncateAt.END
         }
         private val iconSize = context.dp(46)
@@ -502,7 +510,8 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
         init {
             orientation = VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(context.dp(4), context.dp(14), context.dp(4), 0)
+            minimumHeight = context.dp(108)
+            setPadding(context.dp(4), context.dp(14), context.dp(4), context.dp(10))
             addView(icon, llp(iconSize, iconSize))
             addView(name, llp(MATCH, WRAP).apply { topMargin = context.dp(10) })
         }
@@ -550,7 +559,8 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
             addView(icon, llp(iconSize, iconSize).apply { marginEnd = context.dp(14) })
             addView(label, llp(0, WRAP, 1f))
             addView(hint, llp(WRAP, WRAP).apply { marginStart = context.dp(10) })
-            layoutParams = AbsListView.LayoutParams(MATCH, context.dp(Nihil.TOUCH))
+            minimumHeight = context.dp(Nihil.TOUCH)
+            layoutParams = AbsListView.LayoutParams(MATCH, WRAP)
         }
 
         private fun frame(first: Boolean) {

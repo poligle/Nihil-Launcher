@@ -88,6 +88,9 @@ fun Context.dp(value: Int): Int = (dp(value.toFloat()) + 0.5f).toInt()
 
 val Context.isTablet: Boolean get() = resources.configuration.smallestScreenWidthDp >= Nihil.TABLET_DP
 
+/** An app's name under its icon: on two lines when the text is very large. */
+val Context.nameLines: Int get() = if (resources.configuration.fontScale > 1.3f) 2 else 1
+
 /** A keyboard of keys is attached and open: the one on the screen isn't wanted. */
 val Context.hasKeys: Boolean
     get() = resources.configuration.run { keyboard != Configuration.KEYBOARD_NOKEYS && hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO }

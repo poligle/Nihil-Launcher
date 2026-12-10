@@ -501,7 +501,6 @@ class LauncherActivity :
     }
 
     private fun showWebMenu(web: WebEntry, from: View) {
-        from.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
         val items = homeItems(web.key)
         items += AppMenu.Item(LineIcon.Shape.PENCIL, getString(R.string.web_edit)) {
             WebDialog.show(this, web) { prefs.saveWeb(it, replacing = web.url) }
@@ -521,7 +520,6 @@ class LauncherActivity :
     }
 
     private fun showAppMenu(entry: AppEntry, from: View) {
-        from.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
         val items = homeItems(entry.key)
         if (entry.key in prefs.hidden) {
             items += AppMenu.Item(LineIcon.Shape.CHECK, getString(R.string.menu_unhide)) { prefs.unhide(entry.key) }

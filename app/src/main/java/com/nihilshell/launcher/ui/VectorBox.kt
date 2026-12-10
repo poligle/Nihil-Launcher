@@ -39,7 +39,8 @@ class VectorBox(context: Context) : FrameLayout(context) {
         }
         addListener(object : AnimatorListenerAdapter() {
             override fun onAnimationEnd(animation: Animator) {
-                if (busy && shown) {
+                // With the animations off a lap ends at once: it isn't begun again every frame.
+                if (busy && shown && moving) {
                     animation.start()
                 } else {
                     head = -1f
