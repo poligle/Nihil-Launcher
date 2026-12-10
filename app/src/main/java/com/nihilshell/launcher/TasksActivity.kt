@@ -31,6 +31,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.nihilshell.launcher.core.Order
 import com.nihilshell.launcher.core.TaskBoard
 import com.nihilshell.launcher.deck.DeckClient
 import com.nihilshell.launcher.deck.DeckStore
@@ -589,6 +590,21 @@ class TasksActivity : Activity() {
             if (to == card.column) continue
             items += AppMenu.Item(LineIcon.Shape.TASKS, getString(R.string.tasks_move, getString(names[to]))) {
                 tasks.move(card.id, to)
+                changed()
+            }
+        }
+        // Up and down in its column, for whoever can't drag it there.
+        val lane = TaskBoard.ordered(tasks.board.cards.filter { it.column == card.column })
+        val at = lane.indexOfFirst { it.id == card.id }
+        if (Order.step(at, -1, lane.size) != null) {
+            items += AppMenu.Item(LineIcon.Shape.UP, getString(R.string.menu_move_up)) {
+                tasks.shift(card.id, -1)
+                changed()
+            }
+        }
+        if (Order.step(at, 1, lane.size) != null) {
+            items += AppMenu.Item(LineIcon.Shape.DOWN, getString(R.string.menu_move_down)) {
+                tasks.shift(card.id, 1)
                 changed()
             }
         }

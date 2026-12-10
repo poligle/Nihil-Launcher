@@ -39,6 +39,11 @@ class TasksStore private constructor(context: Context) {
         if (next !== board) change(next)
     }
 
+    fun shift(id: String, by: Int) {
+        val next = TaskBoard.shift(board, id, by, stamp())
+        if (next !== board) change(next)
+    }
+
     fun edit(id: String, text: String) {
         val clean = text.replace(Regex("\\s+"), " ").trim().take(TaskBoard.MAX_TEXT)
         if (clean.isEmpty()) return

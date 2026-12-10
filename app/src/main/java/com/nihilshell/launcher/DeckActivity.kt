@@ -34,6 +34,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.nihilshell.launcher.core.DotRender
 import com.nihilshell.launcher.core.Fit
+import com.nihilshell.launcher.core.Order
 import com.nihilshell.launcher.core.IconStyle
 import com.nihilshell.launcher.core.Prefs
 import com.nihilshell.launcher.deck.BleLink
@@ -133,6 +134,7 @@ class DeckActivity : Activity() {
             val side = dp(if (full) 8 else Nihil.Space.DRAWER_PADDING)
             content.setPadding(bars.left + side, bars.top + dp(if (full) 8 else 14), bars.right + side, bars.bottom + dp(8))
             (notice.layoutParams as FrameLayout.LayoutParams).bottomMargin = bars.bottom + dp(20)
+            clearGestures(insets)
             insets
         }
         if (savedInstanceState == null && intent?.getBooleanExtra(EXTRA_PAIRED, false) == true) showPaired()
@@ -255,6 +257,7 @@ class DeckActivity : Activity() {
         screen.addView(dots, llp(MATCH, dp(Nihil.TOUCH)))
         content.addView(screen, lp(MATCH, MATCH))
         showWebs()
+        content.requestApplyInsets()
     }
 
     private fun trackpadPage(): View {
@@ -286,6 +289,21 @@ class DeckActivity : Activity() {
         })
         trackpad = pad
         return card
+    }
+
+    /**
+     * The trackpad keeps out of where Android's own gestures start (back at the sides, home at the
+     * bottom): a finger there is the system's, and what is under it isn't sent as a position.
+     */
+    private fun clearGestures(insets: WindowInsets) {
+        val pad = trackpad ?: return
+        val gestures = insets.getInsets(WindowInsets.Type.systemGestures())
+        val below = content.paddingBottom + if (full) 0 else dp(Nihil.TOUCH)
+        val params = pad.layoutParams as? FrameLayout.LayoutParams ?: return
+        params.leftMargin = (gestures.left - content.paddingLeft).coerceAtLeast(0)
+        params.rightMargin = (gestures.right - content.paddingRight).coerceAtLeast(0)
+        params.bottomMargin = (gestures.bottom - below).coerceAtLeast(0)
+        pad.layoutParams = params
     }
 
     private fun setFull(on: Boolean) {
@@ -591,17 +609,18 @@ class DeckActivity : Activity() {
         val order = store.appsOrder
         val sorted = apps.sortedWith(compareBy({ order.indexOf(it.first).let { i -> if (i < 0) Int.MAX_VALUE else i } }, { it.second.lowercase() }))
         val grid = ReorderGrid(this, appsColumns, dp(104))
-        grid.onReorder = { from, to ->
-            val ids = sorted.map { it.first }.toMutableList()
-            ids.add(to, ids.removeAt(from))
-            store.appsOrder = ids
-            showApps(ids.mapNotNull { id -> sorted.firstOrNull { it.first == id } }, computer)
+        val reorder = { from: Int, to: Int ->
+            val moved = Order.move(sorted, from, to)
+            store.appsOrder = moved.map { it.first }
+            showApps(moved, computer)
         }
-        for ((id, name) in sorted) {
+        grid.onReorder = reorder
+        sorted.forEachIndexed { index, (id, name) ->
             val cell = tile(name, "app:$id", "/v1/apps/${Uri.encode(id)}/icon", name, computer) { open(JSONObject().put("app", id)) }
             grid.movable(cell)
             cell.setOnLongClickListener {
-                grid.arm(it)
+                popup.show(anchor = it, title = name, items = moves(index, sorted.size) { to -> reorder(index, to) })
+                grid.arm(it) { popup.dismiss() }
                 true
             }
             grid.addView(cell)
@@ -616,19 +635,18 @@ class DeckActivity : Activity() {
         val webs = store.webs
         val grid = ReorderGrid(this, websColumns, dp(104))
         grid.fixedTail = 1
-        grid.onReorder = { from, to ->
-            val list = webs.toMutableList()
-            list.add(to, list.removeAt(from))
-            store.webs = list
+        val reorder = { from: Int, to: Int ->
+            store.webs = Order.move(webs, from, to)
             showWebs()
         }
-        for (web in webs) {
+        grid.onReorder = reorder
+        webs.forEachIndexed { index, web ->
             val cell = tile(web.title, "web:${web.url}", "/v1/favicon?url=" + URLEncoder.encode(web.url, "UTF-8"), web.title, computer) {
                 open(JSONObject().put("url", web.url))
             }
             grid.movable(cell)
             cell.setOnLongClickListener {
-                popup.show(anchor = it, title = web.title, items = listOf(
+                popup.show(anchor = it, title = web.title, items = moves(index, webs.size) { to -> reorder(index, to) } + listOf(
                     AppMenu.Item(LineIcon.Shape.TRASH, getString(R.string.deck_remove), confirm = true) {
                         store.webs = store.webs.filter { it.url != web.url }
                         showWebs()
@@ -643,6 +661,12 @@ class DeckActivity : Activity() {
         holder.removeAllViews()
         holder.addView(grid, llp(MATCH, WRAP))
     }
+
+    /** Up and down for whoever can't drag: one place earlier or later in the grid. */
+    private fun moves(index: Int, count: Int, to: (Int) -> Unit): List<AppMenu.Item> = listOfNotNull(
+        Order.step(index, -1, count)?.let { AppMenu.Item(LineIcon.Shape.UP, getString(R.string.menu_move_up)) { to(it) } },
+        Order.step(index, 1, count)?.let { AppMenu.Item(LineIcon.Shape.DOWN, getString(R.string.menu_move_down)) { to(it) } },
+    )
 
     private fun tile(
         label: String,

@@ -1,5 +1,9 @@
 # Changelog
 
+- Putting things in order no longer needs a drag: a task's menu has **Move up** and **Move
+  down** in its column, and holding an app or a web in the deck opens a menu with them too, as
+  the favourites' had. The trackpad keeps out of the edges where Android's back and home
+  gestures start, instead of losing a finger there to back, or to home in full screen.
 - What is touched is 48 dp to the touch and drawn as before: the drawer's keys, its clear key
   and hints, the deck's header keys, full screen and page dots, Vector's keys, the pencil and
   the broom in Tasks, the options and the unread row on the clock's card. With large text the

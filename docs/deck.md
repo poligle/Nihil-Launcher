@@ -18,7 +18,8 @@ The deck is landscape, on one screen, in workspaces as the desktop's: the music 
 cover, in greys, and the volume with its LEDs in the first; the apps and the webs, each
 scrolling on its own, in the second; the trackpad in the third. Swipe the header or tap the
 dots to go from one to another; on the first two, a swipe anywhere does it too. Hold an app
-or a web and move it to put them in order. In the header, the computer's caffeine, night
+or a web and move it to put them in order, or choose **Move up** or **Move down** in the menu
+that holding it opens. In the header, the computer's caffeine, night
 light and lock, with the desktop's own icons and lit while on. What plays on the computer
 shows as it changes. **Screen on in the deck**, in Settings, keeps this phone's screen on
 while it is open. The apps come with the computer's icons; the webs are kept on the phone
@@ -58,7 +59,8 @@ clicks and two taps double-click, two fingers right-click and scroll, three midd
 pinch zooms, and the desktop's gestures run: switching workspaces, closing a window, the
 launcher. The dots light up under your fingers. The key in its corner takes it full screen,
 the header, the dots and the system's bars out of the way; the same key, or back, brings
-them again. It needs NIHIL on the computer from 10 November 2026 on; an older one says
+them again. It keeps out of the edges where Android's back and home gestures start, so those
+stay Android's. It needs NIHIL on the computer from 10 November 2026 on; an older one says
 so.
 
 ## Tasks
@@ -67,8 +69,8 @@ so.
 
 The desktop's kanban, on the phone: the key beside the computer's under the drawer's field,
 or `> tasks`. To do, doing and done, the same cards in the same order. Tap a card to move it
-to another column or delete it; hold it and move it to put its column in order; its pencil
-writes it again. Done ones are struck through, as on the desktop, and its broom clears them.
+to another column, up or down in its own, or delete it; hold it and move it to put its column
+in order; its pencil writes it again. Done ones are struck through, as on the desktop, and its broom clears them.
 Deleting and clearing take a second tap within three seconds, "Again to delete", as on the
 desktop: they reach every device.
 

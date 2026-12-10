@@ -12,6 +12,25 @@ class TaskBoardTest {
     private fun card(id: String, text: String, column: Int, t: Long, p: Long = t) = Card(id, text, column, now + t, now + p)
 
     @Test
+    fun shiftMovesOnePlaceInItsOwnColumn() {
+        val board = Board(TaskBoard.ordered(listOf(card("a", "One", 0, 1), card("b", "Two", 0, 2), card("c", "Three", 0, 3), card("d", "Done", 2, 4))))
+        val up = TaskBoard.shift(board, "b", -1, now + 10)
+        assertEquals(listOf("b", "a", "c"), up.cards.filter { it.column == 0 }.map { it.id })
+        val down = TaskBoard.shift(board, "b", 1, now + 10)
+        assertEquals(listOf("a", "c", "b"), down.cards.filter { it.column == 0 }.map { it.id })
+        assertEquals(0, down.cards.first { it.id == "b" }.column)
+        assertEquals(listOf("d"), down.cards.filter { it.column == 2 }.map { it.id })
+    }
+
+    @Test
+    fun shiftAtEitherEndChangesNothing() {
+        val board = Board(TaskBoard.ordered(listOf(card("a", "One", 0, 1), card("b", "Two", 0, 2))))
+        assertSame(board, TaskBoard.shift(board, "a", -1, now + 10))
+        assertSame(board, TaskBoard.shift(board, "b", 1, now + 10))
+        assertSame(board, TaskBoard.shift(board, "x", 1, now + 10))
+    }
+
+    @Test
     fun bothSidesChangedWhileApart() {
         val before = Board(listOf(card("a", "Entregar la práctica", 0, 1), card("b", "Keycaps", 0, 2)))
         val phone = Board(listOf(card("a", "Entregar la práctica", 1, 1, 10), card("b", "Keycaps", 0, 2), card("c", "Nilo v3", 0, 11)))

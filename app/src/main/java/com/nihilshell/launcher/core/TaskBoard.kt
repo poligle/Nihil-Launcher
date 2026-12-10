@@ -78,6 +78,14 @@ object TaskBoard {
         return Board(ordered(board.cards.map { c -> ranks[c.id]?.let { c.copy(column = column, placeStamp = now, rank = it) } ?: c }), board.removed)
     }
 
+    /** One place up ([by] -1) or down (+1) in its own column, for whoever can't drag; at either end, the board as it was. */
+    fun shift(board: Board, id: String, by: Int, now: Long): Board {
+        val card = board.cards.firstOrNull { it.id == id } ?: return board
+        val lane = ordered(board.cards.filter { it.column == card.column })
+        val to = Order.step(lane.indexOfFirst { it.id == id }, by, lane.size) ?: return board
+        return place(board, id, card.column, to, now)
+    }
+
     fun rank(value: Double?): Double? = value?.takeIf { it.isFinite() }?.plus(0.0)
 
     fun latest(board: Board): Long =
