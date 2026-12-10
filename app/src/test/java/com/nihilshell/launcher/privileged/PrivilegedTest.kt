@@ -3,8 +3,12 @@ package com.nihilshell.launcher.privileged
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.nihilshell.launcher.privileged.Switches.Agreement
+import com.nihilshell.launcher.privileged.Switches.Kind
+import com.nihilshell.launcher.privileged.Switches.Way
 
 class PrivilegedTest {
     @Test
@@ -69,5 +73,73 @@ class PrivilegedTest {
         assertFalse(Commands.valid("single"))
         assertFalse(Commands.valid("org..example"))
         assertFalse(Commands.valid("org.example "))
+    }
+
+    @Test
+    fun switchesAreExactArgv() {
+        assertArrayEquals(arrayOf("cmd", "wifi", "set-wifi-enabled", "enabled"), Commands.wifi(true))
+        assertArrayEquals(arrayOf("cmd", "wifi", "set-wifi-enabled", "disabled"), Commands.wifi(false))
+        assertArrayEquals(arrayOf("svc", "bluetooth", "enable"), Commands.bluetooth(true))
+        assertArrayEquals(arrayOf("svc", "bluetooth", "disable"), Commands.bluetooth(false))
+        assertArrayEquals(arrayOf("svc", "data", "enable"), Commands.data(true))
+        assertArrayEquals(arrayOf("svc", "data", "disable"), Commands.data(false))
+        assertArrayEquals(arrayOf("cmd", "connectivity", "airplane-mode", "enable"), Commands.airplane(true))
+        assertArrayEquals(arrayOf("cmd", "connectivity", "airplane-mode", "disable"), Commands.airplane(false))
+        assertArrayEquals(arrayOf("cmd", "uimode", "night", "yes"), Commands.dark(true))
+        assertArrayEquals(arrayOf("cmd", "uimode", "night", "no"), Commands.dark(false))
+        assertArrayEquals(arrayOf("cmd", "location", "set-location-enabled", "true"), Commands.location(true))
+        assertArrayEquals(arrayOf("cmd", "location", "set-location-enabled", "false"), Commands.location(false))
+        assertArrayEquals(arrayOf("cmd", "power", "set-mode", "1"), Commands.saver(true))
+        assertArrayEquals(arrayOf("cmd", "power", "set-mode", "0"), Commands.saver(false))
+        assertArrayEquals(arrayOf("cmd", "notification", "set_dnd", "priority"), Commands.dnd(true))
+        assertArrayEquals(arrayOf("cmd", "notification", "set_dnd", "off"), Commands.dnd(false))
+        for (kind in Kind.entries) {
+            if (kind == Kind.GREY) assertNull(Switches.command(kind, true)) else assertTrue(Switches.command(kind, true)!!.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun eachSwitchFindsItsWay() {
+        // shell, secure, listener: every combination, every switch.
+        for (shell in listOf(false, true)) for (secure in listOf(false, true)) for (listener in listOf(false, true)) {
+            val have = Switches.Have(shell, secure, listener)
+            for (kind in Kind.entries) {
+                val expected = when (kind) {
+                    Kind.WIFI, Kind.BLUETOOTH, Kind.DATA, Kind.AIRPLANE, Kind.DARK -> if (shell) Way.SHELL else Way.PANEL
+                    Kind.LOCATION, Kind.SAVER -> if (secure) Way.SECURE else if (shell) Way.SHELL else Way.PANEL
+                    Kind.GREY -> if (secure) Way.SECURE else if (shell) Way.SHELL else Way.NONE
+                    Kind.DND -> if (shell) Way.SHELL else if (listener) Way.LISTENER else Way.PANEL
+                }
+                assertEquals("$kind with $have", expected, Switches.way(kind, have))
+            }
+        }
+        assertTrue(Switches.inPlace(Way.SHELL) && Switches.inPlace(Way.SECURE) && Switches.inPlace(Way.LISTENER))
+        assertFalse(Switches.inPlace(Way.PANEL) || Switches.inPlace(Way.NONE))
+    }
+
+    @Test
+    fun theStateAgreesWithTheName() {
+        assertEquals(Agreement.FEMININE, Switches.agreement(Kind.LOCATION))
+        assertEquals(Agreement.FEMININE, Switches.agreement(Kind.GREY))
+        assertEquals(Agreement.PLURAL, Switches.agreement(Kind.DATA))
+        for (kind in listOf(Kind.WIFI, Kind.BLUETOOTH, Kind.AIRPLANE, Kind.DARK, Kind.SAVER, Kind.DND)) {
+            assertEquals(Agreement.MASCULINE, Switches.agreement(kind))
+        }
+    }
+
+    @Test
+    fun greyscaleGivesBackTheColourCorrection() {
+        assertTrue(Switches.grey(1, 0))
+        assertFalse(Switches.grey(0, 0))
+        assertFalse(Switches.grey(1, 12))
+        // Correction on for deuteranomaly before: it comes back on, as it was.
+        assertEquals(Switches.Colour(1, 12), Switches.after(Switches.before(1, 12)))
+        // Off, with protanomaly chosen: off, protanomaly kept.
+        assertEquals(Switches.Colour(0, 11), Switches.after(Switches.before(0, 11)))
+        // Never set: off, and the mode back to the system's default.
+        assertEquals(Switches.Colour(0, null), Switches.after(Switches.before(0, null)))
+        // Nothing kept (greyscale was on before NIHIL): off, the mode left alone.
+        assertEquals(Switches.Colour(0, null, leaveMode = true), Switches.after(null))
+        assertEquals(Switches.Colour(0, null, leaveMode = true), Switches.after("x"))
     }
 }

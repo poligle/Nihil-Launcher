@@ -21,7 +21,7 @@ class LineIcon(
         SEARCH, CHEVRON, UP, DOWN, SETTINGS, GEAR, LOCK, IMAGE, TORCH, WIFI, BLUETOOTH,
         BATTERY, SOUND, ALARM, INFO, TRASH, HIDE, PLUS, MINUS, CHECK, CLOSE, CALC, BOLT,
         ENTER, WEB, HOME, BELL, LAPTOP, PLAY, PAUSE, NEXT, PREVIOUS, TASKS, PENCIL, EXPAND, COLLAPSE,
-        SWAP, FILE, VIDEO, COPY, SHARE, SAVE, OPEN,
+        SWAP, FILE, VIDEO, COPY, SHARE, SAVE, OPEN, DATA, PLANE, PIN, MOON, BELL_OFF, GREY,
     }
 
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -311,7 +311,7 @@ class LineIcon(
                     p.line(4f, 11f, 12f, 4f, 20f, 11f)
                     p.line(6.5f, 9f, 6.5f, 20f, 17.5f, 20f, 17.5f, 9f)
                 }
-                Shape.BELL -> {
+                Shape.BELL, Shape.BELL_OFF -> {
                     p.moveTo(6f, 16.5f)
                     p.lineTo(6f, 11f)
                     p.cubicTo(6f, 7f, 8.7f, 4.5f, 12f, 4.5f)
@@ -321,6 +321,43 @@ class LineIcon(
                     p.lineTo(4.5f, 18f)
                     p.close()
                     p.line(10f, 20.5f, 14f, 20.5f)
+                    if (shape == Shape.BELL_OFF) p.line(4f, 4f, 20f, 20f)
+                }
+                Shape.DATA -> {
+                    p.line(8.5f, 19f, 8.5f, 5f)
+                    p.line(5f, 8.5f, 8.5f, 5f, 12f, 8.5f)
+                    p.line(15.5f, 5f, 15.5f, 19f)
+                    p.line(12f, 15.5f, 15.5f, 19f, 19f, 15.5f)
+                }
+                Shape.PLANE -> {
+                    p.line(
+                        12f, 3f, 13.2f, 4.2f, 13.2f, 9.5f, 20.5f, 14f, 20.5f, 15.8f, 13.2f, 13.5f, 13.2f, 18.2f, 15.5f, 20f,
+                        15.5f, 21.2f, 12f, 20.3f, 8.5f, 21.2f, 8.5f, 20f, 10.8f, 18.2f, 10.8f, 13.5f, 3.5f, 15.8f, 3.5f, 14f,
+                        10.8f, 9.5f, 10.8f, 4.2f,
+                    )
+                    p.close()
+                }
+                Shape.PIN -> {
+                    p.moveTo(12f, 21f)
+                    p.cubicTo(8f, 16.5f, 5.5f, 13f, 5.5f, 9.5f)
+                    p.arcTo(RectF(5.5f, 3f, 18.5f, 16f), 180f, 180f)
+                    p.cubicTo(18.5f, 13f, 16f, 16.5f, 12f, 21f)
+                    p.close()
+                    p.addCircle(12f, 9.5f, 2.3f, Path.Direction.CW)
+                }
+                Shape.MOON -> {
+                    p.moveTo(20.39f, 13.38f)
+                    p.arcTo(RectF(3.5f, 3.5f, 20.5f, 20.5f), 9.32f, 256.34f)
+                    p.arcTo(RectF(10f, 0.8f, 23.6f, 14.4f), -143.18f, -158.66f)
+                    p.close()
+                }
+                Shape.GREY -> {
+                    p.addCircle(12f, 12f, 8.5f, Path.Direction.CW)
+                    p.line(12f, 3.5f, 12f, 20.5f)
+                    p.line(12f, 7f, 18.9f, 7f)
+                    p.line(12f, 10.3f, 20.3f, 10.3f)
+                    p.line(12f, 13.7f, 20.3f, 13.7f)
+                    p.line(12f, 17f, 18.9f, 17f)
                 }
             }
         }

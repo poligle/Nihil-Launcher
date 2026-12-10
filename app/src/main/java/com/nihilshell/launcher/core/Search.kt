@@ -29,8 +29,8 @@ object Search {
         return when {
             raw.isEmpty() -> everything(apps, hidden)
             raw.startsWith("=") -> calculator(raw.drop(1), calculate)
-            raw.startsWith(">") -> actionsOnly(Fuzzy.normalize(raw.drop(1).trim()), actions)
-            else -> search(raw, apps, actions, calculate)
+            raw.startsWith(">") -> actionsOnly(Fuzzy.normalize(raw.drop(1).trim()), actions.filter { it.shown() })
+            else -> search(raw, apps, actions.filter { it.shown() }, calculate)
         }
     }
 

@@ -46,11 +46,34 @@ camera, by pasting the computer's invitation ([the deck](deck.md)).
 | `lin`          | Apps and actions together: here, the torch                           |
 | `12*7`         | A sum is recognised on its own; enter copies the result              |
 | `10 km to mi`  | So is a conversion, of units or into hex, bin and oct                |
-| `> `           | The actions: torch, Wi-Fi and sound panels, Bluetooth, battery, alarms, lock, studio, settings |
+| `> `           | The actions: torch, the [switches](#switches), sound, battery, alarms, lock, studio, settings |
 | `= `           | The calculator, [below](#the-calculator)                             |
 | No match       | *Search the web for…*, in your own browser                           |
 
 Hidden apps leave the list but search still finds them, marked *hidden*.
+
+### Switches
+
+A tap turns it on or off where you are, and its state shows beside it, as the torch's;
+without what it needs, it opens the panel or the setting, as it says.
+
+| Action           | Turned by NIHIL with                                          | Otherwise          |
+|------------------|---------------------------------------------------------------|--------------------|
+| Wi-Fi            | Shizuku                                                       | Internet panel     |
+| Bluetooth        | Shizuku                                                       | Bluetooth settings |
+| Mobile data      | Shizuku (phones only)                                         | Internet panel     |
+| Aeroplane mode   | Shizuku                                                       | Its setting        |
+| Location         | Write secure settings, or Shizuku                             | Its setting        |
+| Do not disturb   | Shizuku, or the notification access the Glyph light has      | Sound panel        |
+| Battery saver    | Write secure settings, or Shizuku                             | Its setting        |
+| Dark theme       | Shizuku                                                       | Display settings   |
+| Greyscale        | Write secure settings, or Shizuku                             | Not shown          |
+
+Do not disturb by notification access is, from Android 15, a mode of NIHIL's own under
+Settings → Modes, and off it ends only that mode: one from the shade or a schedule stays on,
+and the switch says it didn't change. Through Shizuku it is the phone's. Greyscale is
+Android's colour correction set to monochromacy, and turned off it gives back the correction
+you had.
 
 ### The calculator
 

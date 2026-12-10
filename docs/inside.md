@@ -64,7 +64,8 @@ app/src/main/java/com/nihilshell/launcher/
     ├── Shizuku.kt         a client of Shizuku's server, without its library
     ├── ShizukuWire.kt     its protocol: descriptors, codes, keys
     ├── BinderProvider.kt  where Shizuku's server hands over its binder
-    ├── Commands.kt        each command as its words, and what it answers
+    ├── Commands.kt        each command as its words
+    ├── Switches.kt        which way each switch of the actions goes, from what the phone has
     └── Secure.kt          write secure settings
 app/src/main/java/moe/shizuku/api/BinderContainer.kt   the one class outside: Shizuku sends its binder by this name
 tools/phone                pair, connect, and grant over adb

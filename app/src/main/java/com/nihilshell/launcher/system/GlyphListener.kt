@@ -9,6 +9,7 @@ class GlyphListener : NotificationListenerService() {
     private val seen = HashSet<String>()
 
     override fun onListenerConnected() {
+        instance = this
         Glyph.setConnected(true)
         seen.clear()
         current().forEach { seen += it.key }
@@ -16,6 +17,7 @@ class GlyphListener : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
+        if (instance === this) instance = null
         seen.clear()
         Glyph.setConnected(false)
     }
@@ -68,5 +70,25 @@ class GlyphListener : NotificationListenerService() {
         val r = Ranking()
         if (!map.getRanking(sbn.key, r)) return fresh
         return r.matchesInterruptionFilter() && !r.isAmbient && r.importance >= NotificationManager.IMPORTANCE_DEFAULT
+    }
+
+    override fun onDestroy() {
+        if (instance === this) instance = null
+        super.onDestroy()
+    }
+
+    companion object {
+        @Volatile
+        private var instance: GlyphListener? = null
+
+        val bound: Boolean get() = instance != null
+
+        /** Do not disturb by the listener's own right; from Android 15, a mode of NIHIL's in Settings → Modes. */
+        fun quiet(on: Boolean): Boolean {
+            val listener = instance ?: return false
+            return runCatching {
+                listener.requestInterruptionFilter(if (on) INTERRUPTION_FILTER_PRIORITY else INTERRUPTION_FILTER_ALL)
+            }.isSuccess
+        }
     }
 }

@@ -1,8 +1,23 @@
 package com.nihilshell.launcher.privileged
 
+import android.app.NotificationManager
+import android.bluetooth.BluetoothManager
 import android.content.Context
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.location.LocationManager
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
+import android.telephony.TelephonyManager
 import com.nihilshell.launcher.core.Prefs
+import com.nihilshell.launcher.privileged.Switches.Kind
+import com.nihilshell.launcher.privileged.Switches.Way
 import com.nihilshell.launcher.system.Access
+import com.nihilshell.launcher.system.GlyphListener
 
 /** What the rest of NIHIL asks of the privileged side: only this package talks to Shizuku or writes the system's settings. */
 object Privileged {
@@ -26,5 +41,57 @@ object Privileged {
         val wanted = wanted(context)
         if (!shell || wanted.isEmpty()) return done(false)
         Shizuku.runAll(wanted, done)
+    }
+
+    fun way(context: Context, kind: Kind): Way =
+        Switches.way(kind, Switches.Have(shell, Secure.granted(context), GlyphListener.bound))
+
+    /** Whether [kind] is on, from Android's public APIs: no command runs to know it. */
+    fun on(context: Context, kind: Kind): Boolean? = runCatching {
+        when (kind) {
+            Kind.WIFI -> context.getSystemService(WifiManager::class.java)?.isWifiEnabled
+            Kind.BLUETOOTH -> context.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled
+            Kind.DATA -> if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) {
+                null
+            } else {
+                context.getSystemService(TelephonyManager::class.java)?.isDataEnabled
+            }
+            Kind.AIRPLANE -> Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
+            Kind.DARK -> context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            Kind.LOCATION -> context.getSystemService(LocationManager::class.java)?.isLocationEnabled
+            Kind.SAVER -> context.getSystemService(PowerManager::class.java)?.isPowerSaveMode
+            Kind.GREY -> Secure.grey(context)
+            Kind.DND -> context.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter?.let {
+                it != NotificationManager.INTERRUPTION_FILTER_ALL && it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
+            }
+        }
+    }.getOrNull()
+
+    /** Switches [kind] in place; false when this phone has no way to, and [done] won't come. */
+    fun toggle(context: Context, kind: Kind, done: (Boolean) -> Unit): Boolean {
+        val way = way(context, kind)
+        if (!Switches.inPlace(way)) return false
+        val want = !(on(context, kind) ?: return false)
+        val app = context.applicationContext
+        when (way) {
+            Way.SECURE -> done(Secure.set(app, kind, want))
+            Way.LISTENER -> listened(app, kind, want, done)
+            else -> {
+                val command = Switches.command(kind, want)
+                if (command != null) {
+                    Shizuku.run(command) { done(it?.ok == true) }
+                } else {
+                    Shizuku.runAll(listOf(Commands.grantSecure(app.packageName))) { ok -> done(ok && Secure.set(app, kind, want)) }
+                }
+            }
+        }
+        return true
+    }
+
+    // From Android 15 a listener's off ends only its own Do not disturb: what Android says after it is the answer.
+    private fun listened(app: Context, kind: Kind, want: Boolean, done: (Boolean) -> Unit) {
+        if (!GlyphListener.quiet(want)) return done(false)
+        if (want || Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return done(true)
+        Handler(Looper.getMainLooper()).postDelayed({ done(on(app, kind) == false) }, 300)
     }
 }

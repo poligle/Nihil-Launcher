@@ -28,6 +28,13 @@
 - **Icons in one voice.** Themed icons in ink; apps without one get their foreground layer
   in greys. Or grey, or the original colours. NIHIL's own is the Android robot in dots, as
   the desktop wears the NixOS snowflake.
+- **Switches in the field.** Wi-Fi, Bluetooth, mobile data, aeroplane mode, location, Do
+  not disturb, battery saver, dark theme and greyscale, after a `>`: a tap turns them on or
+  off where you are and the drawer closes, their state beside them as the torch's. Location,
+  the saver and greyscale need write secure settings, Do not disturb the notification access
+  the Glyph light has (on Android 15 and later it is a mode of NIHIL's own), and all of them
+  can go through Shizuku. Without, each opens its panel or setting, as before, and greyscale
+  isn't there. [More](reference.md#switches).
 - **What only adb can grant, granted once.** `tools/phone grant` from the computer, or
   [Shizuku](https://shizuku.rikka.app) on the phone with one tap on **Grant**, gives NIHIL
   write secure settings and notification access, with no restricted setting in the way; the

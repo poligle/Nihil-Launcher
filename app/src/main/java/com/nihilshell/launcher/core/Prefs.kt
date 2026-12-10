@@ -64,6 +64,11 @@ class Prefs private constructor(context: Context) {
         get() = sp.getBoolean(SEEDED, false)
         set(value) = sp.edit().putBoolean(SEEDED, value).apply()
 
+    /** The colour correction as it was before NIHIL's greyscale. */
+    var colourBefore: String?
+        get() = sp.getString(COLOUR_BEFORE, null)
+        set(value) = sp.edit().putString(COLOUR_BEFORE, value).apply()
+
     var dotPitch: Int
         get() = sp.getInt(PITCH, 20)
         set(value) = sp.edit().putInt(PITCH, value).apply()
@@ -142,6 +147,7 @@ class Prefs private constructor(context: Context) {
         const val GLASS = "glass"
         const val GLASS_WALLPAPER = "glass_wallpaper"
         const val WEBS = "webs"
+        const val COLOUR_BEFORE = "colour_before"
 
         @Volatile
         private var instance: Prefs? = null

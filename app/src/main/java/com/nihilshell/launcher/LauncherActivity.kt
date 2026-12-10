@@ -563,8 +563,9 @@ class LauncherActivity :
     }
 
     override fun run(action: Action) {
+        val closes = Actions.closes(action, this)
         val ok = Actions.run(action, this)
-        if (ok && action.id == Actions.TORCH) animateDrawer(open = false)
+        if (ok && closes) animateDrawer(open = false)
     }
 
     override fun copy(text: String) {

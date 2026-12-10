@@ -1,5 +1,15 @@
 # Changelog
 
+- Switches after the `>`: Wi-Fi, Bluetooth, mobile data, aeroplane mode, location, Do not
+  disturb, battery saver, dark theme and greyscale turn on or off with a tap where you are,
+  the drawer closing, and say beside them whether they are on, as the torch does (in
+  Spanish, agreeing with the name: «Activado», «Activada», «Activados»). Location, the saver
+  and greyscale go by write secure settings, Do not disturb by the Glyph light's notification
+  access (a mode of NIHIL's own from Android 15, which off ends only that mode and says so
+  when one from the shade stays on), and any of them through Shizuku; greyscale
+  is the colour correction set to monochromacy, and the correction you had comes back when
+  it goes off. A switch that didn't change says so. Without what a switch needs it opens its
+  panel or setting, as Wi-Fi and Bluetooth did, and greyscale isn't offered.
 - What Android lets only the shell grant, granted once: `tools/phone grant`, from the
   computer over adb, or **Grant** in Settings with Shizuku running gives NIHIL write secure
   settings, and notification access for the Glyph light without the restricted setting in
