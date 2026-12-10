@@ -35,6 +35,10 @@
   the Glyph light has (on Android 15 and later it is a mode of NIHIL's own), and all of them
   can go through Shizuku. Without, each opens its panel or setting, as before, and greyscale
   isn't there. [More](reference.md#switches).
+- **Pause or stop an app.** With Shizuku, holding an app that isn't the system's offers to
+  pause it, its icon faded and closed to you until you resume it from the same menu, and
+  holding any app to force-stop it, with a second tap. Never NIHIL, Shizuku, Settings, what
+  starts Shizuku again or what the phone needs to stay a phone.
 - **What only adb can grant, granted once.** `tools/phone grant` from the computer, or
   [Shizuku](https://shizuku.rikka.app) on the phone with one tap on **Grant**, gives NIHIL
   write secure settings and notification access, with no restricted setting in the way; the

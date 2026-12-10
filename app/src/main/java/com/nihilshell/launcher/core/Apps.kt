@@ -30,7 +30,7 @@ sealed interface Entry {
     val searchLabel: String
 }
 
-class AppEntry(val info: LauncherActivityInfo, serial: Long, val paused: Boolean = false) : Entry {
+class AppEntry(val info: LauncherActivityInfo, serial: Long, quiet: Boolean = false) : Entry {
     val component: ComponentName = info.componentName
     val packageName: String = component.packageName
     val user: UserHandle = info.user
@@ -41,6 +41,13 @@ class AppEntry(val info: LauncherActivityInfo, serial: Long, val paused: Boolean
     override val searchLabel: String = Fuzzy.normalize(label)
 
     val isPersonal: Boolean = user == Process.myUserHandle()
+
+    /** Paused, by NIHIL's menu or by Android's own wellbeing. */
+    val suspended: Boolean = info.applicationInfo.flags and ApplicationInfo.FLAG_SUSPENDED != 0
+
+    val paused: Boolean = quiet || suspended
+
+    val system: Boolean = info.applicationInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
 
     val canUninstall: Boolean = info.applicationInfo.flags.let {
         it and ApplicationInfo.FLAG_SYSTEM == 0 || it and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0

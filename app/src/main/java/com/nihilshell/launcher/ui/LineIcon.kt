@@ -21,7 +21,7 @@ class LineIcon(
         SEARCH, CHEVRON, UP, DOWN, SETTINGS, GEAR, LOCK, IMAGE, TORCH, WIFI, BLUETOOTH,
         BATTERY, SOUND, ALARM, INFO, TRASH, HIDE, PLUS, MINUS, CHECK, CLOSE, CALC, BOLT,
         ENTER, WEB, HOME, BELL, LAPTOP, PLAY, PAUSE, NEXT, PREVIOUS, TASKS, PENCIL, EXPAND, COLLAPSE,
-        SWAP, FILE, VIDEO, COPY, SHARE, SAVE, OPEN, DATA, PLANE, PIN, MOON, BELL_OFF, GREY,
+        SWAP, FILE, VIDEO, COPY, SHARE, SAVE, OPEN, DATA, PLANE, PIN, MOON, BELL_OFF, GREY, STOP,
     }
 
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -323,6 +323,7 @@ class LineIcon(
                     p.line(10f, 20.5f, 14f, 20.5f)
                     if (shape == Shape.BELL_OFF) p.line(4f, 4f, 20f, 20f)
                 }
+                Shape.STOP -> p.addRoundRect(RectF(6.5f, 6.5f, 17.5f, 17.5f), 2f, 2f, Path.Direction.CW)
                 Shape.DATA -> {
                     p.line(8.5f, 19f, 8.5f, 5f)
                     p.line(5f, 8.5f, 8.5f, 5f, 12f, 8.5f)

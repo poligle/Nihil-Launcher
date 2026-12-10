@@ -60,6 +60,10 @@
     <string name="menu_hide">Hide</string>
     <string name="menu_info">App info</string>
     <string name="menu_uninstall">Uninstall</string>
+    <string name="menu_pause">Pause</string>
+    <string name="menu_resume">Resume</string>
+    <string name="menu_force_stop">Force stop</string>
+    <string name="app_stopped">%1$s was stopped</string>
 
     <string name="settings_title">Settings</string>
     <string name="set_default">Home app</string>

@@ -60,6 +60,15 @@ class Prefs private constructor(context: Context) {
         get() = sp.getInt(GLASS_WALLPAPER, -1)
         set(value) = sp.edit().putInt(GLASS_WALLPAPER, value).apply()
 
+    /** The apps NIHIL's menu paused: only these are offered Resume. */
+    val paused: Set<String>
+        get() = sp.getStringSet(PAUSED, null)?.toSet() ?: emptySet()
+
+    fun paused(packageName: String, on: Boolean) {
+        val now = paused
+        if ((packageName in now) != on) sp.edit().putStringSet(PAUSED, if (on) now + packageName else now - packageName).apply()
+    }
+
     var wallpaperSeeded: Boolean
         get() = sp.getBoolean(SEEDED, false)
         set(value) = sp.edit().putBoolean(SEEDED, value).apply()
@@ -146,6 +155,7 @@ class Prefs private constructor(context: Context) {
         const val SEEDED = "wallpaper_seeded"
         const val GLASS = "glass"
         const val GLASS_WALLPAPER = "glass_wallpaper"
+        const val PAUSED = "paused"
         const val WEBS = "webs"
         const val COLOUR_BEFORE = "colour_before"
 

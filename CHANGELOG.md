@@ -1,5 +1,12 @@
 # Changelog
 
+- With Shizuku, an app's menu pauses an app that isn't the system's and resumes one NIHIL
+  paused, and force-stops it after a second tap, as uninstalling takes one: a paused app's
+  icon fades, as a paused work profile's did, and so does that of an app Android's own
+  wellbeing paused, which is resumed there; Android keeps it closed until it is resumed.
+  NIHIL, Shizuku, Settings and the root managers that start Shizuku again, the phone and the
+  installer are never offered, nor apps of a work profile; a pause or a stop that didn't
+  happen, by what Android says after it, says so. Without Shizuku the menu is as it was.
 - With write secure settings, the Accessibility switch in Settings turns NIHIL's own service
   on and off by itself, where it used to send you to Android's Accessibility and, for an
   APK, past the restricted setting: it adds NIHIL to the services that are on and takes

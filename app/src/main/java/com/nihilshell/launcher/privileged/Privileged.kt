@@ -46,6 +46,16 @@ object Privileged {
     /** From the Accessibility switch alone: NIHIL turns its own service on or off, when it may write secure settings. */
     fun lockService(context: Context, on: Boolean): Boolean = Secure.granted(context) && Secure.lockService(context, on)
 
+    /** Force stop, and pause where [Commands.offer] says, for an app of the main profile that isn't on the list NIHIL never touches. */
+    fun canAct(packageName: String, personal: Boolean) = shell && personal && Commands.actable(packageName)
+
+    fun forceStop(packageName: String, done: (Boolean) -> Unit) =
+        Shizuku.run(Commands.forceStop(packageName)) { done(it?.ok == true) }
+
+    /** [done] gets the state Android says the app is in after the command, null when it says none. */
+    fun pause(packageName: String, on: Boolean, done: (Boolean?) -> Unit) =
+        Shizuku.run(Commands.pause(packageName, on)) { done(if (it?.ok == true) Commands.suspended(it.out, packageName) else null) }
+
     fun way(context: Context, kind: Kind): Way =
         Switches.way(kind, Switches.Have(shell, Secure.granted(context), GlyphListener.bound))
 

@@ -51,6 +51,8 @@ import com.nihilshell.launcher.core.WebEntry
 import com.nihilshell.launcher.core.Webs
 import com.nihilshell.launcher.deck.Vector
 import com.nihilshell.launcher.system.Access
+import com.nihilshell.launcher.privileged.Commands
+import com.nihilshell.launcher.privileged.Privileged
 import com.nihilshell.launcher.system.Glyph
 import com.nihilshell.launcher.system.LockService
 import com.nihilshell.launcher.ui.AppMenu
@@ -526,12 +528,33 @@ class LauncherActivity :
         } else {
             items += AppMenu.Item(LineIcon.Shape.HIDE, getString(R.string.menu_hide)) { prefs.hide(entry.key) }
         }
+        val privileged = Privileged.canAct(entry.packageName, entry.isPersonal)
+        val offer = if (privileged) Commands.offer(entry.system, entry.suspended, entry.packageName in prefs.paused) else Commands.Offer.NONE
+        if (offer != Commands.Offer.NONE) {
+            val pause = offer == Commands.Offer.PAUSE
+            items += AppMenu.Item(
+                if (pause) LineIcon.Shape.PAUSE else LineIcon.Shape.PLAY,
+                getString(if (pause) R.string.menu_pause else R.string.menu_resume),
+            ) {
+                Privileged.pause(entry.packageName, pause) { now ->
+                    if (now != null) prefs.paused(entry.packageName, pause && now)
+                    if (now != pause) notice(getString(R.string.switch_failed, entry.label), wrong = true)
+                }
+            }
+        }
         items += AppMenu.Item(LineIcon.Shape.INFO, getString(R.string.menu_info)) {
             runCatching { Apps.showInfo(entry, Rect().also { from.getGlobalVisibleRect(it) }) }
         }
         if (entry.canUninstall) {
             items += AppMenu.Item(LineIcon.Shape.TRASH, getString(R.string.menu_uninstall), confirm = true) {
                 start(Apps.uninstallIntent(entry))
+            }
+        }
+        if (privileged) {
+            items += AppMenu.Item(LineIcon.Shape.STOP, getString(R.string.menu_force_stop), confirm = true) {
+                Privileged.forceStop(entry.packageName) { ok ->
+                    notice(getString(if (ok) R.string.app_stopped else R.string.switch_failed, entry.label), wrong = !ok)
+                }
             }
         }
         popup.show(

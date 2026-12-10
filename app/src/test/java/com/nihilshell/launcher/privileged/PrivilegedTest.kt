@@ -164,4 +164,46 @@ class PrivilegedTest {
         assertFalse(SecureList.has("null", nihil))
         assertFalse(SecureList.has("com.nihilshell.launcher/.system.LockServiceOld", nihil))
     }
+
+    @Test
+    fun appsAreStoppedAndPausedByTheirPackageAlone() {
+        assertArrayEquals(arrayOf("am", "force-stop", "--user", "current", "org.example.feed"), Commands.forceStop("org.example.feed"))
+        assertArrayEquals(arrayOf("pm", "suspend", "--user", "current", "org.example.feed"), Commands.pause("org.example.feed", true))
+        assertArrayEquals(arrayOf("pm", "unsuspend", "--user", "current", "org.example.feed"), Commands.pause("org.example.feed", false))
+        for (never in listOf(
+            "com.nihilshell.launcher", "moe.shizuku.privileged.api", "com.android.shell", "android", "com.android.systemui",
+            "com.android.settings", "com.android.phone", "com.android.packageinstaller", "com.google.android.packageinstaller",
+            "com.topjohnwu.magisk", "me.weishu.kernelsu", "me.bmax.apatch",
+        )) {
+            assertFalse(never, Commands.actable(never))
+            assertTrue(never, runCatching { Commands.forceStop(never) }.isFailure)
+            assertTrue(never, runCatching { Commands.pause(never, true) }.isFailure)
+        }
+        assertTrue(Commands.actable("org.example.feed"))
+        assertTrue(runCatching { Commands.forceStop("org.example.feed --user 0") }.isFailure)
+        assertTrue(runCatching { Commands.pause("-f", true) }.isFailure)
+    }
+
+    @Test
+    fun pauseAndResumeAreOfferedWhereTheyWork() {
+        assertEquals(Commands.Offer.PAUSE, Commands.offer(system = false, suspended = false, ours = false))
+        // The system's apps, updated or not, are never offered Pause.
+        assertEquals(Commands.Offer.NONE, Commands.offer(system = true, suspended = false, ours = false))
+        assertEquals(Commands.Offer.RESUME, Commands.offer(system = false, suspended = true, ours = true))
+        // Paused by Digital Wellbeing or anyone else: `pm unsuspend` as the shell wouldn't undo it.
+        assertEquals(Commands.Offer.NONE, Commands.offer(system = false, suspended = true, ours = false))
+        assertEquals(Commands.Offer.NONE, Commands.offer(system = true, suspended = true, ours = false))
+        assertEquals(Commands.Offer.PAUSE, Commands.offer(system = false, suspended = false, ours = true))
+    }
+
+    @Test
+    fun pausingSaysWhatItDid() {
+        assertNull(Commands.suspended("", "org.example.feed"))
+        assertEquals(true, Commands.suspended("Package org.example.feed new suspended state: true\n", "org.example.feed"))
+        assertEquals(false, Commands.suspended("Package org.example.feed new suspended state: false\n", "org.example.feed"))
+        assertNull(Commands.suspended("Package org.example.feedback new suspended state: true\n", "org.example.feed"))
+        assertNull(Commands.suspended("Package orgXexample.feed new suspended state: true\n", "org.example.feed"))
+        assertNull(Commands.suspended("java.lang.IllegalArgumentException: Unknown package\n", "org.example.feed"))
+        assertEquals(true, Commands.suspended("Package a.b new suspended state: false\nPackage org.example.feed new suspended state: true", "org.example.feed"))
+    }
 }

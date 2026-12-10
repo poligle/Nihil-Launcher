@@ -8,11 +8,14 @@
 | Swipe down         | The notification shade                                     |
 | Double tap         | Locks the phone (optional)                                 |
 | Hold empty space   | NIHIL wallpaper, Add a web, NIHIL settings                 |
-| Hold an app        | Its shortcuts, add to home, move, hide, app info, uninstall; on the home screen, move it to put the favourites in order |
+| Hold an app        | Its shortcuts, add to home, move, hide, app info, uninstall; with Shizuku, pause (not the system's apps) or resume (what NIHIL paused), and force stop; on the home screen, move it to put the favourites in order |
 | Hold a web         | Add to home, move, edit it with the pencil, remove         |
 | Home button        | Closes the drawer or a menu                                |
 
-Uninstall and remove, in these menus, take a second tap: the row turns red and says "Again to…".
+Uninstall, force stop and remove, in these menus, take a second tap: the row turns red and says "Again to…".
+
+A paused app stays paused if Shizuku stops; `adb shell pm unsuspend PACKAGE` resumes it from
+the computer. One Digital Wellbeing paused is resumed there.
 
 In the drawer, a downward drag closes it when the list is at the top; back does the same.
 

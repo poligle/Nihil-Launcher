@@ -12,7 +12,7 @@
 | Notification access, optional  | The light on the frame and the unread icons                       |
 | Accessibility, optional        | To lock the phone on a double tap, and the Glyph light over other apps |
 | `ACCESS_WIFI_STATE`, `ACCESS_NETWORK_STATE` | Whether Wi-Fi and mobile data are on, beside their switches |
-| Shizuku, optional (`moe.shizuku.manager.permission.API_V23`) | The switches NIHIL turns as the shell, and granting what is below in one tap |
+| Shizuku, optional (`moe.shizuku.manager.permission.API_V23`) | The switches NIHIL turns as the shell, pausing and force-stopping an app from its menu, and granting what is below in one tap |
 | `WRITE_SECURE_SETTINGS`, optional | Location, battery saver and greyscale, from their switches, and NIHIL's own accessibility service, from its switch; only adb or Shizuku can grant it |
 
 `INTERNET` reaches only the paired computer, over HTTPS pinned to its key; the webs'
@@ -28,8 +28,8 @@ listens to NIHIL's own windows; the light it draws is a window of its own that t
 touch, and is there only while the light runs.
 
 Shizuku, if it is installed and you give NIHIL access in its own dialog, runs as the shell
-only what you tap: a switch in the actions, or granting write secure settings and
-notification access. Each command
+only what you tap: a switch in the actions, pause, resume or force stop in an app's menu, or
+granting write secure settings and notification access. Each command
 goes as its words, never through a shell, and NIHIL asks Android for nothing hidden. Its
 server hands NIHIL its binder through `content://com.nihilshell.launcher.shizuku`, which
 only the shell can call. Write secure settings, once granted, stays until NIHIL is
