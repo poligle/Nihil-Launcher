@@ -307,10 +307,11 @@ class TasksActivity : Activity() {
 
     private fun showVector(animate: Boolean) {
         val item = Vector.waiting(this)
-        if (shown && item?.id == shownId) return
+        val key = Vector.held?.let { HELD + it.id } ?: item?.id
+        if (shown && key == shownId) return
         when {
             !animate || !shown -> render(item)
-            item == null -> content.animate().scaleX(0.25f).scaleY(0.25f).alpha(0f).setDuration(LEAVE)
+            key == null -> content.animate().scaleX(0.25f).scaleY(0.25f).alpha(0f).setDuration(LEAVE)
                 .setInterpolator(IN_CUBIC)
                 .withEndAction {
                     if (isDestroyed) return@withEndAction
@@ -339,6 +340,10 @@ class TasksActivity : Activity() {
         preview.setImageDrawable(null)
         preview.setPadding(0, 0, 0, 0)
         preview.visibility = View.VISIBLE
+        Vector.held?.let {
+            renderHeld(it)
+            return
+        }
         vectorTitle.visibility = if (item == null) View.GONE else View.VISIBLE
         vectorDetail.visibility = if (item == null || item.kind == "text") View.GONE else View.VISIBLE
         emptyKeys.visibility = if (item == null) View.VISIBLE else View.GONE
@@ -387,6 +392,35 @@ class TasksActivity : Activity() {
         tapDoes = labelOf(actionsOf(item.kind).first())
     }
 
+    /** What waits for the network, with its key to take it now. */
+    private fun renderHeld(waits: Vector.Held) {
+        shownId = HELD + waits.id
+        val shape = when (waits.kind) {
+            "image" -> LineIcon.Shape.IMAGE
+            "video" -> LineIcon.Shape.VIDEO
+            else -> LineIcon.Shape.FILE
+        }
+        preview.setImageDrawable(LineIcon(shape, Nihil.DIM))
+        preview.pad(dp(10))
+        vectorTitle.visibility = View.VISIBLE
+        vectorTitle.text = waits.name
+        vectorDetail.visibility = View.VISIBLE
+        vectorDetail.text = getString(R.string.vector_held, Formatter.formatShortFileSize(this, waits.size))
+        emptyKeys.visibility = View.GONE
+        itemKeys.visibility = View.VISIBLE
+        itemKeys.removeAllViews()
+        itemKeys.addView(vectorKey(getDrawable(R.drawable.mdi_download), R.string.vector_take) { take() }, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)))
+        box.contentDescription = listOf(getString(R.string.vector), waits.name.take(SPOKEN), vectorDetail.text).joinToString(", ")
+        tapDoes = R.string.vector_take
+    }
+
+    private fun take() {
+        val computer = DeckStore.get(this).computer?.name.orEmpty()
+        Vector.take(this) { got ->
+            if (!got && !isDestroyed) notice.show(getString(R.string.deck_unreachable_status, computer), wrong = true)
+        }
+    }
+
     private fun labelOf(action: String): Int = when (action) {
         "copy" -> R.string.vector_copy
         "save" -> R.string.vector_save
@@ -405,7 +439,7 @@ class TasksActivity : Activity() {
                 showVector(true)
                 box.lap()
             }
-            "used" -> showVector(true)
+            "used", "held" -> showVector(true)
             "sent" -> {
                 box.busy = false
                 box.lap()
@@ -419,7 +453,11 @@ class TasksActivity : Activity() {
 
     private fun tapVector() {
         val item = Vector.waiting(this)
-        if (item == null) pick() else act(actionsOf(item.kind).first())
+        when {
+            Vector.held != null -> take()
+            item == null -> pick()
+            else -> act(actionsOf(item.kind).first())
+        }
     }
 
     private fun act(action: String) {
@@ -729,5 +767,6 @@ class TasksActivity : Activity() {
         const val STATE_EDITING = "editing"
         const val STATE_EDITED = "edited"
         const val SPOKEN = 300
+        const val HELD = "held:"
     }
 }

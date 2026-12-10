@@ -45,8 +45,9 @@ while it is open. The apps come with the computer's icons; the webs are kept on 
   15 minutes, made from a key the computer gives only to paired devices (from the pin, with a
   computer not updated), and opens a channel to it with the same HTTPS on it, pinned the same. Nothing to pair in Android's settings; Android asks
   once for nearby devices. Slower than Wi-Fi: enough for the keys, the music and the trackpad,
-  but a big file to Vector takes minutes, and the phone says so before it goes. When the
-  computer isn't found, Vector's listening looks for it again only every ten minutes, and the
+  but a big file to Vector takes minutes, and the phone says so before it goes; one over 5 MB
+  from the computer waits in Vector's box for the network, unless **Download now** brings it
+  over Bluetooth. When the computer isn't found, Vector's listening looks for it again only every ten minutes, and the
   webs' icons never go this way. It needs NIHIL on the computer with **Without a network,
   over Bluetooth** on, in Preferences → Devices.
 

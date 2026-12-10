@@ -64,11 +64,12 @@ class DeckClient(private val computer: Computer, val token: String?) {
     fun listen(path: String, timeout: Int, context: Context? = null, background: Boolean = false): Reply? =
         each(true, context, Ask("GET", path, fields(token, null, -1), timeout.toLong(), timeout + CALL_TOTAL), if (background) Air.LATER else Air.NOW)
 
-    fun download(path: String, into: File, max: Long): Reply? = each(true, null, Ask("GET", path, fields(token, null, -1), 30000, receive = { head, input ->
+    /** A file from the computer; air, whether Bluetooth may carry it. */
+    fun download(path: String, into: File, max: Long, air: Boolean = true): Reply? = each(true, null, Ask("GET", path, fields(token, null, -1), 30000, receive = { head, input ->
         if (head.status != 200) return@Ask Reply(head.status, head.type, Http.body(input, head, MAX_REPLY))
         into.outputStream().use { output -> Http.copy(input, head, output, max) }
         Reply(head.status, head.type, ByteArray(0))
-    }))
+    }), if (air) Air.NOW else Air.NEVER)
 
     /** A file to the computer; what it answers before taking all of it (401, 409, 507) is read too. */
     fun upload(path: String, type: String, name: String, file: File, context: Context? = null): Reply? {

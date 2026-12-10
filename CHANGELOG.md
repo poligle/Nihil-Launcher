@@ -1,5 +1,9 @@
 # Changelog
 
+- What the computer sends to Vector that is bigger than 5 MB no longer comes over Bluetooth
+  by itself, minutes on the link the keys and the trackpad use: it waits in Vector's box, and
+  in a notification, with its size and **Download now**, and comes when the network answers.
+  A big one the network drops halfway isn't started again over Bluetooth either.
 - The first time NIHIL is the home app it no longer changes the wallpaper by itself: it asks,
   with **Use NIHIL's wallpaper** and **Keep mine**, and keeping yours, or closing the sheet,
   leaves it as it was. Where the keys of a sheet don't fit side by side they go one above

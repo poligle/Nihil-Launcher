@@ -255,6 +255,8 @@
     <string name="vector_saved">Guardado en Download/Vector</string>
     <string name="vector_no_save">No se ha podido guardar</string>
     <string name="vector_discard">Descartar</string>
+    <string name="vector_held">%1$s, esperando a la red</string>
+    <string name="vector_take">Descargar ya</string>
     <string name="confirm_to">Otra vez para %1$s</string>
     <string name="cancel">Cancelar</string>
     <string name="save">Guardar</string>

@@ -26,6 +26,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.text.format.Formatter
 import android.util.Size
 import com.nihilshell.launcher.R
 import com.nihilshell.launcher.TasksActivity
@@ -81,6 +82,24 @@ object Vector {
             get() = if (text.isNotEmpty()) text.trim().lineSequence().firstOrNull().orEmpty() else name
     }
 
+    /** Announced over Bluetooth and too big for it: it waits for the network, or for a tap. */
+    class Held(val id: String, val kind: String, val name: String, val size: Long, val from: String, val json: JSONObject)
+
+    /** What the computer says waits, and what the listening does with it. */
+    object Arrival {
+        enum class Step { NOTHING, CLEARED, HOLD, FETCH }
+
+        fun step(id: String, seen: String, size: Long, air: Boolean): Step = when {
+            id == seen -> Step.NOTHING
+            id.isEmpty() -> Step.CLEARED
+            air && !aired(size) && size <= MAX -> Step.HOLD
+            else -> Step.FETCH
+        }
+
+        /** Whether Bluetooth may carry it without being asked. */
+        fun aired(size: Long) = size <= SLOW
+    }
+
     enum class Outcome { SENT, EMPTY, BIG, UNREADABLE, UNPAIRED, UNREACHABLE, FORGOTTEN, OLDER, REFUSED, BUSY, FULL, STRANGER }
 
     @Volatile
@@ -89,6 +108,10 @@ object Vector {
 
     @Volatile
     var sending = false
+        private set
+
+    @Volatile
+    var held: Held? = null
         private set
 
     @Volatile
@@ -101,6 +124,7 @@ object Vector {
     private var thread: Thread? = null
     private var screen: BroadcastReceiver? = null
     private var loaded = false
+    private val fetching = Any()
 
     fun listen(listener: (String) -> Unit) {
         listeners += listener
@@ -232,7 +256,7 @@ object Vector {
                 pause(15 * 60_000L)
                 continue
             }
-            val since = seen(app)
+            val since = held?.id ?: seen(app)
             val client = DeckClient(computer, token)
             val last = computer.last
             val reply = client.listen("/v1/vector?since=${Uri.encode(since)}&wait=$WAIT", (WAIT + 15) * 1000, app.takeIf { failures % 4 == 3 }, background = true)
@@ -257,26 +281,69 @@ object Vector {
                         client.call("GET", DeckStore.STATE)?.takeIf { it.status == 200 }?.json?.let { store.learn(it, computer) }
                     }
                     val id = json.optString("id")
-                    when {
-                        id == since -> Unit
-                        id.isEmpty() -> see(app, id)
-                        fetch(app, client, computer, json) -> {
-                            missed = 0
-                            see(app, id)
+                    val size = json.optLong("size")
+                    if (id != held?.id) unhold(app)
+                    when (Arrival.step(id, seen(app), size, reply.air)) {
+                        Arrival.Step.NOTHING -> Unit
+                        Arrival.Step.CLEARED -> see(app, id)
+                        Arrival.Step.HOLD -> hold(app, computer, json)
+                        Arrival.Step.FETCH -> when {
+                            fetch(app, client, computer, json, Arrival.aired(size)) -> {
+                                missed = 0
+                                see(app, id)
+                            }
+                            ++missed >= 3 -> {
+                                missed = 0
+                                unhold(app)
+                                see(app, id)
+                            }
+                            else -> pause(30_000L)
                         }
-                        ++missed >= 3 -> {
-                            missed = 0
-                            see(app, id)
-                        }
-                        else -> pause(30_000L)
                     }
                 }
             }
         }
     }
 
-    private fun fetch(app: Context, client: DeckClient, computer: Computer, json: JSONObject): Boolean {
+    private fun hold(app: Context, computer: Computer, json: JSONObject) {
         val id = json.optString("id")
+        if (held?.id == id) return
+        val kind = json.optString("kind").takeIf { it in KINDS } ?: "file"
+        val waits = Held(id, kind, Names.file(json.optString("name"), kind), json.optLong("size"), computer.name, json)
+        held = waits
+        emit("held")
+        val age = json.optLong("now") - json.optLong("time")
+        if (watching == 0 && age in 0..FRESH) notifyHeld(app, waits)
+    }
+
+    private fun unhold(app: Context) {
+        if (held == null) return
+        held = null
+        app.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION + 2)
+        emit("held")
+    }
+
+    /** What waits for the network, now, over Bluetooth if that is what there is; done says whether it came. */
+    fun take(context: Context, done: (Boolean) -> Unit = {}) {
+        val app = context.applicationContext
+        val waits = held ?: return
+        Thread({
+            val store = DeckStore.get(app)
+            val computer = store.computer
+            val token = store.token()
+            val got = computer != null && token != null && fetch(app, DeckClient(computer, token), computer, waits.json, air = true)
+            if (got) see(app, waits.id)
+            main.post { done(got) }
+        }, "vector-take").start()
+    }
+
+    private fun fetch(app: Context, client: DeckClient, computer: Computer, json: JSONObject, air: Boolean): Boolean {
+        synchronized(fetching) { return fetchOne(app, client, computer, json, air) }
+    }
+
+    private fun fetchOne(app: Context, client: DeckClient, computer: Computer, json: JSONObject, air: Boolean): Boolean {
+        val id = json.optString("id")
+        if (received?.id == id && received?.file?.isFile == true) return true
         val kind = json.optString("kind").takeIf { it in KINDS } ?: "file"
         val mime = Names.mime(json.optString("mime"))
         val name = Names.file(json.optString("name"), kind)
@@ -284,7 +351,7 @@ object Vector {
         val folder = folder(app).apply { mkdirs() }
         val part = File(folder, ".part")
         emit("receiving")
-        val reply = client.download("/v1/vector/data?id=${Uri.encode(id)}", part, MAX)
+        val reply = client.download("/v1/vector/data?id=${Uri.encode(id)}", part, MAX, air)
         if (reply?.status != 200) {
             part.delete()
             emit("missed")
@@ -302,6 +369,10 @@ object Vector {
             val meta = JSONObject().put("id", id).put("kind", kind).put("name", name).put("mime", mime).put("from", computer.name)
             meta(app).writeText(meta.toString())
             Item(id, kind, name, mime, computer.name, file).also { received = it }
+        }
+        if (held?.id == id) {
+            held = null
+            app.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION + 2)
         }
         emit("received")
         val age = json.optLong("now") - json.optLong("time")
@@ -333,6 +404,22 @@ object Vector {
             "text" -> builder.setStyle(Notification.BigTextStyle().bigText(text))
         }
         manager.notify(NOTIFICATION, builder.build())
+    }
+
+    private fun notifyHeld(app: Context, waits: Held) {
+        val manager = channel(app) ?: return
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val open = PendingIntent.getActivity(app, 0, Intent(app, TasksActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
+        val take = PendingIntent.getBroadcast(app, 3, Intent(app, VectorAction::class.java).setAction(VectorAction.TAKE), flags)
+        val builder = Notification.Builder(app, CHANNEL)
+            .setSmallIcon(R.drawable.mdi_swap)
+            .setContentTitle(waits.name)
+            .setContentText(app.getString(R.string.vector_held, Formatter.formatShortFileSize(app, waits.size)))
+            .setContentIntent(open)
+            .setOnlyAlertOnce(true)
+            .setPublicVersion(bare(app, waits.from))
+            .addAction(action(app, R.drawable.mdi_download, R.string.vector_take, take))
+        manager.notify(NOTIFICATION + 2, builder.build())
     }
 
     /** With the phone locked, only who sent it; its keys ask for the phone to be unlocked first. */
@@ -430,6 +517,8 @@ object Vector {
     }
 
     fun forget(context: Context) {
+        held = null
+        context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION + 2)
         synchronized(this) {
             folder(context).deleteRecursively()
             received = null

@@ -27,6 +27,7 @@ class VectorAction : BroadcastReceiver() {
                 }, "vector-save").start()
             }
             SHARED -> Vector.use(app)
+            TAKE -> Vector.take(app)
         }
     }
 
@@ -34,5 +35,6 @@ class VectorAction : BroadcastReceiver() {
         const val COPY = "com.nihilshell.launcher.vector.COPY"
         const val SAVE = "com.nihilshell.launcher.vector.SAVE"
         const val SHARED = "com.nihilshell.launcher.vector.SHARED"
+        const val TAKE = "com.nihilshell.launcher.vector.TAKE"
     }
 }
