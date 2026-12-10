@@ -15,6 +15,10 @@ Wear OS takes it). Copy it to the phone and tap **Paste invitation** on the pair
 pairs once and for a few minutes, and the computer still asks you to allow the phone; anything
 the invitation went through saw its code until then.
 
+The phone is the deck of one computer at a time: paired with another, or with the same one
+again, it lets the one before go, and tells that computer so if it answers. A computer can
+have several decks.
+
 <p align="center">
   <img src="screens/deck-music.webp" width="420" alt="The deck in landscape, its first workspace: the cover of what plays on the computer, its keys, and the volume in dots beside it.">&nbsp;
   <img src="screens/deck-apps.webp" width="420" alt="The deck's second workspace: the computer's apps with their icons, and the webs kept on the phone with their favicons.">

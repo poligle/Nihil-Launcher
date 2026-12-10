@@ -1,5 +1,8 @@
 # Changelog
 
+- The phone is the deck of one computer at a time, and now says so: paired with another, or
+  with the same one again, it lets the one before go and tells that computer, if it answers,
+  where it used to keep the phone among its devices for 90 days.
 - What the computer sends to Vector that is bigger than 5 MB no longer comes over Bluetooth
   by itself, minutes on the link the keys and the trackpad use: it waits in Vector's box, and
   in a notification, with its size and **Download now**, and comes when the network answers.

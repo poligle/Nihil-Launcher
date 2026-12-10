@@ -120,6 +120,15 @@ class DeckStore private constructor(private val app: Context) {
         JSONObject(sp.getString(COMPUTER, null) ?: return null).let { it.getString("pin") + " " + it.getString("device") }
     }.getOrNull()
 
+    /** Paired anew, with one computer at a time: the one before is let go here, and given back with its token to be told so. */
+    fun paired(computer: Computer, token: String): Pair<Computer, String>? {
+        val before = synchronized(this) { this.computer?.let { kept -> token()?.let { kept to it } } }
+        save(computer, token)
+        Vector.forget(app)
+        if (before != null) DeckCache.dir(app).deleteRecursively()
+        return before
+    }
+
     /** Forgotten here or by the computer (a 401): token, Vector and icons go; not for an older pairing's token. */
     fun unpaired(token: String?): Boolean {
         synchronized(this) {

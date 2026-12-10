@@ -47,6 +47,7 @@ import com.nihilshell.launcher.ui.lp
 import com.nihilshell.launcher.ui.mono
 import com.nihilshell.launcher.ui.rounded
 import com.nihilshell.launcher.ui.text
+import org.json.JSONObject
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -374,9 +375,11 @@ class DeckScanActivity : Activity() {
             val result = DeckClient.pair(invitation, device)
             // The computer has the phone now: kept even if this screen is gone.
             if (result is DeckClient.Pairing.Paired) {
-                DeckStore.get(app).save(result.computer, result.token)
-                Vector.forget(app)
+                val before = DeckStore.get(app).paired(result.computer, result.token)
                 Vector.start(app)
+                before?.let { (computer, token) ->
+                    Thread({ DeckClient(computer, token).call("POST", "/v1/unpair", JSONObject()) }, "deck-unpair").start()
+                }
             }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
