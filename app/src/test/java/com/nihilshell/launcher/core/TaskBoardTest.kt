@@ -110,4 +110,20 @@ class TaskBoardTest {
         assertEquals(listOf("z", "x", "y"), TaskBoard.merge(board, Board(), now + 10).cards.map { it.id })
         assertEquals(now + 9, TaskBoard.latest(board))
     }
+
+    @Test
+    fun onlyTheNewestRemovalsTheComputerTakes() {
+        // 9,999 recent, two tied after them (the lower id stays, as on the desktop), and an oldest.
+        val removed = HashMap<String, Long>()
+        for (i in 0 until TaskBoard.REMOVED_MAX - 1) removed["n$i"] = now - i
+        removed["t2"] = now - 20_000
+        removed["t1"] = now - 20_000
+        removed["old"] = now - 30_000
+        val merged = TaskBoard.merge(Board(removed = removed), Board(), now + 1)
+        assertEquals(TaskBoard.REMOVED_MAX, merged.removed.size)
+        assertTrue("t1" in merged.removed && "n9998" in merged.removed)
+        assertTrue("t2" !in merged.removed && "old" !in merged.removed)
+        val few = mapOf("a" to now, "b" to now - 1)
+        assertSame(few, TaskBoard.newest(few))
+    }
 }

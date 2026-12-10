@@ -4,6 +4,7 @@ object TaskBoard {
     const val COLUMNS = 3
     const val MAX_TEXT = 160
     const val KEEP_REMOVED = 60L * 24 * 60 * 60 * 1000
+    const val REMOVED_MAX = 10_000
 
     data class Card(
         val id: String,
@@ -34,7 +35,14 @@ object TaskBoard {
                 removed[id] = gone
             }
         }
-        return Board(ordered(cards), removed)
+        return Board(ordered(cards), newest(removed))
+    }
+
+    /** The newest [REMOVED_MAX] removals, as the desktop keeps them: past them the computer refuses the board. */
+    fun newest(removed: Map<String, Long>): Map<String, Long> {
+        if (removed.size <= REMOVED_MAX) return removed
+        return removed.entries.sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key })
+            .take(REMOVED_MAX).associate { it.key to it.value }
     }
 
     private fun combine(x: Card, y: Card): Card {

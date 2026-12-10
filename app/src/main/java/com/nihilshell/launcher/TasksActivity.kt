@@ -30,6 +30,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.nihilshell.launcher.core.Order
+import com.nihilshell.launcher.core.SyncGate
 import com.nihilshell.launcher.core.TaskBoard
 import com.nihilshell.launcher.deck.DeckClient
 import com.nihilshell.launcher.deck.DeckStore
@@ -64,6 +65,9 @@ import com.nihilshell.launcher.ui.rounded
 import com.nihilshell.launcher.ui.ripple
 import com.nihilshell.launcher.ui.text
 import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 class TasksActivity : Activity() {
     private lateinit var tasks: TasksStore
@@ -90,8 +94,8 @@ class TasksActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
     private val syncSoon = Runnable { sync() }
+    private val gate = SyncGate()
     private var column = 0
-    private var syncing = false
     private var visible = false
     private var sheet: Sheet? = null
     private var editing: Pair<String, EditText>? = null
@@ -199,6 +203,8 @@ class TasksActivity : Activity() {
 
     override fun onStop() {
         visible = false
+        // Changed just before leaving: it goes now, not when Tasks opens again.
+        if (gate.dirty) sync()
         Vector.unlisten(vector)
         // With no one listening the lap would run on unseen; onStart puts it back.
         box.busy = false
@@ -650,6 +656,7 @@ class TasksActivity : Activity() {
 
     private fun changed() {
         refresh()
+        gate.changed()
         main.removeCallbacks(syncSoon)
         main.postDelayed(syncSoon, 600)
     }
@@ -672,19 +679,28 @@ class TasksActivity : Activity() {
             status.note(getString(R.string.tasks_local))
             return
         }
-        if (syncing) return
-        syncing = true
+        if (!gate.start()) return
+        main.removeCallbacks(syncSoon)
         status.busy(getString(R.string.tasks_syncing))
         val body = tasks.json()
-        worker.execute {
+        val app = applicationContext
+        SENDER.execute {
             val client = DeckClient(computer, store.token())
-            val reply = client.call("POST", "/v1/tasks", body, this)
+            val reply = client.call("POST", "/v1/tasks", body, app)
             store.save(computer)
             if (reply?.status == 401) store.unpaired(client.token)
             main.post {
-                syncing = false
-                if (isDestroyed) return@post
                 val json = reply?.json
+                val took = reply?.status == 200 && json != null
+                if (took) tasks.received(json)
+                val again = gate.done(took)
+                if (took && !isDestroyed) refresh()
+                // What changed while it went goes now, with Tasks closed too.
+                if (again) {
+                    sync()
+                    return@post
+                }
+                if (isDestroyed) return@post
                 when {
                     reply == null -> status.wrong(getString(R.string.tasks_offline, computer.name))
                     reply.stranger -> status.wrong(getString(R.string.deck_stranger, computer.name))
@@ -692,11 +708,9 @@ class TasksActivity : Activity() {
                         status.wrong(getString(R.string.deck_forgotten, computer.name))
                         box.visibility = View.GONE
                     }
-                    reply.status == 200 && json != null -> {
-                        tasks.received(json)
-                        status.note(getString(R.string.tasks_synced, computer.name))
-                        refresh()
-                    }
+                    took -> status.note(getString(R.string.tasks_synced, computer.name))
+                    // The computer read the board and won't take it: sending it again changes nothing.
+                    reply.status == 400 -> status.wrong(getString(R.string.deck_refused, computer.name))
                     else -> status.wrong(getString(R.string.tasks_offline, computer.name))
                 }
             }
@@ -706,6 +720,8 @@ class TasksActivity : Activity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean = escape(event) { finish() } || super.onKeyDown(keyCode, event)
 
     private companion object {
+        // Its own thread, for the whole app: a send begun as Tasks closes still ends, and one for what changed meanwhile follows it.
+        val SENDER = ThreadPoolExecutor(0, 1, 30, TimeUnit.SECONDS, LinkedBlockingQueue())
         const val REQUEST_PICK = 11
         const val LEAVE = 300L
         const val STATE_COLUMN = "column"

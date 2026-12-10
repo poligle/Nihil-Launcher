@@ -1,5 +1,10 @@
 # Changelog
 
+- Tasks: a change made while the board is on its way to the computer, or just before
+  leaving Tasks, goes right after, where it waited until Tasks opened again with the status
+  saying it was synced. The phone keeps the newest 10,000 removals, as the desktop does, so
+  a board used for long is no longer refused, and one the computer won't take says so
+  rather than that it doesn't answer.
 - The drawer follows the phone's language as soon as it changes, its names and their order,
   where it kept the old ones until an app was installed; in landscape it keeps clear of the
   three-button bar and the camera's cutout at the sides. Android asks to let NIHIL notify
