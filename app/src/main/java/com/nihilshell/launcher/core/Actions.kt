@@ -123,7 +123,7 @@ object Actions {
             Action(WALLPAPER, s(R.string.act_wallpaper), "wallpaper fondo studio estudio led", LineIcon.Shape.IMAGE) {
                 s(R.string.hint_studio)
             },
-            Action(NIHIL, s(R.string.act_nihil), "nihil settings ajustes launcher", LineIcon.Shape.SETTINGS) { "" },
+            Action(NIHIL, s(R.string.act_nihil), "nihil settings preferences ajustes preferencias launcher", LineIcon.Shape.SETTINGS) { "" },
             Action(DECK, s(R.string.deck_title), "deck ordenador computer pc portatil laptop escritorio desktop remote mando", LineIcon.Shape.LAPTOP) {
                 s(R.string.hint_deck)
             },

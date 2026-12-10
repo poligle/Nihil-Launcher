@@ -640,11 +640,11 @@ class TasksActivity : Activity() {
     }
 
     private fun menu(card: TaskBoard.Card, from: View) {
-        val names = listOf(R.string.tasks_todo, R.string.tasks_doing, R.string.tasks_done)
         val items = ArrayList<AppMenu.Item>()
-        for (to in 0 until TaskBoard.COLUMNS) {
-            if (to == card.column) continue
-            items += AppMenu.Item(LineIcon.Shape.TASKS, getString(R.string.tasks_move, getString(names[to]))) {
+        for (to in listOf(card.column - 1, card.column + 1)) {
+            if (to !in 0 until TaskBoard.COLUMNS) continue
+            val label = if (to < card.column) R.string.tasks_move_left else R.string.tasks_move_right
+            items += AppMenu.Item(LineIcon.Shape.TASKS, getString(label)) {
                 tasks.move(card.id, to)
                 changed()
             }

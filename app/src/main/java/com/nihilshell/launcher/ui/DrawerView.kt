@@ -353,7 +353,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
         waiting = false
         val result = Search.run(q, apps, hidden, actions, ::calculate)
         count.text = when (result.mode) {
-            Search.Mode.APPS -> context.getString(R.string.apps_count, apps.count { it is AppEntry && it.key !in hidden })
+            Search.Mode.APPS -> apps.count { it is AppEntry && it.key !in hidden }.let { context.resources.getQuantityString(R.plurals.apps_count, it, it) }
             Search.Mode.ACTIONS -> context.getString(R.string.mode_actions)
             Search.Mode.CALCULATOR -> context.getString(R.string.mode_calculator)
             Search.Mode.SEARCH -> context.resources.getQuantityString(R.plurals.results, result.matches, result.matches)

@@ -111,13 +111,9 @@ class WallpaperActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(28), 0, dp(28), 0)
-            addView(text(getString(R.string.studio_empty), Nihil.Text.BODY, Nihil.DIM, Nihil.fonts(this@WallpaperActivity).sans).apply {
-                gravity = Gravity.CENTER
-                setLineSpacing(dp(4f), 1f)
-            })
             addView(KeyButton(this@WallpaperActivity, getString(R.string.studio_pick), accent = true).apply {
                 setOnClickListener { pick() }
-            }, llp(WRAP, WRAP).apply { topMargin = dp(22) })
+            }, llp(WRAP, WRAP))
         }
         stage.addView(empty, lp(MATCH, MATCH))
         column.addView(stage, llp(MATCH, 0, 1f).apply {
@@ -140,7 +136,7 @@ class WallpaperActivity : Activity() {
         val apply = KeyButton(this, getString(R.string.studio_apply_button), accent = true)
         applyKey = apply
         apply.setOnClickListener {
-            AppMenu(this).show(anchor = apply, title = getString(R.string.studio_where), items = listOf(
+            AppMenu(this).show(anchor = apply, title = getString(R.string.studio_apply), items = listOf(
                 AppMenu.Item(LineIcon.Shape.HOME, getString(R.string.apply_home)) { apply(WallpaperManager.FLAG_SYSTEM) },
                 AppMenu.Item(LineIcon.Shape.LOCK, getString(R.string.apply_lock)) { apply(WallpaperManager.FLAG_LOCK) },
                 AppMenu.Item(LineIcon.Shape.IMAGE, getString(R.string.apply_both)) {

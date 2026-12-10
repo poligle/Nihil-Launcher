@@ -669,7 +669,11 @@ class LauncherActivity :
         val inMs = next.triggerTime - System.currentTimeMillis()
         val skeleton = (if (DateFormat.is24HourFormat(this)) "Hm" else "hm").let { if (inMs > DAY) "EEE$it" else it }
         val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), skeleton)
-        return SimpleDateFormat(pattern, Locale.getDefault()).format(next.triggerTime).replace(".", "")
+        val text = SimpleDateFormat(pattern, Locale.getDefault()).format(next.triggerTime)
+        if (inMs <= DAY) return text
+        // Only the abbreviated day loses its full stop, not the "a. m." of a 12 hour clock.
+        val day = SimpleDateFormat("EEE", Locale.getDefault()).format(next.triggerTime)
+        return text.replace(day, day.removeSuffix("."))
     }
 
     override fun onUnread(packages: List<String>) {

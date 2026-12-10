@@ -8,6 +8,7 @@ import android.graphics.RectF
 import android.view.RoundedCorner
 import android.view.View
 import android.view.WindowManager
+import com.nihilshell.launcher.R
 import com.nihilshell.launcher.ui.Halo
 
 class HaloOverlay(private val service: AccessibilityService) {
@@ -41,7 +42,7 @@ class HaloOverlay(private val service: AccessibilityService) {
         ).apply {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             fitInsetsTypes = 0
-            title = "NIHIL Glyph light"
+            title = service.getString(R.string.glyph_service_label)
         }
         val view = Ring(service)
         return runCatching { manager.addView(view, params) }.map { view.also { ring = it } }.getOrNull()
