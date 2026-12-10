@@ -1,4 +1,4 @@
-# Gestures, search and settings
+# Gestures, search and preferences
 
 ## Gestures
 
@@ -7,9 +7,9 @@
 | Swipe up           | The drawer, following your finger                          |
 | Swipe down         | The notification shade                                     |
 | Double tap         | Locks the phone (optional)                                 |
-| Hold empty space   | NIHIL wallpaper, Add a web, NIHIL settings                 |
+| Hold empty space   | NIHIL wallpaper, Add a site, NIHIL preferences                 |
 | Hold an app        | Its shortcuts, add to home, move, hide, app info, uninstall; with Shizuku, pause (not the system's apps) or resume (what NIHIL paused), and force stop; on the home screen, move it to put the favourites in order |
-| Hold a web         | Add to home, move, edit it with the pencil, remove         |
+| Hold a site        | Add to home, move, edit it with the pencil, remove         |
 | Home button        | Closes the drawer or a menu                                |
 
 Uninstall, force stop and remove, in these menus, take a second tap: the row turns red and says "Again to…".
@@ -25,7 +25,7 @@ In the drawer, a downward drag closes it when the list is at the top; back does 
 |----------------------|------------------------------------------------------------------------|
 | A letter or a number | On the home screen, opens the drawer with it in the search             |
 | Search, All apps     | Open the drawer                                                        |
-| Menu                 | NIHIL wallpaper, Add a web, NIHIL settings                             |
+| Menu                 | NIHIL wallpaper, Add a site, NIHIL preferences                             |
 | Esc                  | Closes the drawer, a menu or a sheet, and leaves a page (in the deck, full screen first) |
 | Arrows, Tab, Enter   | Go through what can be used, ringed in ink, and use it                 |
 
@@ -33,7 +33,7 @@ With a keyboard attached, the one on the screen stays away.
 
 With TalkBack or Switch Access, **All apps** waits at the bottom of the home screen and opens
 the drawer. Its actions, and the clock card's, reach what the swipe and holding the home
-screen do: Search, Computer, Tasks, NIHIL wallpaper, Add a web and NIHIL settings.
+screen do: Search, Computer, Tasks, NIHIL wallpaper, Add a site and NIHIL preferences.
 
 Two things need sight: the deck's trackpad, and pairing by the QR. Pairing can go without the
 camera, by pasting the computer's invitation ([the deck](deck.md)).
@@ -42,14 +42,14 @@ camera, by pasting the computer's invitation ([the deck](deck.md)).
 
 | Type           | Gets                                                                 |
 |----------------|----------------------------------------------------------------------|
-| *(empty)*      | Every app and web, alphabetically, in a grid                         |
+| *(empty)*      | Every app and site, alphabetically, in a grid                         |
 | `camara`       | *Cámara*: accents and case don't matter                              |
-| `yout`         | A web kept on the phone, by its name or by its address               |
+| `yout`         | A site kept on the phone, by its name or by its address               |
 | `settings`     | *Ajustes*, through its package name (`com.android.settings`)         |
 | `lin`          | Apps and actions together: here, the torch                           |
 | `12*7`         | A sum is recognised on its own; enter copies the result              |
 | `10 km to mi`  | So is a conversion, of units or into hex, bin and oct                |
-| `> `           | The actions: torch, the [switches](#switches), sound, battery, alarms, lock, studio, settings |
+| `> `           | The actions: torch, the [switches](#switches), sound, battery, alarms, lock, studio, preferences |
 | `= `           | The calculator, [below](#the-calculator)                             |
 | No match       | *Search the web for…*, in your own browser                           |
 
@@ -67,7 +67,7 @@ without what it needs, it opens the panel or the setting, as it says.
 | Mobile data      | Shizuku (phones only)                                         | Internet panel     |
 | Aeroplane mode   | Shizuku                                                       | Its setting        |
 | Location         | Write secure settings, or Shizuku                             | Its setting        |
-| Do not disturb   | Shizuku, or the notification access the Glyph light has      | Sound panel        |
+| Do not disturb   | Shizuku, or the notification access the light on the edge has      | Sound panel        |
 | Battery saver    | Write secure settings, or Shizuku                             | Its setting        |
 | Dark theme       | Shizuku                                                       | Display settings   |
 | Greyscale        | Write secure settings, or Shizuku                             | Not shown          |
@@ -101,23 +101,23 @@ As near the desktop's (qalc) as one Kotlin file gets, comma or point for decimal
 Spanish names work too: `deriva`, `integra`, `resuelve`, `suma`, `producto`, `límite`. No
 currencies: they would need the internet.
 
-### Webs
+### Sites
 
-<img align="right" src="screens/menu.webp" width="220" alt="The home screen held: over the clock's card, the menu with NIHIL wallpaper, Add a web and NIHIL settings, each with its icon.">
+<img align="right" src="screens/menu.webp" width="220" alt="The home screen held: over the clock's card, the menu with NIHIL wallpaper, Add a site and NIHIL preferences, each with its icon.">
 
-Hold the home screen → **Add a web**, or share a page from a browser to **Add to NIHIL**:
-its address and, if you like, a name. A web waits in the drawer among the apps, by its name,
+Hold the home screen → **Add a site**, or share a page from a browser to **Add to NIHIL**:
+its address and, if you like, a name. A site waits in the drawer among the apps, by its name,
 and search finds it by its name or by its address. Hold it to put it on the home screen, to
 write it again with the pencil or to remove it.
 
-It opens in Chrome, or in the phone's browser without it, each web in a tab of its own that
+It opens in Chrome, or in the phone's browser without it, each site in a tab of its own that
 opening it again goes back to. Its icon comes from your computer when the phone is paired
-as a deck, as the deck's webs' do, so the phone still talks to no one else; without one, it
+as a deck, as the deck's sites' do, so the phone still talks to no one else; without one, it
 has its letter.
 
 <br clear="right">
 
-## Settings
+## Preferences
 
 Open **NIHIL** from the app list, the gear in the drawer, or hold the home screen.
 
@@ -127,13 +127,14 @@ Open **NIHIL** from the app list, the gear in the drawer, or hold the home scree
 | Icons                           | Mono    | `mono` themed icons in ink, `grey`, or `colour`                   |
 | Icons in favourites             | On      | Icons next to the favourites, or names alone                      |
 | Dim the wallpaper               | Off     | A dark veil over any wallpaper                                    |
+| Smoked glass                    | Off     | The frame and every surface as dark glass                         |
 | NIHIL wallpaper                 |         | The studio                                                        |
 | Keyboard when the drawer opens  | On      | Type straight away, or browse first                               |
 | Language                        |         | Android 13 and later: English or Spanish, whatever the phone speaks |
 | Computer                        |         | The deck: pair with NIHIL on your computer                        |
 | Screen on in the deck           | Off     | This phone's screen doesn't turn off while the deck is open       |
-| Glyph light                     | On      | The light on the frame and the unread icons (needs notification access); over other apps too with Accessibility |
-| Accessibility                   | Off     | The double tap to lock, and the Glyph light over other apps: NIHIL's accessibility service, which reads nothing; with write secure settings the switch turns it on and off itself |
+| Light on the edge               | On      | The light on the frame and the unread icons (needs notification access); over other apps too with Accessibility |
+| Accessibility                   | Off     | The double tap to lock, and the light on the edge over other apps: NIHIL's accessibility service, which reads nothing; with write secure settings the switch turns it on and off itself |
 | Shizuku                         |         | Whether it runs and NIHIL has access; a tap asks for it, or opens Shizuku when it is stopped |
 | Secure settings                 |         | Whether NIHIL has write secure settings; with Shizuku, **Grant** gives it and notification access |
 | Hidden apps                     |         | Show them in the list again                                       |

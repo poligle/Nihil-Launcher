@@ -6,17 +6,19 @@
 | `EXPAND_STATUS_BAR`            | Swipe down for the notifications                                  |
 | `REQUEST_DELETE_PACKAGES`      | "Uninstall" in the app menu                                       |
 | `INTERNET`                     | The deck, only ever to the computer it was paired with            |
+| `POST_NOTIFICATIONS`           | What came over Vector, and that something was or wasn't sent      |
 | `CAMERA`                       | The deck, to read the computer's pairing QR                       |
 | `BLUETOOTH_SCAN`               | The deck, to find the paired computer when no network reaches it  |
 | `BLUETOOTH_CONNECT`            | The deck, to open a channel to that computer                      |
 | Notification access, optional  | The light on the frame and the unread icons                       |
-| Accessibility, optional        | To lock the phone on a double tap, and the Glyph light over other apps |
+| Accessibility, optional        | To lock the phone on a double tap, and the light on the edge over other apps |
 | `ACCESS_WIFI_STATE`, `ACCESS_NETWORK_STATE` | Whether Wi-Fi and mobile data are on, beside their switches |
 | Shizuku, optional (`moe.shizuku.manager.permission.API_V23`) | The switches NIHIL turns as the shell, pausing and force-stopping an app from its menu, and granting what is below in one tap |
 | `WRITE_SECURE_SETTINGS`, optional | Location, battery saver and greyscale, from their switches, and NIHIL's own accessibility service, from its switch; only adb or Shizuku can grant it |
 
-`INTERNET` reaches only the paired computer, over HTTPS pinned to its key; the webs'
-icons come through it too. The camera's frames never leave the phone: NIHIL reads the QR
+`INTERNET` reaches only the paired computer, over HTTPS pinned to its key; the sites'
+icons come through it too. Pairing tells the computer this phone's name; when its addresses don't answer, the phone asks the
+local network for it (mDNS). The camera's frames never leave the phone: NIHIL reads the QR
 itself. The clipboard is read only when you ask: Vector's paste, and Paste invitation when
 pairing. Bluetooth is for the same computer, when its addresses don't answer: the phone looks
 only for the UUIDs its key makes, a key it gives paired devices alone and the phone keeps

@@ -9,7 +9,7 @@
    apps → Home app.
 
 The light on the frame needs notification access; the double tap, and the same light over
-other apps, the accessibility service. NIHIL's settings take you to both. The first time
+other apps, the accessibility service. NIHIL's preferences take you to both. The first time
 NIHIL is the home app it asks whether to put on its own wallpaper, the night in LEDs, as
 the desktop starts, or keep yours; the studio changes it. Installed from an APK file,
 Android 13 and later may grey them out as a *restricted setting*: App info → ⋮ → **Allow restricted
@@ -19,7 +19,7 @@ NIHIL's Accessibility switch turns the service on by itself.
 ## Grant once from the computer
 
 What Android lets only the shell grant, the computer grants over adb, once: write secure
-settings, which NIHIL's switches use, and notification access for the Glyph light, with no
+settings, which NIHIL's switches use, and notification access for the light on the edge, with no
 restricted setting in the way. With the phone on wireless debugging, from this repository
 inside `nix develop`:
 
@@ -30,7 +30,7 @@ tools/phone grant
 ```
 
 It lasts until NIHIL is uninstalled. With [Shizuku](https://shizuku.rikka.app) running on the
-phone, Settings → **Shizuku** gives NIHIL access, and **Grant**, beside Secure settings, does
+phone, Preferences → **Shizuku** gives NIHIL access, and **Grant**, beside Secure settings, does
 the same in one tap.
 
 ## Build

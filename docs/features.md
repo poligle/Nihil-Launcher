@@ -9,17 +9,17 @@
 - **The desktop's clock.** A black card with the time in dots, the day and the date; under a
   hairline, the battery as ten LEDs (red at 15 % when it isn't charging), the next alarm and
   the apps with unread notifications.
-- **The Glyph light.** With notification access, the desktop's light runs once round the
+- **The light on the edge.** With notification access, the desktop's light runs once round the
   frame for every notification, twice and in red for a call or an alarm, and climbs from the
   bottom when the charger goes in. With the accessibility service, round the screen's own
   corners over any app.
-- **The deck.** Paired with NIHIL on your computer, the phone opens its apps and webs, plays
+- **The deck.** Paired with NIHIL on your computer, the phone opens its apps and sites, plays
   its music, turns its volume, locks it and is its trackpad, with the desktop's own gestures.
   The desktop's kanban comes along, in sync, and Vector carries a text, a picture, a video or
   any file either way. [More](deck.md).
-- **Webs, as apps.** Add one from the home screen's menu or a browser's share sheet: it
+- **Sites, as apps.** Add one from the home screen's menu or a browser's share sheet: it
   waits in the drawer among the apps, goes on the home screen like them, and opens in Chrome
-  in a tab of its own. [More](reference.md#webs).
+  in a tab of its own. [More](reference.md#sites).
 - **One field.** Apps, actions and sums in a single search, accents and case ignored;
   `>` for actions, `=` for a calculator near the desktop's qalc: units, bases, percentages,
   derivatives, integrals and equations.
@@ -32,7 +32,7 @@
   not disturb, battery saver, dark theme and greyscale, after a `>`: a tap turns them on or
   off where you are and the drawer closes, their state beside them as the torch's. Location,
   the saver and greyscale need write secure settings, Do not disturb the notification access
-  the Glyph light has (on Android 15 and later it is a mode of NIHIL's own), and all of them
+  the light on the edge has (on Android 15 and later it is a mode of NIHIL's own), and all of them
   can go through Shizuku. Without, each opens its panel or setting, as before, and greyscale
   isn't there. [More](reference.md#switches).
 - **Focus.** `> focus`, or its key in the deck's header: Do not disturb on the phone and on
@@ -49,7 +49,7 @@
   write secure settings and notification access, with no restricted setting in the way; the
   secure settings stay until NIHIL is uninstalled, with or without Shizuku. With them,
   NIHIL's Accessibility switch turns its own service on and off, beside any others that
-  are on, with no trip to Android's Accessibility. Settings says
+  are on, with no trip to Android's Accessibility. Preferences says
   whether Shizuku is running and whether they are granted. Without either, nothing changes.
   [More](install.md#grant-once-from-the-computer).
 - **Spanish or English**, the phone's language or its own (Android 13 and later).

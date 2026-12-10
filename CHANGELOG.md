@@ -1,5 +1,13 @@
 # Changelog
 
+- The words, as the desktop's: the empty home says "No favourites", the studio, the pairing
+  camera, the home-screen row and the wallpaper notice no longer explain how they work, and
+  About is the version alone. What the desktop calls the same thing is called the same:
+  No results, Appearance, NIHIL preferences, Discard, Muted, App info, and the light on the
+  edge where the launcher said Glyph light; the deck's webs are Sites in English. A task's
+  menu moves it left or right, not "Move to To do"; the count of apps has its singular; the
+  alarm keeps the "a. m." of a 12 hour clock. The documentation lists every permission the
+  manifest asks for, F-Droid has its changelog, and this file has its versions.
 - Every icon NIHIL draws is now the desktop's, from Material Design Icons, filled, where most
   were NIHIL's own drawn in lines and sat beside the desktop's in the same row: the actions,
   the menus, the drawer's keys, the deck and the tasks. The same thing has the same icon
@@ -201,6 +209,14 @@
   to the pairing screen again; a pairing that ends after its screen is gone is kept; and a
   computer that said no says so, not that it doesn't answer. Forgetting the computer tells
   it even when the deck is left at once.
+
+## 0.4.4 — 2026-11-19
+
+- A read on a pipe the deck closed itself fails with an error on any JDK, where on some it
+  looked as if the computer had finished; the tests ask for it.
+
+## 0.4.3 — 2026-11-19
+
 - The deck with no network in common: when none of the computer's addresses answer, the phone
   reaches it over Bluetooth LE, a channel to it (L2CAP) with the same HTTPS on it, pinned the
   same (`deck/BleLink.kt`, `deck/Wire.kt`). Everything goes that way: the keys, the music, the
@@ -209,12 +225,18 @@
   is on Bluetooth. The deck says **Connected: Bluetooth**, and a file over 5 MB to Vector says
   first that it will take a few minutes. It needs NIHIL on the computer with **Without a
   network, over Bluetooth** on.
+
+## 0.4.2 — 2026-11-14
+
 - Vector, as on the desktop: what the computer sends waits in the box until it is used,
   copied (a text or a picture), saved in `Download/Vector`, opened, shared or let go, and then
   the box is empty again; a tap does the first, and keys under it the rest, in place of the
   menu held. The notification copies and saves. Empty, a tap picks a picture or a file to
   send. What goes shrinks out of the box, and a notification says it went. A share counts
   once an app is chosen.
+
+## 0.4.1 — 2026-11-14
+
 - Vector, in Tasks above the kanban, in place of the deck's clipboard key: a text, a picture, a
   video or any file, up to 100 MB, either way between this phone and the computer. What the
   computer sends waits in a box of LEDs, a tap from the clipboard (a picture or a file as
@@ -226,6 +248,9 @@
 - Settings say no more than their names: the lines that explained each section and option
   are gone, and only what needs doing stays (an access to allow, Glyph light listening). The
   deck's pairing screen is its title and its key.
+
+## 0.4.0 — 2026-11-14
+
 - Smoked glass, off unless chosen in Settings: the frame and every card, key and row as dark
   glass, as on the desktop. On the home screen the wallpaper shows through a third of the
   smoke and, with one NIHIL put on and Android 13 or later, as the desktop's glass has it:
@@ -237,6 +262,13 @@
 - F-Droid: NIHIL's page in `fastlane/` (English and Spanish, the icon, a banner and eight
   screenshots) and a draft of its F-Droid metadata in `docs/fdroid/`; `nihilVersionCode`
   is written out, for F-Droid to read, and the build checks it (`RELEASING.md`, F-Droid).
+- The deck shares the clipboard with the computer: its key, next to the lock, sends what this
+  phone copied there, or brings what the computer copied here. Android lets an app read its
+  clipboard only while it is in front, so it goes when asked. It needs a NIHIL on the
+  computer that knows it (the deck says so when it doesn't). Vector replaces it in 0.4.1.
+
+## 0.3.6 — 2026-11-13
+
 - On its side, the home screen has two panes no wider than a big phone: the clock's card
   at the top on the left and the favourites at the bottom against the right edge, under the
   thumb; on a tablet the wallpaper shows between them, and the shade behind the favourites
@@ -251,6 +283,30 @@
 - Open on the computer asks first, naming the web's site and the computer: any app on the
   phone could start it, not only the share sheet, and have the computer open a web of its
   own choosing without a word.
+
+## 0.3.5 — 2026-11-10
+
+- The home screen turns with the phone, as Android's auto-rotate says, and on a tablet: on
+  its side, the clock's card on the left and the favourites on the right. The card is never
+  wider than on a big phone.
+
+## 0.3.4 — 2026-11-10
+
+- Holding the home screen opens its menu again, and a double tap locks it again: the
+  favourites' list, which fills the height since it starts at the bottom, kept the
+  touches.
+- Settings: Double tap to lock is Accessibility now, the setting for both things its service
+  does: the double tap, and the Glyph light over other apps. Off, neither.
+- Tasks: the done ones are struck through, as on the desktop, and cleared with its broom,
+  the one its notifications have, instead of a word.
+- The deck: the volume's card is narrower and fills its height, its level in LEDs too,
+  and its keys at the music's. Swiping the header changes workspace from any of them,
+  the trackpad too, which goes full screen from its corner and says nothing but why it
+  doesn't work, when it doesn't. What plays on the computer shows as it changes, not only
+  after a key.
+
+## 0.3.3 — 2026-11-10
+
 - The deck forgets the computer with a cross instead of a bin, and its dots have no names
   beside them.
 - The home screen's favourites fade where they meet the clock, instead of going over it.
@@ -267,21 +323,6 @@
   two fingers right-click and scroll, three middle-click, a pinch zooms, and the desktop's
   gestures run). LEDs light up under the fingers. It needs NIHIL on the computer from this
   day on.
-- Holding the home screen opens its menu again, and a double tap locks it again: the
-  favourites' list, which fills the height since it starts at the bottom, kept the
-  touches.
-- Settings: Double tap to lock is Accessibility now, the setting for both things its service
-  does: the double tap, and the Glyph light over other apps. Off, neither.
-- Tasks: the done ones are struck through, as on the desktop, and cleared with its broom,
-  the one its notifications have, instead of a word.
-- The home screen turns with the phone, as Android's auto-rotate says, and on a tablet: on
-  its side, the clock's card on the left and the favourites on the right. The card is never
-  wider than on a big phone.
-- The deck: the volume's card is narrower and fills its height, its level in LEDs too,
-  and its keys at the music's. Swiping the header changes workspace from any of them,
-  the trackpad too, which goes full screen from its corner and says nothing but why it
-  doesn't work, when it doesn't. What plays on the computer shows as it changes, not only
-  after a key.
 
 ## 0.3.2 — 2026-11-09
 

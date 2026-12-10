@@ -20,7 +20,7 @@
 <p align="center">
   <img src="docs/screens/home.webp" width="260" alt="The home screen: a black card with the time in dots, the day and the date, the battery as ten LEDs, the next alarm and the apps with unread notifications, and the favourites at the bottom, over a dot-matrix night sky.">&nbsp;
   <img src="docs/screens/drawer.webp" width="260" alt="The drawer as the desktop's launcher: the apps in a monochrome grid, the first result raised and in colour, the search field at the bottom with how many apps there are, and the keys for actions and the calculator under it.">&nbsp;
-  <img src="docs/screens/settings.webp" width="260" alt="Settings as the desktop's Preferences: NIHIL in dots, a heading for each section, each setting with its name on the left and its toggle on the right.">
+  <img src="docs/screens/settings.webp" width="260" alt="Preferences as the desktop's Preferences: NIHIL in dots, a heading for each section, each setting with its name on the left and its toggle on the right.">
 </p>
 
 NIHIL for Android is my home screen. It speaks the language of
@@ -29,13 +29,13 @@ hierarchy, dots for display, red only to interrupt, and light that runs along th
 I wrote it because every launcher worth using either costs money or is full of ads.
 
 No ads, no tracking, no account. It talks to nothing but **your own computer**, and only
-if you pair it as a deck: that is all its `INTERNET` permission is for. It is about 11,000
-lines of Kotlin on the Android framework alone — no AndroidX, no Compose, no libraries
+if you pair it as a deck: that is all its `INTERNET` permission is for. It is more than 15,000
+lines of Kotlin on the Android framework alone: no AndroidX, no Compose, no libraries
 beyond the Kotlin standard library; even the QR reader is its own.
 
 <p align="center">
   <img src="docs/screens/deck-music.webp" width="420" alt="The deck in landscape, its first workspace: the cover of what plays on the computer, its keys, and the volume in dots beside it.">&nbsp;
-  <img src="docs/screens/deck-apps.webp" width="420" alt="The deck's second workspace: the computer's apps with their icons, and the webs kept on the phone with their favicons.">
+  <img src="docs/screens/deck-apps.webp" width="420" alt="The deck's second workspace: the computer's apps with their icons, and the sites kept on the phone with their favicons.">
 </p>
 
 ## What's in it
@@ -43,12 +43,12 @@ beyond the Kotlin standard library; even the QR reader is its own.
 - **The frame**, as the desktop's: the wallpaper is a card set into it, and the drawer is
   the frame growing.
 - **The desktop's clock** in dots, with the battery as ten LEDs.
-- **The Glyph light** round the frame for every notification, twice and in red for a call
+- **The light on the edge** round the frame for every notification, twice and in red for a call
   or an alarm.
-- **One field** for apps, webs, actions and sums, with a calculator near the desktop's qalc.
+- **One field** for apps, sites, actions and sums, with a calculator near the desktop's qalc.
 - **The deck**: the computer's apps, music, volume, lock and trackpad, its kanban in sync,
   and Vector to carry a file either way.
-- **Webs, as apps**, and a **wallpaper studio** that turns a photo into LEDs.
+- **Sites, as apps**, and a **wallpaper studio** that turns a photo into LEDs.
 - **Smoked glass** if you choose it, and Spanish or English.
 
 ## Install
@@ -67,7 +67,7 @@ What the light on the frame and the double tap need, and how to build it, is in
 ## Learn more
 
 - [Everything in it](docs/features.md)
-- [Gestures, search and settings](docs/reference.md)
+- [Gestures, search and preferences](docs/reference.md)
 - [The deck](docs/deck.md)
 - [Permissions](docs/privacy.md)
 - [Install and build](docs/install.md)

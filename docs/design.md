@@ -56,7 +56,7 @@ round key 34 or 40 across. With large text, grids take fewer columns and cells g
 Labels and metadata are Space Mono at `LABEL`; a field's text is Space Mono at `SMALL`; rows
 and menus are `BODY`, the chosen one in Space Grotesk Medium; a page's title is `HEADING`.
 
-What can't be undone (deleting a task, clearing the done ones, removing a web, uninstalling,
+What can't be undone (deleting a task, clearing the done ones, removing a site, uninstalling,
 forgetting the computer) takes a second tap within three seconds (`Nihil.DISARM`): the first
 arms it, ringed in red and saying "Again to…", with no LED before it; at rest nothing is red.
 What went wrong is said in ink, Space Grotesk at 13, after a red LED (`Status`, `Notice`);

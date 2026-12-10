@@ -5,9 +5,9 @@
 ```
 app/src/main/java/com/nihilshell/launcher/
 ├── LauncherActivity.kt    the home screen: layers, insets, gestures, receivers
-├── SettingsActivity.kt    settings, also "NIHIL" in the app list
+├── SettingsActivity.kt    preferences, also "NIHIL" in the app list
 ├── WallpaperActivity.kt   the studio
-├── DeckActivity.kt        the deck: music, volume, caffeine, night light, Focus, lock, apps and webs, trackpad
+├── DeckActivity.kt        the deck: music, volume, caffeine, night light, Focus, lock, apps and sites, trackpad
 ├── DeckScanActivity.kt    pairing: the camera and the QR
 ├── DeckShareActivity.kt   "Open on the computer" in the share sheet
 ├── WebShareActivity.kt    "Add to NIHIL" in the share sheet
@@ -18,7 +18,7 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── BleLink.kt         the computer over Bluetooth LE, when no network reaches it
 │   ├── Wire.kt            TLS and HTTP by hand, over the network and on a Bluetooth channel
 │   ├── Names.kt           names and types from the computer, as the computer keeps them
-│   ├── DeckStore.kt       the computer, its token in the Keystore, the webs
+│   ├── DeckStore.kt       the computer, its token in the Keystore, the sites
 │   ├── DeckCache.kt       the icons the computer gives, kept a week
 │   ├── TrackpadLink.kt    the trackpad's stream to the computer
 │   ├── Vector.kt          what comes from the computer and goes to it, its listening and notification
@@ -27,7 +27,7 @@ app/src/main/java/com/nihilshell/launcher/
 │   └── TasksStore.kt      the kanban on the phone, its clock and its sync
 ├── core/
 │   ├── Apps.kt            every launchable app, in every profile; icons off the main thread
-│   ├── Webs.kt            the webs kept on the phone, opened in Chrome
+│   ├── Webs.kt            the sites kept on the phone, opened in Chrome
 │   ├── IconRenderer.kt    mono, grey and colour icons
 │   ├── Search.kt          what the drawer shows for a query
 │   ├── Fuzzy.kt           scoring: exact, prefix, word, inside, letters in order
@@ -36,14 +36,20 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── QrDecoder.kt       the deck's QR reader
 │   ├── TaskBoard.kt       the kanban and how two boards merge
 │   ├── Actions.kt         the "> actions"
+│   ├── BrandFace.kt       NIHIL in a 5 by 7 dot face, for the wordmark
+│   ├── Fit.kt             columns and display text that fit with large text
 │   ├── Focus.kt           Do not disturb on the phone and the computer at once, and what it undoes
 │   ├── DotMatrix.kt       a photo as LEDs (pure Kotlin)
 │   ├── DotRender.kt       decoding and drawing for the studio
+│   ├── Keys.kt            what a key does when no view takes it
+│   ├── Order.kt           putting things in order one place at a time
 │   ├── Prefs.kt           everything NIHIL remembers
 │   └── Torch.kt
 ├── ui/
 │   ├── FrameView.kt       the frame
-│   ├── Halo.kt            the Glyph light, as the desktop's
+│   ├── Glass.kt           smoked glass: the wallpaper frosted behind surfaces (AGSL on Android 13 and later)
+│   ├── Halo.kt            the light on the edge, as the desktop's
+│   ├── Wordmark.kt        NIHIL in dots, the logo of Preferences and the pairing screen
 │   ├── HomeView.kt        the clock's card, favourites
 │   ├── DrawerView.kt      the field and the results
 │   ├── RootLayout.kt      swipes, double tap, long press
@@ -58,7 +64,7 @@ app/src/main/java/com/nihilshell/launcher/
 ├── system/
 │   ├── GlyphListener.kt   notification access (optional)
 │   ├── LockService.kt     accessibility, to lock and light (optional)
-│   ├── HaloOverlay.kt     the Glyph light over other apps
+│   ├── HaloOverlay.kt     the light on the edge over other apps
 │   ├── Glyph.kt           the bus between the two
 │   └── Access.kt          home role, accesses, the shade
 └── privileged/            what only the shell can do, with Shizuku or adb (optional)
@@ -91,7 +97,7 @@ tools/phone                pair, connect, and grant over adb
 - **Nothing runs in the background.** The clock follows `TIME_TICK` and the battery its
   broadcast, only while the home screen is visible. The notification listener and the
   accessibility service exist only if you turn them on.
-- **The Glyph light** is the desktop's (`GlyphLight.qml`): a segment that runs once round,
+- **The light on the edge** is the desktop's (`GlyphLight.qml`): a segment that runs once round,
   clockwise from the top-right corner, and two lights that climb from the bottom for the
   charger. Round the card on the home screen; round the screen's own corners, from the
   accessibility service, over other apps.
@@ -113,8 +119,8 @@ tools/phone                pair, connect, and grant over adb
   two streams and HTTP/1.1 is written by hand on top (`deck/Wire.kt`), the trackpad's upgrade
   too. A channel is kept six seconds for the next request, and once Bluetooth has answered
   where the network didn't, it goes first for half a minute.
-- **Webs** open with an app id each (`Browser.EXTRA_APPLICATION_ID`), so Chrome goes back to
-  the tab it opened for that web instead of opening another.
+- **Sites** open with an app id each (`Browser.EXTRA_APPLICATION_ID`), so Chrome goes back to
+  the tab it opened for that site instead of opening another.
 - **Search** strips accents (NFD), scores exact, prefix, start of a word, inside and
   letters in order, and gives actions a small handicap so apps win ties.
 - **Swipe down** uses `StatusBarManager.expandNotificationsPanel` through reflection, as

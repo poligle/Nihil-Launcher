@@ -1,12 +1,12 @@
 # The deck
 
 The phone as a remote for [NIHIL](https://github.com/poligle/Nihil-Shell) on your computer:
-it opens the computer's apps and webs, plays, pauses and skips its music, turns its volume,
+it opens the computer's apps and sites, plays, pauses and skips its music, turns its volume,
 locks it and is its trackpad, and Vector carries things between them. It can't run commands
 or read the computer's files.
 
 1. On the computer: Preferences → Devices → **Use devices**, apply, then **Pair a device**.
-2. On the phone: the laptop key under the drawer's field, `> computer`, or Settings →
+2. On the phone: the laptop key under the drawer's field, `> computer`, or Preferences →
    Computer → **Pair**, and point the camera at the QR.
 
 Without the camera, or without seeing the QR: `nihil-deck pair` on the computer prints the
@@ -21,21 +21,21 @@ have several decks.
 
 <p align="center">
   <img src="screens/deck-music.webp" width="420" alt="The deck in landscape, its first workspace: the cover of what plays on the computer, its keys, and the volume in dots beside it.">&nbsp;
-  <img src="screens/deck-apps.webp" width="420" alt="The deck's second workspace: the computer's apps with their icons, and the webs kept on the phone with their favicons.">
+  <img src="screens/deck-apps.webp" width="420" alt="The deck's second workspace: the computer's apps with their icons, and the sites kept on the phone with their favicons.">
 </p>
 
 The deck is landscape, on one screen, in workspaces as the desktop's: the music with its
-cover, in greys, and the volume with its LEDs in the first; the apps and the webs, each
+cover, in greys, and the volume with its LEDs in the first; the apps and the sites, each
 scrolling on its own, in the second; the trackpad in the third. Swipe the header or tap the
 dots to go from one to another; on the first two, a swipe anywhere does it too. Hold an app
-or a web and move it to put them in order, or choose **Move up** or **Move down** in the menu
+or a site and move it to put them in order, or choose **Move up** or **Move down** in the menu
 that holding it opens. In the header, the computer's caffeine, night
 light and lock, with the desktop's own icons and lit while on, and Focus, Do not disturb on
 the phone and on the computer at once, where NIHIL can turn the phone's. What plays on the computer
-shows as it changes. **Screen on in the deck**, in Settings, keeps this phone's screen on
-while it is open. The apps come with the computer's icons; the webs are kept on the phone
+shows as it changes. **Screen on in the deck**, in Preferences, keeps this phone's screen on
+while it is open. The apps come with the computer's icons; the sites are kept on the phone
 (add one, or share it from the browser), with icons the computer finds for them.
-**Open on the computer** in the share sheet opens a web there.
+**Open on the computer** in the share sheet opens a site there.
 
 - **Only your computer.** HTTPS that trusts one certificate, the one whose key is pinned in
   the QR, checked before anything is sent; another key where the computer was gets nothing,
@@ -51,8 +51,8 @@ while it is open. The apps come with the computer's icons; the webs are kept on 
   once for nearby devices. Slower than Wi-Fi: enough for the keys, the music and the trackpad,
   but a big file to Vector takes minutes, and the phone says so before it goes; one over 5 MB
   from the computer waits in Vector's box for the network, unless **Download now** brings it
-  over Bluetooth. When the computer isn't found, Vector's listening looks for it again only every ten minutes, and the
-  webs' icons never go this way. It needs NIHIL on the computer with **Without a network,
+  over Bluetooth. When the computer isn't found, Vector's listening looks for it again only
+  every ten minutes, and the sites' icons never go this way. It needs NIHIL on the computer with **Without a network,
   over Bluetooth** on, in Preferences → Devices.
 
 The protocol is [docs/deck.md](https://github.com/poligle/Nihil-Shell/blob/nihil/docs/deck.md)
@@ -82,7 +82,7 @@ so.
 
 The desktop's kanban, on the phone: the key beside the computer's under the drawer's field,
 or `> tasks`. To do, doing and done, the same cards in the same order. Tap a card to move it
-to another column, up or down in its own, or delete it; hold it and move it to put its column
+left or right, up or down in its own, or delete it; hold it and move it to put its column
 in order; its pencil writes it again. Done ones are struck through, as on the desktop, and its broom clears them.
 Deleting and clearing take a second tap within three seconds, "Again to delete", as on the
 desktop: they reach every device.
