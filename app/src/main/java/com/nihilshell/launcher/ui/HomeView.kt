@@ -73,7 +73,7 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
         clipToOutline = true
     }
     private var shownKeys: List<String> = emptyList()
-    private val empty = context.mono(context.getString(R.string.favorites_empty), color = Nihil.DIM)
+    private val empty = context.mono(context.getString(R.string.favorites_empty), color = Nihil.INK)
     private val opener = View(context).apply {
         contentDescription = context.getString(R.string.drawer_open)
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -86,7 +86,6 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
     private var shadeLeft = 0
     private var dim = false
     private var bandTop = 0
-    private var bandBottom = 0
     private var insetLeft = 0
     private var insetTop = 0
     private var insetRight = 0
@@ -137,7 +136,10 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
         addView(empty, lp(MATCH, WRAP, Gravity.BOTTOM))
         addView(opener, lp(MATCH, 0, Gravity.BOTTOM))
 
-        empty.setShadowLayer(context.dp(6f), 0f, 0f, 0x99000000.toInt())
+        // The shade follows the first favourite: no shadow on the text, the scrim behind it.
+        val moved = OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> invalidate() }
+        for (view in listOf(favoritesScroll, favorites, empty)) view.addOnLayoutChangeListener(moved)
+        favoritesScroll.setOnScrollChangeListener { _, _, _, _, _ -> invalidate() }
         updateClock(animate = false)
     }
 
@@ -146,7 +148,6 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
         insetTop = top
         insetRight = right
         bandTop = top
-        bandBottom = bottom
         val side = context.dp(24)
         favoritesHolder.setPadding(side - context.dp(8), 0, side, bottom + context.dp(22))
         empty.setPadding(side, 0, side, bottom + context.dp(34))
@@ -345,7 +346,6 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
             val label = context.text(entry.label, Nihil.Text.HEADING, Nihil.INK, fonts.sans, -0.01f).apply {
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                setShadowLayer(context.dp(8f), 0f, 0f, 0x80000000.toInt())
             }
             row.addView(label, llp(WRAP, WRAP))
             favorites.addView(row)
@@ -359,13 +359,13 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
             canvas.drawColor(Nihil.SCRIM)
             return
         }
-        val cardEnd = h - bandBottom
-        val bottomStart = cardEnd - h * 0.5f
-        val fadeFrom = if (shadeLeft > 0) shadeLeft - context.dp(56f) else 0f
-        val key = "$w $h $bandBottom $shadeLeft"
+        val full = shadeFrom()
+        val bottomStart = full - context.dp(FADE)
+        val fadeFrom = if (shadeLeft > 0) shadeLeft - context.dp(FADE) else 0f
+        val key = "$w $h $full $shadeLeft"
         if (key != shadeFor) {
             shadeFor = key
-            val rising = LinearGradient(0f, bottomStart, 0f, cardEnd, 0, Nihil.SCRIM, Shader.TileMode.CLAMP)
+            val rising = LinearGradient(0f, bottomStart, 0f, full, 0, Nihil.SCRIM, Shader.TileMode.CLAMP)
             bottomShade = if (shadeLeft <= 0) rising else ComposeShader(
                 rising,
                 LinearGradient(fadeFrom, 0f, shadeLeft + context.dp(8f), 0f, 0, 0xFF000000.toInt(), Shader.TileMode.CLAMP),
@@ -376,6 +376,14 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
         canvas.drawRect(fadeFrom.coerceAtLeast(0f), bottomStart, w, h, scrim)
     }
 
+    /** Where the first favourite in sight begins, or the line said when there are none: the scrim is full from there down. */
+    private fun shadeFrom(): Float {
+        if (favorites.childCount == 0) return empty.top.toFloat()
+        val first = (0 until favorites.childCount).minOf { favorites.getChildAt(it).top }
+        val top = favoritesScroll.top + favoritesHolder.top + favorites.top + first - favoritesScroll.scrollY
+        return maxOf(top, favoritesScroll.top).toFloat()
+    }
+
     private companion object {
         const val MAX_UNREAD = 6
         const val CARD_MAX = 560
@@ -383,5 +391,6 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
         const val GAP = 16
         const val CLOCK_PHONE = 68f
         const val CLOCK_TABLET = 84f
+        const val FADE = 56f
     }
 }

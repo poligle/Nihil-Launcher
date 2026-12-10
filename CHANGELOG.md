@@ -1,5 +1,9 @@
 # Changelog
 
+- The home's text has no shadow any more, as the frame has none: the shade behind the
+  favourites is the whole scrim from the first of them down, where it used to fade in over the
+  bottom half and leave the top ones of a long list on the bare wallpaper. On a white
+  wallpaper they keep 5.13:1, and the line said when there are no favourites is in ink.
 - The phone is the deck of one computer at a time, and now says so: paired with another, or
   with the same one again, it lets the one before go and tells that computer, if it answers,
   where it used to keep the phone among its devices for 90 days.

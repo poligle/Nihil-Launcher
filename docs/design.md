@@ -31,9 +31,11 @@ The tokens are mirrored in [`ui/Nihil.kt`](../app/src/main/java/com/nihilshell/l
 
 Contrast ratios are WCAG's: every text colour but `faint`, there for what can't be used now,
 keeps 4.5:1 on all three greys. What opens over something (a sheet, the dimmed wallpaper,
-the favourites' shade) goes under the `scrim`, black at 60%. With smoked glass on, what comes
-through is never brighter than 0.09 in any channel, so `muted` keeps 4.5:1 over the brightest
-dots.
+the favourites' shade) goes under the `scrim`, black at 60%. The home's text has no shadow:
+the shade is the whole `scrim` from the first favourite in sight down, or from the line said
+when there are none, so `ink` keeps 5.13:1 on it over any wallpaper, a white one too. With
+smoked glass on, what comes through is never brighter than 0.09 in any channel, so `muted`
+keeps 4.5:1 over the brightest dots.
 
 The scales have names too. One pixel of the desktop is one dp here, text in sp: the same
 piece looks a little bigger in the hand than on a monitor, as a phone wants. What is touched is
