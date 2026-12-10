@@ -13,6 +13,9 @@ the same three rules before everything else:
 3. **The frame is hardware.** Opaque, flat, no shadows. The drawer is part of it, not a sheet
    on top, and NIHIL's own sheets take the place of Android's dialogs.
 
+The icons are the desktop's glyphs, from Material Design Icons, filled and in one grey: the
+same thing has the same icon in the drawer, the menus, the deck and the desktop's launcher.
+
 The tokens are mirrored in [`ui/Nihil.kt`](../app/src/main/java/com/nihilshell/launcher/ui/Nihil.kt):
 
 | Token     | Hex       | Use                               | On void | On surface | On raised |

@@ -222,7 +222,7 @@
     <string name="deck_focus_off">Focus off</string>
     <string name="deck_older">%1$s\'s NIHIL doesn\'t know this yet: update it</string>
     <string name="set_deck_screen">Screen on in the deck</string>
-    <string name="about_icons">The icons the deck, the tasks and Vector share with the desktop are Material Design Icons, under the Pictogrammers Free License.</string>
+    <string name="about_icons">The icons are the desktop’s, Material Design Icons, under the Pictogrammers Free License.</string>
     <string name="web_add">Add a web</string>
     <string name="web_edit">Edit the web</string>
     <string name="web_name_hint">Name (optional)</string>

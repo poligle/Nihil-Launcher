@@ -1,5 +1,10 @@
 # Changelog
 
+- Every icon NIHIL draws is now the desktop's, from Material Design Icons, filled, where most
+  were NIHIL's own drawn in lines and sat beside the desktop's in the same row: the actions,
+  the menus, the drawer's keys, the deck and the tasks. The same thing has the same icon
+  everywhere, the lock as much as the settings, and Focus has its own, apart from Do not
+  disturb's.
 - The home's text has no shadow any more, as the frame has none: the shade behind the
   favourites is the whole scrim from the first of them down, where it used to fade in over the
   bottom half and leave the top ones of a long list on the bare wallpaper. On a white

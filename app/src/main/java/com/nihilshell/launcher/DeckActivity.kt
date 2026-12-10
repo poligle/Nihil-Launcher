@@ -249,7 +249,7 @@ class DeckActivity : Activity() {
             toggle("night", nightKey, R.string.deck_night_on, R.string.deck_night_off)
         }
         header.addView(nightKey, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply { marginEnd = dp(2) })
-        focusKey = if (Focus.available(this)) key(R.drawable.mdi_bell_off, R.string.act_focus) { focus() } else null
+        focusKey = if (Focus.available(this)) key(R.drawable.mdi_bullseye, R.string.act_focus) { focus() } else null
         focusKey?.let { header.addView(it, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply { marginEnd = dp(2) }) }
         header.addView(key(R.drawable.mdi_lock, R.string.deck_lock) { lock() }, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply { marginEnd = dp(14) })
         header.addView(forgetKey(computer))

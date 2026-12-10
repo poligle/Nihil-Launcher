@@ -52,7 +52,8 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── ReorderList.kt     rows put in order the same way: the tasks
 │   ├── Trackpad.kt        the deck's trackpad, its LEDs under the fingers
 │   ├── VectorBox.kt       Vector's box, its LEDs running round when something goes or comes
-│   ├── LedGauge.kt, LineIcon.kt, AppMenu.kt, Sheet.kt, WebDialog.kt, EntryIcon.kt, Widgets.kt
+│   ├── LineIcon.kt        the desktop's glyphs, drawn from their paths by SvgPath.kt
+│   ├── LedGauge.kt, AppMenu.kt, Sheet.kt, WebDialog.kt, EntryIcon.kt, Widgets.kt
 │   └── Nihil.kt           tokens, fonts, motion
 ├── system/
 │   ├── GlyphListener.kt   notification access (optional)

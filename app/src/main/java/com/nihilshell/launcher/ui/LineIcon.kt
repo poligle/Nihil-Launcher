@@ -5,41 +5,78 @@ import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
-import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import java.util.EnumMap
-import kotlin.math.cos
 import kotlin.math.min
-import kotlin.math.sin
 
+/** The desktop's glyphs: Material Design Icons (Pictogrammers Free License), filled, in one grey. */
 class LineIcon(
     val shape: Shape,
     color: Int = Nihil.INK,
     private val sizePx: Int = -1,
 ) : Drawable() {
-    enum class Shape {
-        SEARCH, CHEVRON, UP, DOWN, SETTINGS, GEAR, LOCK, IMAGE, TORCH, WIFI, BLUETOOTH,
-        BATTERY, SOUND, ALARM, INFO, TRASH, HIDE, PLUS, MINUS, CHECK, CLOSE, CALC, BOLT,
-        ENTER, WEB, HOME, BELL, LAPTOP, PLAY, PAUSE, NEXT, PREVIOUS, TASKS, PENCIL, EXPAND, COLLAPSE,
-        SWAP, FILE, VIDEO, COPY, SHARE, SAVE, OPEN, DATA, PLANE, PIN, MOON, BELL_OFF, GREY, STOP, FOCUS,
+    enum class Shape(val d: String) {
+        SEARCH("M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"),  // magnify
+        CHEVRON("M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"),  // chevron-right
+        UP("M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z"),  // chevron-up
+        DOWN("M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z"),  // chevron-down
+        SETTINGS("M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"),  // cog
+        GEAR("M9.82,12.5C9.84,12.33 9.86,12.17 9.86,12C9.86,11.83 9.84,11.67 9.82,11.5L10.9,10.69C11,10.62 11,10.5 10.96,10.37L9.93,8.64C9.87,8.53 9.73,8.5 9.62,8.53L8.34,9.03C8.07,8.83 7.78,8.67 7.47,8.54L7.27,7.21C7.27,7.09 7.16,7 7.03,7H5C4.85,7 4.74,7.09 4.72,7.21L4.5,8.53C4.21,8.65 3.92,8.83 3.65,9L2.37,8.5C2.25,8.47 2.12,8.5 2.06,8.63L1.03,10.36C0.97,10.5 1,10.61 1.1,10.69L2.18,11.5C2.16,11.67 2.15,11.84 2.15,12C2.15,12.17 2.17,12.33 2.19,12.5L1.1,13.32C1,13.39 1,13.53 1.04,13.64L2.07,15.37C2.13,15.5 2.27,15.5 2.38,15.5L3.66,15C3.93,15.18 4.22,15.34 4.53,15.47L4.73,16.79C4.74,16.91 4.85,17 5,17H7.04C7.17,17 7.28,16.91 7.29,16.79L7.5,15.47C7.8,15.35 8.09,15.17 8.36,15L9.64,15.5C9.76,15.53 9.89,15.5 9.95,15.37L11,13.64C11.04,13.53 11,13.4 10.92,13.32L9.82,12.5M6,13.75C5,13.75 4.2,12.97 4.2,12C4.2,11.03 5,10.25 6,10.25C7,10.25 7.8,11.03 7.8,12C7.8,12.97 7,13.75 6,13.75M17,1H7A2,2 0 0,0 5,3V6H7V4H17V20H7V18H5V21A2,2 0 0,0 7,23H17A2,2 0 0,0 19,21V3A2,2 0 0,0 17,1Z"),  // cellphone-cog
+        LOCK("M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z"),  // lock
+        IMAGE("M8.5,13.5L11,16.5L14.5,12L19,18H5M21,19V5C21,3.89 20.1,3 19,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19Z"),  // image
+        TORCH("M9,10L6,5H18L15,10H9M18,4H6V2H18V4M9,22V11H15V22H9M12,13A1,1 0 0,0 11,14A1,1 0 0,0 12,15A1,1 0 0,0 13,14A1,1 0 0,0 12,13Z"),  // flashlight
+        WIFI("M12,21L15.6,16.2C14.6,15.45 13.35,15 12,15C10.65,15 9.4,15.45 8.4,16.2L12,21M12,3C7.95,3 4.21,4.34 1.2,6.6L3,9C5.5,7.12 8.62,6 12,6C15.38,6 18.5,7.12 21,9L22.8,6.6C19.79,4.34 16.05,3 12,3M12,9C9.3,9 6.81,9.89 4.8,11.4L6.6,13.8C8.1,12.67 9.97,12 12,12C14.03,12 15.9,12.67 17.4,13.8L19.2,11.4C17.19,9.89 14.7,9 12,9Z"),  // wifi
+        BLUETOOTH("M14.88,16.29L13,18.17V14.41M13,5.83L14.88,7.71L13,9.58M17.71,7.71L12,2H11V9.58L6.41,5L5,6.41L10.59,12L5,17.58L6.41,19L11,14.41V22H12L17.71,16.29L13.41,12L17.71,7.71Z"),  // bluetooth
+        BATTERY("M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z"),  // battery
+        SOUND("M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z"),  // volume-high
+        ALARM("M12,20A7,7 0 0,1 5,13A7,7 0 0,1 12,6A7,7 0 0,1 19,13A7,7 0 0,1 12,20M12,4A9,9 0 0,0 3,13A9,9 0 0,0 12,22A9,9 0 0,0 21,13A9,9 0 0,0 12,4M12.5,8H11V14L15.75,16.85L16.5,15.62L12.5,13.25V8M7.88,3.39L6.6,1.86L2,5.71L3.29,7.24L7.88,3.39M22,5.72L17.4,1.86L16.11,3.39L20.71,7.25L22,5.72Z"),  // alarm
+        INFO("M13,9H11V7H13M13,17H11V11H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"),  // information
+        TRASH("M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z"),  // delete
+        HIDE("M11.83,9L15,12.16C15,12.11 15,12.05 15,12A3,3 0 0,0 12,9C11.94,9 11.89,9 11.83,9M7.53,9.8L9.08,11.35C9.03,11.56 9,11.77 9,12A3,3 0 0,0 12,15C12.22,15 12.44,14.97 12.65,14.92L14.2,16.47C13.53,16.8 12.79,17 12,17A5,5 0 0,1 7,12C7,11.21 7.2,10.47 7.53,9.8M2,4.27L4.28,6.55L4.73,7C3.08,8.3 1.78,10 1,12C2.73,16.39 7,19.5 12,19.5C13.55,19.5 15.03,19.2 16.38,18.66L16.81,19.08L19.73,22L21,20.73L3.27,3M12,7A5,5 0 0,1 17,12C17,12.64 16.87,13.26 16.64,13.82L19.57,16.75C21.07,15.5 22.27,13.86 23,12C21.27,7.61 17,4.5 12,4.5C10.6,4.5 9.26,4.75 8,5.2L10.17,7.35C10.74,7.13 11.35,7 12,7Z"),  // eye-off
+        PLUS("M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"),  // plus
+        MINUS("M19,13H5V11H19V13Z"),  // minus
+        CHECK("M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z"),  // check
+        CLOSE("M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"),  // close
+        CALC("M7,2H17A2,2 0 0,1 19,4V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V4A2,2 0 0,1 7,2M7,4V8H17V4H7M7,10V12H9V10H7M11,10V12H13V10H11M15,10V12H17V10H15M7,14V16H9V14H7M11,14V16H13V14H11M15,14V16H17V14H15M7,18V20H9V18H7M11,18V20H13V18H11M15,18V20H17V18H15Z"),  // calculator
+        BOLT("M11 15H6L13 1V9H18L11 23V15Z"),  // lightning-bolt
+        ENTER("M19,7V11H5.83L9.41,7.41L8,6L2,12L8,18L9.41,16.58L5.83,13H21V7H19Z"),  // keyboard-return
+        WEB("M16.36,14C16.44,13.34 16.5,12.68 16.5,12C16.5,11.32 16.44,10.66 16.36,10H19.74C19.9,10.64 20,11.31 20,12C20,12.69 19.9,13.36 19.74,14M14.59,19.56C15.19,18.45 15.65,17.25 15.97,16H18.92C17.96,17.65 16.43,18.93 14.59,19.56M14.34,14H9.66C9.56,13.34 9.5,12.68 9.5,12C9.5,11.32 9.56,10.65 9.66,10H14.34C14.43,10.65 14.5,11.32 14.5,12C14.5,12.68 14.43,13.34 14.34,14M12,19.96C11.17,18.76 10.5,17.43 10.09,16H13.91C13.5,17.43 12.83,18.76 12,19.96M8,8H5.08C6.03,6.34 7.57,5.06 9.4,4.44C8.8,5.55 8.35,6.75 8,8M5.08,16H8C8.35,17.25 8.8,18.45 9.4,19.56C7.57,18.93 6.03,17.65 5.08,16M4.26,14C4.1,13.36 4,12.69 4,12C4,11.31 4.1,10.64 4.26,10H7.64C7.56,10.66 7.5,11.32 7.5,12C7.5,12.68 7.56,13.34 7.64,14M12,4.03C12.83,5.23 13.5,6.57 13.91,8H10.09C10.5,6.57 11.17,5.23 12,4.03M18.92,8H15.97C15.65,6.75 15.19,5.55 14.59,4.44C16.43,5.07 17.96,6.34 18.92,8M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"),  // web
+        HOME("M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"),  // home
+        BELL("M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M14,21A2,2 0 0,1 12,23A2,2 0 0,1 10,21"),  // bell
+        LAPTOP("M4,6H20V16H4M20,18A2,2 0 0,0 22,16V6C22,4.89 21.1,4 20,4H4C2.89,4 2,4.89 2,6V16A2,2 0 0,0 4,18H0V20H24V18H20Z"),  // laptop
+        PLAY("M8,5.14V19.14L19,12.14L8,5.14Z"),  // play
+        PAUSE("M14,19H18V5H14M6,19H10V5H6V19Z"),  // pause
+        NEXT("M16,18H18V6H16M6,18L14.5,12L6,6V18Z"),  // skip-next
+        PREVIOUS("M6,18V6H8V18H6M9.5,12L18,6V18L9.5,12Z"),  // skip-previous
+        TASKS("M3,5H9V11H3V5M5,7V9H7V7H5M11,7H21V9H11V7M11,15H21V17H11V15M5,20L1.5,16.5L2.91,15.09L5,17.17L9.59,12.59L11,14L5,20Z"),  // format-list-checks
+        PENCIL("M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z"),  // pencil
+        EXPAND("M5,5H10V7H7V10H5V5M14,5H19V10H17V7H14V5M17,14H19V19H14V17H17V14M10,17V19H5V14H7V17H10Z"),  // fullscreen
+        COLLAPSE("M14,14H19V16H16V19H14V14M5,14H10V19H8V16H5V14M8,5H10V10H5V8H8V5M19,8V10H14V5H16V8H19Z"),  // fullscreen-exit
+        SWAP("M21,9L17,5V8H10V10H17V13M7,11L3,15L7,19V16H14V14H7V11Z"),  // swap-horizontal
+        FILE("M13,9V3.5L18.5,9M6,2C4.89,2 4,2.89 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2H6Z"),  // file
+        VIDEO("M17,10.5V7A1,1 0 0,0 16,6H4A1,1 0 0,0 3,7V17A1,1 0 0,0 4,18H16A1,1 0 0,0 17,17V13.5L21,17.5V6.5L17,10.5Z"),  // video
+        COPY("M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"),  // content-copy
+        SHARE("M18,16.08C17.24,16.08 16.56,16.38 16.04,16.85L8.91,12.7C8.96,12.47 9,12.24 9,12C9,11.76 8.96,11.53 8.91,11.3L15.96,7.19C16.5,7.69 17.21,8 18,8A3,3 0 0,0 21,5A3,3 0 0,0 18,2A3,3 0 0,0 15,5C15,5.24 15.04,5.47 15.09,5.7L8.04,9.81C7.5,9.31 6.79,9 6,9A3,3 0 0,0 3,12A3,3 0 0,0 6,15C6.79,15 7.5,14.69 8.04,14.19L15.16,18.34C15.11,18.55 15.08,18.77 15.08,19C15.08,20.61 16.39,21.91 18,21.91C19.61,21.91 20.92,20.61 20.92,19A2.92,2.92 0 0,0 18,16.08Z"),  // share-variant
+        SAVE("M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z"),  // download
+        OPEN("M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z"),  // open-in-new
+        DATA("M21,4H16V20H21V4M14,9H9V20H14V9M7,14H2V20H7V14Z"),  // signal-cellular-3
+        PLANE("M20.56 3.91C21.15 4.5 21.15 5.45 20.56 6.03L16.67 9.92L18.79 19.11L17.38 20.53L13.5 13.1L9.6 17L9.96 19.47L8.89 20.53L7.13 17.35L3.94 15.58L5 14.5L7.5 14.87L11.37 11L3.94 7.09L5.36 5.68L14.55 7.8L18.44 3.91C19 3.33 20 3.33 20.56 3.91Z"),  // airplane
+        PIN("M12,11.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 12,6.5A2.5,2.5 0 0,1 14.5,9A2.5,2.5 0 0,1 12,11.5M12,2A7,7 0 0,0 5,9C5,14.25 12,22 12,22C12,22 19,14.25 19,9A7,7 0 0,0 12,2Z"),  // map-marker
+        MOON("M7.5,2C5.71,3.15 4.5,5.18 4.5,7.5C4.5,9.82 5.71,11.85 7.53,13C4.46,13 2,10.54 2,7.5A5.5,5.5 0 0,1 7.5,2M19.07,3.5L20.5,4.93L4.93,20.5L3.5,19.07L19.07,3.5M12.89,5.93L11.41,5L9.97,6L10.39,4.3L9,3.24L10.75,3.12L11.33,1.47L12,3.1L13.73,3.13L12.38,4.26L12.89,5.93M9.59,9.54L8.43,8.81L7.31,9.59L7.65,8.27L6.56,7.44L7.92,7.35L8.37,6.06L8.88,7.33L10.24,7.36L9.19,8.23L9.59,9.54M19,13.5A5.5,5.5 0 0,1 13.5,19C12.28,19 11.15,18.6 10.24,17.93L17.93,10.24C18.6,11.15 19,12.28 19,13.5M14.6,20.08L17.37,18.93L17.13,22.28L14.6,20.08M18.93,17.38L20.08,14.61L22.28,17.15L18.93,17.38M20.08,12.42L18.94,9.64L22.28,9.88L20.08,12.42M9.63,18.93L12.4,20.08L9.87,22.27L9.63,18.93Z"),  // theme-light-dark
+        BELL_OFF("M20.84,22.73L18.11,20H3V19L5,17V11C5,9.86 5.29,8.73 5.83,7.72L1.11,3L2.39,1.73L22.11,21.46L20.84,22.73M19,15.8V11C19,7.9 16.97,5.17 14,4.29C14,4.19 14,4.1 14,4A2,2 0 0,0 12,2A2,2 0 0,0 10,4C10,4.1 10,4.19 10,4.29C9.39,4.47 8.8,4.74 8.26,5.09L19,15.8M12,23A2,2 0 0,0 14,21H10A2,2 0 0,0 12,23Z"),  // bell-off
+        GREY("M19,19L12,11V19H5L12,11V5H19M19,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3Z"),  // image-filter-black-white
+        STOP("M18,18H6V6H18V18Z"),  // stop
+        FOCUS("M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12A6,6 0 0,0 12,6M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M12,10A2,2 0 0,0 10,12A2,2 0 0,0 12,14A2,2 0 0,0 14,12A2,2 0 0,0 12,10Z");  // bullseye
     }
 
-    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
-        strokeJoin = Paint.Join.ROUND
-        strokeWidth = 1.6f
-        this.color = color
-    }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
         this.color = color
     }
 
     var color: Int
-        get() = stroke.color
+        get() = fill.color
         set(value) {
-            stroke.color = value
             fill.color = value
             invalidateSelf()
         }
@@ -51,8 +88,7 @@ class LineIcon(
         canvas.save()
         canvas.translate(b.exactCenterX() - 12f * s, b.exactCenterY() - 12f * s)
         canvas.scale(s, s)
-        canvas.drawPath(path(shape), stroke)
-        for (d in dots(shape)) canvas.drawCircle(d[0], d[1], d[2], fill)
+        canvas.drawPath(path(shape), fill)
         canvas.restore()
     }
 
@@ -61,13 +97,11 @@ class LineIcon(
     override fun getIntrinsicHeight(): Int = sizePx
 
     override fun setAlpha(alpha: Int) {
-        stroke.alpha = alpha
         fill.alpha = alpha
         invalidateSelf()
     }
 
     override fun setColorFilter(colorFilter: ColorFilter?) {
-        stroke.colorFilter = colorFilter
         fill.colorFilter = colorFilter
         invalidateSelf()
     }
@@ -78,292 +112,15 @@ class LineIcon(
     companion object {
         private val cache = EnumMap<Shape, Path>(Shape::class.java)
 
-        private fun path(shape: Shape): Path = cache.getOrPut(shape) { Path().also { build(shape, it) } }
-
-        private fun dots(shape: Shape): List<FloatArray> = when (shape) {
-            Shape.LOCK -> listOf(floatArrayOf(12f, 15.5f, 1.1f))
-            Shape.INFO -> listOf(floatArrayOf(12f, 7.8f, 1.1f))
-            Shape.WIFI -> listOf(floatArrayOf(12f, 18.5f, 1.3f))
-            Shape.IMAGE -> listOf(floatArrayOf(15.8f, 9.2f, 1.5f))
-            Shape.SHARE -> listOf(floatArrayOf(17.5f, 5.5f, 2.2f), floatArrayOf(6.5f, 12f, 2.2f), floatArrayOf(17.5f, 18.5f, 2.2f))
-            Shape.TORCH -> listOf(floatArrayOf(12f, 14f, 1.1f))
-            Shape.FOCUS -> listOf(floatArrayOf(12f, 12f, 1.3f))
-            Shape.CALC -> listOf(
-                floatArrayOf(8.6f, 13f, 1f), floatArrayOf(12f, 13f, 1f), floatArrayOf(15.4f, 13f, 1f),
-                floatArrayOf(8.6f, 17f, 1f), floatArrayOf(12f, 17f, 1f), floatArrayOf(15.4f, 17f, 1f),
-            )
-            else -> emptyList()
-        }
-
-        private fun Path.line(vararg p: Float) {
-            moveTo(p[0], p[1])
-            var i = 2
-            while (i < p.size) {
-                lineTo(p[i], p[i + 1])
-                i += 2
-            }
-        }
-
-        private fun Path.arc(cx: Float, cy: Float, r: Float, start: Float, sweep: Float) =
-            addArc(RectF(cx - r, cy - r, cx + r, cy + r), start, sweep)
-
-        private fun build(shape: Shape, p: Path) {
-            when (shape) {
-                Shape.SEARCH -> {
-                    p.addCircle(10.5f, 10.5f, 6.5f, Path.Direction.CW)
-                    p.line(15.3f, 15.3f, 20f, 20f)
-                }
-                Shape.CHEVRON -> p.line(9f, 6f, 15f, 12f, 9f, 18f)
-                Shape.UP -> p.line(6f, 15f, 12f, 9f, 18f, 15f)
-                Shape.DOWN -> p.line(6f, 9f, 12f, 15f, 18f, 9f)
-                Shape.SETTINGS -> {
-                    p.line(4f, 7f, 7f, 7f); p.line(11f, 7f, 20f, 7f)
-                    p.addCircle(9f, 7f, 2f, Path.Direction.CW)
-                    p.line(4f, 12f, 13f, 12f); p.line(17f, 12f, 20f, 12f)
-                    p.addCircle(15f, 12f, 2f, Path.Direction.CW)
-                    p.line(4f, 17f, 5f, 17f); p.line(9f, 17f, 20f, 17f)
-                    p.addCircle(7f, 17f, 2f, Path.Direction.CW)
-                }
-                Shape.GEAR -> {
-                    val teeth = 8
-                    for (i in 0 until teeth) {
-                        val a = Math.toRadians(i * 360.0 / teeth)
-                        val half = Math.toRadians(360.0 / teeth / 2)
-                        val pts = listOf(
-                            a - half + 0.12 to 6.4, a - 0.2 to 8.6, a + 0.2 to 8.6, a + half - 0.12 to 6.4,
-                        )
-                        pts.forEachIndexed { k, (t, r) ->
-                            val x = 12f + (r * cos(t)).toFloat()
-                            val y = 12f + (r * sin(t)).toFloat()
-                            if (i == 0 && k == 0) p.moveTo(x, y) else p.lineTo(x, y)
-                        }
+        private fun path(shape: Shape): Path = cache.getOrPut(shape) {
+            Path().apply {
+                for (op in SvgPath.parse(shape.d)) {
+                    when (op) {
+                        is SvgPath.Op.Move -> moveTo(op.x, op.y)
+                        is SvgPath.Op.Line -> lineTo(op.x, op.y)
+                        is SvgPath.Op.Cubic -> cubicTo(op.x1, op.y1, op.x2, op.y2, op.x, op.y)
+                        SvgPath.Op.Close -> close()
                     }
-                    p.close()
-                    p.addCircle(12f, 12f, 2.8f, Path.Direction.CW)
-                }
-                Shape.LOCK -> {
-                    p.addRoundRect(RectF(5f, 11f, 19f, 20.5f), 2.2f, 2.2f, Path.Direction.CW)
-                    p.moveTo(8f, 11f)
-                    p.lineTo(8f, 8f)
-                    p.arcTo(RectF(8f, 4f, 16f, 12f), 180f, 180f)
-                    p.lineTo(16f, 11f)
-                }
-                Shape.IMAGE -> {
-                    p.addRoundRect(RectF(3.5f, 5f, 20.5f, 19f), 2.5f, 2.5f, Path.Direction.CW)
-                    p.line(3.5f, 17f, 9f, 11.5f, 13f, 15.5f, 15.5f, 13f, 20.5f, 18f)
-                }
-                Shape.TORCH -> {
-                    p.line(7f, 3f, 17f, 3f, 17f, 6f, 14.5f, 10f, 14.5f, 21f, 9.5f, 21f, 9.5f, 10f, 7f, 6f)
-                    p.close()
-                    p.line(7f, 6f, 17f, 6f)
-                }
-                Shape.WIFI -> {
-                    p.arc(12f, 18.5f, 4.5f, 225f, 90f)
-                    p.arc(12f, 18.5f, 9f, 225f, 90f)
-                    p.arc(12f, 18.5f, 13.5f, 230f, 80f)
-                }
-                Shape.BLUETOOTH -> p.line(7f, 7.5f, 17f, 16.5f, 12f, 21f, 12f, 3f, 17f, 7.5f, 7f, 16.5f)
-                Shape.BATTERY -> {
-                    p.addRoundRect(RectF(3f, 7.5f, 19f, 16.5f), 2.2f, 2.2f, Path.Direction.CW)
-                    p.line(21f, 10.5f, 21f, 13.5f)
-                    p.line(6.5f, 12f, 11.5f, 12f)
-                }
-                Shape.SOUND -> {
-                    p.line(4f, 9.5f, 7.5f, 9.5f, 12f, 5.5f, 12f, 18.5f, 7.5f, 14.5f, 4f, 14.5f)
-                    p.close()
-                    p.arc(12f, 12f, 4f, -40f, 80f)
-                    p.arc(12f, 12f, 7.5f, -45f, 90f)
-                }
-                Shape.ALARM -> {
-                    p.addCircle(12f, 13f, 7f, Path.Direction.CW)
-                    p.line(12f, 9.5f, 12f, 13f, 14.5f, 14.5f)
-                    p.line(4.5f, 6f, 7f, 3.5f)
-                    p.line(19.5f, 6f, 17f, 3.5f)
-                }
-                Shape.INFO -> {
-                    p.addCircle(12f, 12f, 8.5f, Path.Direction.CW)
-                    p.line(12f, 11f, 12f, 16.5f)
-                }
-                Shape.TRASH -> {
-                    p.line(4.5f, 6.5f, 19.5f, 6.5f)
-                    p.line(9.5f, 6.5f, 9.5f, 4f, 14.5f, 4f, 14.5f, 6.5f)
-                    p.line(6.5f, 6.5f, 7.5f, 20f, 16.5f, 20f, 17.5f, 6.5f)
-                    p.line(10f, 10f, 10f, 16.5f)
-                    p.line(14f, 10f, 14f, 16.5f)
-                }
-                Shape.HIDE -> {
-                    p.moveTo(2.5f, 12f)
-                    p.quadTo(12f, 3f, 21.5f, 12f)
-                    p.quadTo(12f, 21f, 2.5f, 12f)
-                    p.addCircle(12f, 12f, 3f, Path.Direction.CW)
-                    p.line(4f, 4f, 20f, 20f)
-                }
-                Shape.PLUS -> {
-                    p.line(12f, 5f, 12f, 19f)
-                    p.line(5f, 12f, 19f, 12f)
-                }
-                Shape.MINUS -> p.line(5f, 12f, 19f, 12f)
-                Shape.CHECK -> p.line(5f, 12.5f, 10f, 17.5f, 19f, 7f)
-                Shape.CLOSE -> {
-                    p.line(6f, 6f, 18f, 18f)
-                    p.line(18f, 6f, 6f, 18f)
-                }
-                Shape.CALC -> {
-                    p.addRoundRect(RectF(5f, 3f, 19f, 21f), 2.5f, 2.5f, Path.Direction.CW)
-                    p.addRect(RectF(8f, 6f, 16f, 9f), Path.Direction.CW)
-                }
-                Shape.BOLT -> {
-                    p.line(13f, 2.5f, 5.5f, 13.5f, 11.5f, 13.5f, 10.5f, 21.5f, 18.5f, 10f, 12.5f, 10f)
-                    p.close()
-                }
-                Shape.ENTER -> {
-                    p.line(19f, 5f, 19f, 13f, 6f, 13f)
-                    p.line(10f, 9f, 6f, 13f, 10f, 17f)
-                }
-                Shape.WEB -> {
-                    p.addCircle(12f, 12f, 8.5f, Path.Direction.CW)
-                    p.addOval(RectF(8.2f, 3.5f, 15.8f, 20.5f), Path.Direction.CW)
-                    p.line(3.5f, 12f, 20.5f, 12f)
-                }
-                Shape.TASKS -> {
-                    p.addRoundRect(RectF(3.5f, 4.5f, 8.5f, 19.5f), 1.5f, 1.5f, Path.Direction.CW)
-                    p.addRoundRect(RectF(9.5f, 4.5f, 14.5f, 14.5f), 1.5f, 1.5f, Path.Direction.CW)
-                    p.addRoundRect(RectF(15.5f, 4.5f, 20.5f, 11.5f), 1.5f, 1.5f, Path.Direction.CW)
-                }
-                Shape.EXPAND -> {
-                    p.line(4f, 9f, 4f, 4f, 9f, 4f)
-                    p.line(15f, 4f, 20f, 4f, 20f, 9f)
-                    p.line(20f, 15f, 20f, 20f, 15f, 20f)
-                    p.line(9f, 20f, 4f, 20f, 4f, 15f)
-                }
-                Shape.COLLAPSE -> {
-                    p.line(4f, 9f, 9f, 9f, 9f, 4f)
-                    p.line(15f, 4f, 15f, 9f, 20f, 9f)
-                    p.line(20f, 15f, 15f, 15f, 15f, 20f)
-                    p.line(9f, 20f, 9f, 15f, 4f, 15f)
-                }
-                Shape.PENCIL -> {
-                    p.line(15.2f, 4.8f, 19.2f, 8.8f, 8.6f, 19.4f, 4f, 20f, 4.6f, 15.4f)
-                    p.close()
-                    p.line(12.9f, 7.1f, 16.9f, 11.1f)
-                }
-                Shape.LAPTOP -> {
-                    p.addRoundRect(RectF(5f, 5.5f, 19f, 15.5f), 1.5f, 1.5f, Path.Direction.CW)
-                    p.line(2.5f, 19f, 21.5f, 19f)
-                }
-                Shape.SWAP -> {
-                    p.line(4f, 8.5f, 19.5f, 8.5f)
-                    p.line(16f, 5f, 19.5f, 8.5f, 16f, 12f)
-                    p.line(20f, 15.5f, 4.5f, 15.5f)
-                    p.line(8f, 12f, 4.5f, 15.5f, 8f, 19f)
-                }
-                Shape.FILE -> {
-                    p.line(13.5f, 3.5f, 6.5f, 3.5f, 6.5f, 20.5f, 17.5f, 20.5f, 17.5f, 7.5f)
-                    p.close()
-                    p.line(13.5f, 3.5f, 13.5f, 7.5f, 17.5f, 7.5f)
-                }
-                Shape.VIDEO -> {
-                    p.addRoundRect(RectF(3.5f, 6.5f, 15f, 17.5f), 2f, 2f, Path.Direction.CW)
-                    p.line(15f, 10.5f, 20.5f, 7.5f, 20.5f, 16.5f, 15f, 13.5f)
-                }
-                Shape.COPY -> {
-                    p.addRoundRect(RectF(8.5f, 8.5f, 19.5f, 19.5f), 2f, 2f, Path.Direction.CW)
-                    p.line(15.5f, 8.5f, 15.5f, 6.5f)
-                    p.arc(13.5f, 6.5f, 2f, 0f, -90f)
-                    p.line(13.5f, 4.5f, 6.5f, 4.5f)
-                    p.arc(6.5f, 6.5f, 2f, 270f, -90f)
-                    p.line(4.5f, 6.5f, 4.5f, 13.5f)
-                    p.arc(6.5f, 13.5f, 2f, 180f, -90f)
-                    p.line(6.5f, 15.5f, 8.5f, 15.5f)
-                }
-                Shape.SHARE -> {
-                    p.line(15.6f, 6.6f, 8.4f, 10.9f)
-                    p.line(8.4f, 13.1f, 15.6f, 17.4f)
-                }
-                Shape.SAVE -> {
-                    p.line(12f, 4f, 12f, 15f)
-                    p.line(7.5f, 10.5f, 12f, 15f, 16.5f, 10.5f)
-                    p.line(4.5f, 15.5f, 4.5f, 19.5f, 19.5f, 19.5f, 19.5f, 15.5f)
-                }
-                Shape.OPEN -> {
-                    p.line(10.5f, 5.5f, 5.5f, 5.5f, 5.5f, 18.5f, 18.5f, 18.5f, 18.5f, 13.5f)
-                    p.line(12f, 12f, 19.5f, 4.5f)
-                    p.line(14f, 4.5f, 19.5f, 4.5f, 19.5f, 10f)
-                }
-                Shape.PLAY -> {
-                    p.line(8.5f, 5.5f, 18.5f, 12f, 8.5f, 18.5f)
-                    p.close()
-                }
-                Shape.PAUSE -> {
-                    p.line(9f, 5.5f, 9f, 18.5f)
-                    p.line(15f, 5.5f, 15f, 18.5f)
-                }
-                Shape.NEXT -> {
-                    p.line(6f, 6f, 15f, 12f, 6f, 18f)
-                    p.close()
-                    p.line(18f, 6f, 18f, 18f)
-                }
-                Shape.PREVIOUS -> {
-                    p.line(18f, 6f, 9f, 12f, 18f, 18f)
-                    p.close()
-                    p.line(6f, 6f, 6f, 18f)
-                }
-                Shape.HOME -> {
-                    p.line(4f, 11f, 12f, 4f, 20f, 11f)
-                    p.line(6.5f, 9f, 6.5f, 20f, 17.5f, 20f, 17.5f, 9f)
-                }
-                Shape.BELL, Shape.BELL_OFF -> {
-                    p.moveTo(6f, 16.5f)
-                    p.lineTo(6f, 11f)
-                    p.cubicTo(6f, 7f, 8.7f, 4.5f, 12f, 4.5f)
-                    p.cubicTo(15.3f, 4.5f, 18f, 7f, 18f, 11f)
-                    p.lineTo(18f, 16.5f)
-                    p.lineTo(19.5f, 18f)
-                    p.lineTo(4.5f, 18f)
-                    p.close()
-                    p.line(10f, 20.5f, 14f, 20.5f)
-                    if (shape == Shape.BELL_OFF) p.line(4f, 4f, 20f, 20f)
-                }
-                Shape.FOCUS -> {
-                    p.addCircle(12f, 12f, 8.5f, Path.Direction.CW)
-                    p.addCircle(12f, 12f, 4.5f, Path.Direction.CW)
-                }
-                Shape.STOP -> p.addRoundRect(RectF(6.5f, 6.5f, 17.5f, 17.5f), 2f, 2f, Path.Direction.CW)
-                Shape.DATA -> {
-                    p.line(8.5f, 19f, 8.5f, 5f)
-                    p.line(5f, 8.5f, 8.5f, 5f, 12f, 8.5f)
-                    p.line(15.5f, 5f, 15.5f, 19f)
-                    p.line(12f, 15.5f, 15.5f, 19f, 19f, 15.5f)
-                }
-                Shape.PLANE -> {
-                    p.line(
-                        12f, 3f, 13.2f, 4.2f, 13.2f, 9.5f, 20.5f, 14f, 20.5f, 15.8f, 13.2f, 13.5f, 13.2f, 18.2f, 15.5f, 20f,
-                        15.5f, 21.2f, 12f, 20.3f, 8.5f, 21.2f, 8.5f, 20f, 10.8f, 18.2f, 10.8f, 13.5f, 3.5f, 15.8f, 3.5f, 14f,
-                        10.8f, 9.5f, 10.8f, 4.2f,
-                    )
-                    p.close()
-                }
-                Shape.PIN -> {
-                    p.moveTo(12f, 21f)
-                    p.cubicTo(8f, 16.5f, 5.5f, 13f, 5.5f, 9.5f)
-                    p.arcTo(RectF(5.5f, 3f, 18.5f, 16f), 180f, 180f)
-                    p.cubicTo(18.5f, 13f, 16f, 16.5f, 12f, 21f)
-                    p.close()
-                    p.addCircle(12f, 9.5f, 2.3f, Path.Direction.CW)
-                }
-                Shape.MOON -> {
-                    p.moveTo(20.39f, 13.38f)
-                    p.arcTo(RectF(3.5f, 3.5f, 20.5f, 20.5f), 9.32f, 256.34f)
-                    p.arcTo(RectF(10f, 0.8f, 23.6f, 14.4f), -143.18f, -158.66f)
-                    p.close()
-                }
-                Shape.GREY -> {
-                    p.addCircle(12f, 12f, 8.5f, Path.Direction.CW)
-                    p.line(12f, 3.5f, 12f, 20.5f)
-                    p.line(12f, 7f, 18.9f, 7f)
-                    p.line(12f, 10.3f, 20.3f, 10.3f)
-                    p.line(12f, 13.7f, 20.3f, 13.7f)
-                    p.line(12f, 17f, 18.9f, 17f)
                 }
             }
         }

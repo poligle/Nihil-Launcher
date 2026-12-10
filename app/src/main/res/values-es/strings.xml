@@ -218,7 +218,7 @@
     <string name="deck_focus_off">Concentración desactivada</string>
     <string name="deck_older">El NIHIL de %1$s aún no sabe hacer esto: actualízalo</string>
     <string name="set_deck_screen">Pantalla encendida en el deck</string>
-    <string name="about_icons">Los iconos que el deck, las tareas y Vector comparten con el escritorio son de Material Design Icons, con la Pictogrammers Free License.</string>
+    <string name="about_icons">Los iconos son los del escritorio, de Material Design Icons, con la Pictogrammers Free License.</string>
     <string name="web_add">Añadir web</string>
     <string name="web_edit">Editar la web</string>
     <string name="web_name_hint">Nombre (opcional)</string>
