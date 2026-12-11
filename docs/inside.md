@@ -102,7 +102,7 @@ app/src/main/java/com/nihilshell/launcher/
     ├── Secure.kt          write secure settings
     └── SecureList.kt      NIHIL's accessibility service among those on, the others untouched
 app/src/main/java/moe/shizuku/api/BinderContainer.kt   the one class outside: Shizuku sends its binder by this name
-tools/phone                pair, connect, and grant over adb
+tools/phone                pair, connect, grant, and screens over adb
 ```
 
 ## Technical details

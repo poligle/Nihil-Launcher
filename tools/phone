@@ -12,6 +12,16 @@
 #   tools/phone grant                 what NIHIL's switches need, until it is
 #                                     uninstalled: write secure settings, and
 #                                     notification access for the Glyph light
+#   tools/phone screens [--out DIR] [--only NAMES]
+#                                     screenshots of NIHIL at other sizes, font
+#                                     scales and orientations, one screen at a
+#                                     time, then the phone as it was. Into DIR,
+#                                     or nihil-screens-DATE beside this repo.
+#                                     NAMES, comma separated, of: own-portrait,
+#                                     own-landscape, small-portrait,
+#                                     small-landscape, tab600-portrait,
+#                                     tab600-landscape, tab800-portrait,
+#                                     tab800-landscape, font13, font20
 #
 # With a watch on adb too, the phone is the device whose build doesn't say
 # watch; NIHIL_PHONE=SERIAL picks one.
@@ -63,6 +73,161 @@ command_grant() {
     echo "Granted: NIHIL has write secure settings and notification access."
 }
 
+# What the phone has now, to put back: a value, or "-" for none.
+setting() {
+    local value
+    value=$(adb -s "$1" shell -n settings get system "$2" | tr -d '\r')
+    case $value in
+        '' | null) echo - ;;
+        *) echo "$value" ;;
+    esac
+}
+
+# wm's override: "WxH" or "-" when there is none.
+override() {
+    adb -s "$1" shell -n wm "$2" | tr -d '\r' | sed -n 's/^Override [a-z]*: *//p' | grep . || echo -
+}
+
+screens_restore() {
+    local serial=$1
+    [ -n "${saved_size:-}" ] || return 0
+    set +e
+    echo "Putting the phone back."
+    if [ "$saved_size" = - ]; then adb -s "$serial" shell -n wm size reset; else adb -s "$serial" shell -n wm size "$saved_size"; fi
+    if [ "$saved_density" = - ]; then adb -s "$serial" shell -n wm density reset; else adb -s "$serial" shell -n wm density "$saved_density"; fi
+    local key value
+    for key in font_scale user_rotation accelerometer_rotation; do
+        case $key in
+            font_scale) value=$saved_font ;;
+            user_rotation) value=$saved_rotation ;;
+            *) value=$saved_auto ;;
+        esac
+        if [ "$value" = - ]; then adb -s "$serial" shell -n settings delete system "$key"; else adb -s "$serial" shell -n settings put system "$key" "$value"; fi
+    done
+}
+
+# One configuration: size, density, font scale and rotation (0 or 1).
+screens_apply() {
+    local serial=$1 size=$2 density=$3 font=$4 rotation=$5
+    if [ "$size" = own ]; then adb -s "$serial" shell -n wm size reset; else adb -s "$serial" shell -n wm size "$size"; fi
+    if [ "$density" = own ]; then adb -s "$serial" shell -n wm density reset; else adb -s "$serial" shell -n wm density "$density"; fi
+    if [ "$font" = 1.0 ]; then adb -s "$serial" shell -n settings delete system font_scale; else adb -s "$serial" shell -n settings put system font_scale "$font"; fi
+    adb -s "$serial" shell -n settings put system accelerometer_rotation 0
+    adb -s "$serial" shell -n settings put system user_rotation "$rotation"
+    sleep 2
+}
+
+# Each screen: name, what to open ("-" when NIHIL opens it).
+screens_list=(
+    "home|-"
+    "drawer|Open the app drawer."
+    "app-menu|Hold an app for its menu."
+    "settings|-"
+    "tasks|Open the tasks."
+    "studio|Open the wallpaper studio."
+    "deck-1|Open the deck, on its first space."
+    "deck-2|The deck's second space."
+    "deck-3|The deck's third space."
+    "sheet|Open a sheet, such as the clock's or a task's."
+)
+
+screens_open() {
+    case $2 in
+        home) adb -s "$1" shell -n am start -a android.intent.action.MAIN -c android.intent.category.HOME > /dev/null ;;
+        settings) adb -s "$1" shell -n am start -n "$package/.SettingsActivity" > /dev/null ;;
+    esac
+    sleep 1
+}
+
+command_screens() {
+    local serial=$1
+    shift
+    local out="" only=""
+    while [ $# -gt 0 ]; do
+        case $1 in
+            --out) [ $# -ge 2 ] || usage; out=$2; shift 2 ;;
+            --only) [ $# -ge 2 ] || usage; only=$2; shift 2 ;;
+            *) usage ;;
+        esac
+    done
+    [ -t 0 ] || fail "tools/phone screens asks on the terminal."
+
+    # name size density font rotation
+    local configs=(
+        "own-portrait own own 1.0 0"
+        "own-landscape own own 1.0 1"
+        "small-portrait 720x1280 320 1.0 0"
+        "small-landscape 720x1280 320 1.0 1"
+        "tab600-portrait 1200x1920 320 1.0 0"
+        "tab600-landscape 1200x1920 320 1.0 1"
+        "tab800-portrait 1600x2560 320 1.0 0"
+        "tab800-landscape 1600x2560 320 1.0 1"
+        "font13 own own 1.3 0"
+        "font20 own own 2.0 0"
+    )
+    local wanted=() config name
+    for config in "${configs[@]}"; do
+        name=${config%% *}
+        if [ -z "$only" ] || [[ ",$only," == *",$name,"* ]]; then wanted+=("$config"); fi
+    done
+    if [ -n "$only" ]; then
+        local asked
+        for asked in ${only//,/ }; do
+            [[ " ${configs[*]} " == *" $asked "* ]] || fail "No configuration called $asked."
+        done
+    fi
+    [ ${#wanted[@]} -gt 0 ] || usage
+
+    if [ -z "$out" ]; then
+        local root here
+        root=$(cd "$(dirname "$0")/.." && pwd)
+        here=$PWD
+        case $here/ in "$root"/*) here=$(dirname "$root") ;; esac
+        out=$here/nihil-screens-$(date +%Y%m%d-%H%M)
+    fi
+    if [ -d "$out" ] && [ -n "$(ls -A "$out")" ]; then fail "$out isn't empty."; fi
+    mkdir -p "$out"
+
+    adb -s "$serial" shell -n pm path "$package" > /dev/null 2>&1 || fail "NIHIL isn't installed on $serial."
+    saved_size=$(override "$serial" size)
+    saved_density=$(override "$serial" density)
+    saved_font=$(setting "$serial" font_scale)
+    saved_rotation=$(setting "$serial" user_rotation)
+    saved_auto=$(setting "$serial" accelerometer_rotation)
+    trap 'screens_restore "$serial"' EXIT
+    trap 'exit 130' INT TERM
+
+    local n=0 screen key what answer
+    for config in "${wanted[@]}"; do
+        read -r name size density font rotation <<< "$config"
+        echo
+        echo "== $name"
+        screens_apply "$serial" "$size" "$density" "$font" "$rotation"
+        for screen in "${screens_list[@]}"; do
+            key=${screen%%|*}
+            what=${screen#*|}
+            if [ "$what" = - ]; then
+                screens_open "$serial" "$key"
+                what="Opened."
+            fi
+            printf '%s: %s Enter takes it, s skips, q stops: ' "$key" "$what"
+            read -r answer || answer=q
+            case $answer in
+                q) break 2 ;;
+                s) continue ;;
+            esac
+            if adb -s "$serial" exec-out screencap -p > "$out/$name-$key.png" && [ -s "$out/$name-$key.png" ]; then
+                n=$((n + 1))
+            else
+                rm -f "$out/$name-$key.png"
+                echo "No screenshot of $key."
+            fi
+        done
+    done
+    echo
+    echo "$n screenshots in $out"
+}
+
 need adb
 case ${1:-} in
     pair)
@@ -77,6 +242,11 @@ case ${1:-} in
         [ $# -eq 1 ] || usage
         serial=$(phone)
         "command_$1" "$serial"
+        ;;
+    screens)
+        shift
+        serial=$(phone)
+        command_screens "$serial" "$@"
         ;;
     *)
         usage

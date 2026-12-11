@@ -33,6 +33,19 @@ It lasts until NIHIL is uninstalled. With [Shizuku](https://shizuku.rikka.app) r
 phone, Preferences → **Shizuku** gives NIHIL access, and **Grant**, beside Secure settings, does
 the same in one tap.
 
+To see NIHIL at other sizes, from the same place, with the phone on adb:
+
+```sh
+tools/phone screens [--out DIR] [--only NAMES]
+```
+
+It sets a small phone (360 × 640 dp), a small tablet (600 × 960 dp) and a tablet (800 × 1280 dp)
+in turn, each upright and on its side, and the font at 1.3 and 2.0, and for each screen of
+NIHIL asks you to open it and press Enter to take it (`s` skips, `q` stops). Only the home
+screen and Settings open from adb, so the rest are yours to open. The screenshots go to
+`nihil-screens-DATE` beside the repository, and the phone's size, density, font scale and
+rotation come back as they were, also on Ctrl-C.
+
 ## Build
 
 JDK 17 and the Android SDK: platform 36, build-tools 36.0.0.

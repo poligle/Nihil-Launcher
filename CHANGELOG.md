@@ -1,5 +1,12 @@
 # Changelog
 
+- `tools/phone screens` takes screenshots of NIHIL from the computer over adb, at the
+  phone's own size and at a small phone, a small tablet and a tablet, each upright and on its
+  side, and with the font at 1.3 and 2.0. For each configuration it sets the size, density,
+  font scale and rotation, opens the home screen and Settings itself, asks you to open each of
+  the others (only those two can be opened from adb), and saves what you confirm into a folder
+  beside the repository. The phone's size, density, font scale and rotation come back as they
+  were, also on Ctrl-C.
 - Shizuku is found by what it declares and not by one name: the app that owns its permission
   or one of the known forks is the one the Shizuku row opens, and none of them is ever paused
   or force-stopped from NIHIL. On Android 17 the row says *Out of date* when the manager
