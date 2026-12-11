@@ -1,5 +1,12 @@
 # Changelog
 
+- NIHIL targets Android 16. Back closes the drawer, the menus, the sheets and the deck's full
+  screen as before, and Android 16 shows where it goes as the gesture is made. The studio and
+  the pairing camera turn with the phone: turned, the photo is on one side and its choices on
+  the other, and the camera shows the room upright, with the text and the keys in a column
+  beside it that scrolls when they need more, and it stays open, with a pairing on its way,
+  as the phone turns. Its keys go one under the other when they don't fit side by side. On a
+  tablet or an unfolded phone Android 16 lets the deck stand upright too.
 - Built against Android 16 (API 36), with the Android Gradle plugin 8.13.2, Gradle 8.14.9
   and Kotlin 2.3.21, where it was API 35, AGP 8.7.3, Gradle 8.10.2 and Kotlin 2.0.21. The
   wrapper checks Gradle by its SHA-256, its jar is 8.14.9's, and `nix develop` has platform 36

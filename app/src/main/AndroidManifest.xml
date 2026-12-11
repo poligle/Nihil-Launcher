@@ -85,7 +85,6 @@
             android:name=".WallpaperActivity"
             android:exported="false"
             android:label="@string/studio_title"
-            android:screenOrientation="portrait"
             android:taskAffinity="com.nihilshell.launcher.settings" />
 
         <service
@@ -190,8 +189,8 @@
 
         <activity
             android:name=".DeckScanActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:exported="false"
-            android:screenOrientation="portrait"
             android:theme="@style/Theme.Nihil" />
     </application>
 </manifest>

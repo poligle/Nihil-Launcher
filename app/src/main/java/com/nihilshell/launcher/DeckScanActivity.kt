@@ -3,8 +3,10 @@ package com.nihilshell.launcher
 import android.Manifest
 import android.app.Activity
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.ImageFormat
 import android.graphics.Matrix
 import android.graphics.SurfaceTexture
@@ -15,11 +17,13 @@ import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.params.OutputConfiguration
 import android.hardware.camera2.params.SessionConfiguration
+import android.hardware.display.DisplayManager
 import android.media.ImageReader
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import android.provider.Settings
 import android.util.Size
 import android.view.Gravity
@@ -27,9 +31,12 @@ import android.view.KeyEvent
 import android.view.Surface
 import android.view.TextureView
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
+import com.nihilshell.launcher.core.Fit
 import com.nihilshell.launcher.core.QrDecoder
 import com.nihilshell.launcher.deck.BleLink
 import com.nihilshell.launcher.deck.DeckClient
@@ -54,6 +61,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class DeckScanActivity : Activity() {
     private lateinit var texture: TextureView
+    private lateinit var root: FrameLayout
+    private lateinit var finder: FrameLayout
+    private lateinit var column: ScrollView
+    private lateinit var stack: LinearLayout
+    private lateinit var top: LinearLayout
+    private lateinit var bottom: LinearLayout
     private lateinit var status: Status
     private var camera: CameraDevice? = null
     private var session: CameraCaptureSession? = null
@@ -61,6 +74,7 @@ class DeckScanActivity : Activity() {
     private var thread: HandlerThread? = null
     private var handler: Handler? = null
     private var size = Size(1280, 720)
+    private var sensor = 90
     private val reading = AtomicBoolean(false)
     private var luminance = ByteArray(0)
     private val worker = Executors.newSingleThreadExecutor()
@@ -78,14 +92,26 @@ class DeckScanActivity : Activity() {
         @Suppress("DEPRECATION")
         window.setDecorFitsSystemWindows(false)
         window.isNavigationBarContrastEnforced = false
-        val root = FrameLayout(this).apply { setBackgroundColor(Nihil.VOID) }
+        root = FrameLayout(this).apply { setBackgroundColor(Nihil.VOID) }
+        finder = FrameLayout(this)
         texture = TextureView(this)
-        root.addView(texture, lp(MATCH, MATCH))
+        finder.addView(texture, lp(MATCH, MATCH))
+        val square = dp(248)
+        finder.addView(View(this).apply { background = rounded(0, dp(Nihil.Radius.DRAWER), dp(2), Nihil.INK) }, lp(square, square, Gravity.CENTER))
+        root.addView(finder, lp(MATCH, MATCH))
+        texture.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+            override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
+                if (thread != null) open()
+            }
 
-        val side = dp(248)
-        root.addView(View(this).apply { background = rounded(0, dp(Nihil.Radius.DRAWER), dp(2), Nihil.INK) }, lp(side, side, Gravity.CENTER))
+            override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) = fit()
 
-        val top = LinearLayout(this).apply {
+            override fun onSurfaceTextureDestroyed(surface: SurfaceTexture) = true
+
+            override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
+        }
+
+        top = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Nihil.VOID)
             setPadding(dp(Nihil.Space.DRAWER_PADDING), dp(20), dp(Nihil.Space.DRAWER_PADDING), dp(20))
@@ -93,8 +119,7 @@ class DeckScanActivity : Activity() {
             addView(text(getString(R.string.deck_scan_hint), Nihil.Text.SMALL, Nihil.DIM).apply { setLineSpacing(dp(2f), 1f) },
                 llp(MATCH, WRAP).apply { topMargin = dp(6) })
         }
-        root.addView(top, lp(MATCH, WRAP, Gravity.TOP))
-        val bottom = LinearLayout(this).apply {
+        bottom = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setBackgroundColor(Nihil.VOID)
@@ -110,27 +135,79 @@ class DeckScanActivity : Activity() {
             setOnClickListener { allowCamera() }
         }
         bottom.addView(allow, llp(WRAP, WRAP).apply { topMargin = dp(14) })
-        val keys = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
+        val keys = KeyRow(this)
         keys.addView(KeyButton(this, getString(R.string.deck_paste)).apply { setOnClickListener { paste() } })
-        keys.addView(KeyButton(this, getString(R.string.cancel)).apply { setOnClickListener { finish() } },
-            llp(WRAP, WRAP).apply { marginStart = dp(8) })
+        keys.addView(KeyButton(this, getString(R.string.cancel)).apply { setOnClickListener { finish() } }, llp(WRAP, WRAP))
         bottom.addView(keys, llp(WRAP, WRAP).apply { topMargin = dp(14) })
-        root.addView(bottom, lp(MATCH, WRAP, Gravity.BOTTOM))
+        // Turned, top and bottom go in a column that scrolls when they need more than its height.
+        stack = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(View(this@DeckScanActivity), llp(MATCH, 0, 1f))
+        }
+        column = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(Nihil.VOID)
+            addView(stack, lp(MATCH, WRAP))
+        }
+        root.addView(column)
+        place()
         root.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             val side = dp(Nihil.Space.DRAWER_PADDING)
-            top.setPadding(side + bars.left, dp(20) + bars.top, side + bars.right, dp(20))
-            bottom.setPadding(side + bars.left, dp(16), side + bars.right, dp(20) + bars.bottom)
+            // Turned, the text and keys are a column at the start, and the camera has the rest.
+            val wide = wide()
+            val rtl = root.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            val left = if (wide && rtl) 0 else bars.left
+            val right = if (wide && !rtl) 0 else bars.right
+            top.setPadding(side + left, dp(20) + bars.top, side + right, dp(20))
+            bottom.setPadding(side + left, dp(16), side + right, dp(20) + bars.bottom)
             insets
         }
         setContentView(root)
     }
 
+    private fun wide(): Boolean = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    private fun place() {
+        (top.parent as? ViewGroup)?.removeView(top)
+        (bottom.parent as? ViewGroup)?.removeView(bottom)
+        if (wide()) {
+            val screen = dp(resources.configuration.screenWidthDp)
+            val width = (screen * 45 / 100).coerceIn(minOf(dp(300), screen * 6 / 10), dp(360))
+            stack.addView(top, 0, llp(MATCH, WRAP))
+            stack.addView(bottom, llp(MATCH, WRAP))
+            column.layoutParams = lp(width, MATCH, Gravity.START)
+            column.visibility = View.VISIBLE
+            finder.layoutParams = lp(MATCH, MATCH).apply { marginStart = width }
+        } else {
+            column.visibility = View.GONE
+            root.addView(top, lp(MATCH, WRAP, Gravity.TOP))
+            root.addView(bottom, lp(MATCH, WRAP, Gravity.BOTTOM))
+            finder.layoutParams = lp(MATCH, MATCH)
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        place()
+        window.decorView.requestApplyInsets()
+        texture.post { fit() }
+    }
+
+    // From one side to the other the size stays and nothing else says the screen turned.
+    private val turned = object : DisplayManager.DisplayListener {
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId == display?.displayId) fit()
+        }
+
+        override fun onDisplayAdded(displayId: Int) = Unit
+
+        override fun onDisplayRemoved(displayId: Int) = Unit
+    }
+
     override fun onResume() {
         super.onResume()
+        getSystemService(DisplayManager::class.java)?.registerDisplayListener(turned, Handler(Looper.getMainLooper()))
         // Paired while this screen was being made again: the deck has it.
         if (!done && DeckStore.get(this).computer != null) {
             finish()
@@ -171,6 +248,7 @@ class DeckScanActivity : Activity() {
     }
 
     override fun onPause() {
+        getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(turned)
         stop()
         super.onPause()
     }
@@ -203,19 +281,7 @@ class DeckScanActivity : Activity() {
         if (done || thread != null) return
         thread = HandlerThread("deck-camera").also { it.start() }
         handler = Handler(thread!!.looper)
-        if (texture.isAvailable) {
-            open()
-        } else {
-            texture.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) = open()
-
-                override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) = fit()
-
-                override fun onSurfaceTextureDestroyed(surface: SurfaceTexture) = true
-
-                override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
-            }
-        }
+        if (texture.isAvailable) open()
     }
 
     private fun open() {
@@ -228,11 +294,14 @@ class DeckScanActivity : Activity() {
                     manager.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
                 } ?: manager.cameraIdList.firstOrNull()
             }.getOrNull()
-            val sizes = id?.let {
-                runCatching { manager.getCameraCharacteristics(it).get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)?.getOutputSizes(ImageFormat.YUV_420_888) }.getOrNull()
+            val traits = id?.let { runCatching { manager.getCameraCharacteristics(it) }.getOrNull() }
+            val sizes = traits?.let {
+                runCatching { it.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)?.getOutputSizes(ImageFormat.YUV_420_888) }.getOrNull()
             }.orEmpty()
+            val turn = traits?.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
             runOnUiThread {
                 if (handler !== cameraHandler || isDestroyed) return@runOnUiThread
+                sensor = turn
                 if (id == null) say(getString(R.string.deck_camera_none)) else open(manager, id, sizes)
             }
         }
@@ -289,14 +358,16 @@ class DeckScanActivity : Activity() {
         }
     }
 
+    /** The camera upright whichever way the screen is turned, filling the view without stretching. */
     private fun fit() {
         val w = texture.width.toFloat()
         val h = texture.height.toFloat()
         if (w == 0f || h == 0f) return
-        val frame = size.height.toFloat() / size.width
-        val view = w / h
+        val turn = Fit.preview(w, h, size.width, size.height, sensor, display?.rotation ?: Surface.ROTATION_0)
         val matrix = Matrix()
-        if (view < frame) matrix.setScale(h * frame / w, 1f, w / 2, h / 2) else matrix.setScale(1f, w / frame / h, w / 2, h / 2)
+        matrix.setScale(turn.scaleX, turn.scaleY, w / 2, h / 2)
+        matrix.postRotate(turn.degrees, w / 2, h / 2)
+        matrix.postScale(turn.cover, turn.cover, w / 2, h / 2)
         texture.setTransform(matrix)
     }
 
@@ -409,6 +480,34 @@ class DeckScanActivity : Activity() {
     private fun say(message: String) = status.wrong(message)
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean = escape(event) { finish() } || super.onKeyDown(keyCode, event)
+
+    /** Keys side by side, or one under the other when they don't fit across. */
+    private class KeyRow(context: Context) : LinearLayout(context) {
+        private val gap = context.dp(8)
+
+        init {
+            gravity = Gravity.CENTER
+        }
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val free = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+            var across = 0
+            for (i in 0 until childCount) {
+                val key = getChildAt(i)
+                if (key.visibility == GONE) continue
+                key.measure(free, free)
+                across += key.measuredWidth + if (across > 0) gap else 0
+            }
+            val fits = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED || across <= MeasureSpec.getSize(widthMeasureSpec)
+            val way = if (fits) HORIZONTAL else VERTICAL
+            if (orientation != way) orientation = way
+            for (i in 1 until childCount) (getChildAt(i).layoutParams as LayoutParams).apply {
+                marginStart = if (fits) gap else 0
+                topMargin = if (fits) 0 else gap
+            }
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
+    }
 
     private companion object {
         const val CAMERA_REQUEST = 4

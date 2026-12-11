@@ -24,10 +24,11 @@ have several decks.
   <img src="screens/deck-apps.webp" width="420" alt="The deck's second workspace: the computer's apps with their icons, and the sites kept on the phone with their favicons.">
 </p>
 
-The deck is landscape, on one screen, in workspaces as the desktop's: the music with its
-cover, in greys, and the volume with its LEDs in the first; the apps and the sites, each
-scrolling on its own, in the second; the trackpad in the third. Swipe the header or tap the
-dots to go from one to another; on the first two, a swipe anywhere does it too. Hold an app
+The deck is landscape (on a tablet or an unfolded phone, Android 16 lets it stand upright),
+on one screen, in workspaces as the desktop's: the music with its cover, in greys, and the
+volume with its LEDs in the first; the apps and the sites, each scrolling on its own, in the
+second; the trackpad in the third. Swipe the header or tap the dots to go from one to
+another; on the first two, a swipe anywhere does it too. Hold an app
 or a site and move it to put them in order, or choose **Move up** or **Move down** in the menu
 that holding it opens. In the header, the computer's caffeine, night
 light and lock, with the desktop's own icons and lit while on, and Focus, Do not disturb on

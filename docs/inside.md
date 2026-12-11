@@ -38,7 +38,7 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── TaskBoard.kt       the kanban and how two boards merge
 │   ├── Actions.kt         the "> actions"
 │   ├── BrandFace.kt       NIHIL in a 5 by 7 dot face, for the wordmark
-│   ├── Fit.kt             columns and display text that fit with large text
+│   ├── Fit.kt             columns and display text that fit with large text, the camera upright
 │   ├── Focus.kt           Do not disturb on the phone and the computer at once, and what it undoes
 │   ├── DotMatrix.kt       a photo as LEDs (pure Kotlin)
 │   ├── DotRender.kt       decoding and drawing for the studio

@@ -32,7 +32,7 @@ android {
     defaultConfig {
         applicationId = "com.nihilshell.launcher"
         minSdk = 31
-        targetSdk = 35
+        targetSdk = 36
         versionCode = nihilVersionCode
         versionName = nihilVersion
     }

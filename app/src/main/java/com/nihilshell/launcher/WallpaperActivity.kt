@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Outline
 import android.net.Uri
@@ -52,6 +53,7 @@ class WallpaperActivity : Activity() {
     private lateinit var dots: Choice
     private lateinit var again: KeyButton
     private lateinit var applyKey: KeyButton
+    private var menu: AppMenu? = null
 
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -76,10 +78,13 @@ class WallpaperActivity : Activity() {
         screenW = width
         screenH = height
 
+        // Turned, the photo is on one side and what is chosen for it on the other.
+        val wide = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val column = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             setBackgroundColor(Nihil.VOID)
         }
+        val side = if (wide) LinearLayout(this).apply { orientation = LinearLayout.VERTICAL } else column
         setContentView(column)
         column.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -94,7 +99,7 @@ class WallpaperActivity : Activity() {
         header.addView(text(getString(R.string.studio_title), Nihil.Text.HEADING, Nihil.INK, Nihil.fonts(this).sans).apply { isAccessibilityHeading = true }, llp(0, WRAP, 1f))
         again = KeyButton(this, getString(R.string.studio_pick)).apply { setOnClickListener { pick() } }
         header.addView(again)
-        column.addView(header, llp(MATCH, WRAP))
+        side.addView(header, llp(MATCH, WRAP))
 
         val stage = AspectFrame(this, screenW.toFloat() / screenH)
         preview = ImageView(this).apply {
@@ -116,10 +121,16 @@ class WallpaperActivity : Activity() {
             }, llp(WRAP, WRAP))
         }
         stage.addView(empty, lp(MATCH, MATCH))
-        column.addView(stage, llp(MATCH, 0, 1f).apply {
-            topMargin = dp(16)
-            bottomMargin = dp(16)
-        })
+        if (wide) {
+            column.addView(stage, llp(0, MATCH, 1f))
+            val room = minOf(dp(320), dp(resources.configuration.screenWidthDp) * 45 / 100)
+            column.addView(side, llp(room, MATCH).apply { marginStart = dp(24) })
+        } else {
+            column.addView(stage, llp(MATCH, 0, 1f).apply {
+                topMargin = dp(16)
+                bottomMargin = dp(16)
+            })
+        }
 
         controls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val chosen = pitches.indices.minByOrNull { abs(pitches[it] - prefs.dotPitch) } ?: 1
@@ -136,7 +147,8 @@ class WallpaperActivity : Activity() {
         val apply = KeyButton(this, getString(R.string.studio_apply_button), accent = true)
         applyKey = apply
         apply.setOnClickListener {
-            AppMenu(this).show(anchor = apply, title = getString(R.string.studio_apply), items = listOf(
+            menu = AppMenu(this)
+            menu?.show(anchor = apply, title = getString(R.string.studio_apply), items = listOf(
                 AppMenu.Item(LineIcon.Shape.HOME, getString(R.string.apply_home)) { apply(WallpaperManager.FLAG_SYSTEM) },
                 AppMenu.Item(LineIcon.Shape.LOCK, getString(R.string.apply_lock)) { apply(WallpaperManager.FLAG_LOCK) },
                 AppMenu.Item(LineIcon.Shape.IMAGE, getString(R.string.apply_both)) {
@@ -149,8 +161,8 @@ class WallpaperActivity : Activity() {
             gravity = Gravity.CENTER
             minHeight = dp(18)
         }
-        column.addView(controls, llp(MATCH, WRAP))
-        column.addView(status, llp(WRAP, WRAP).apply {
+        side.addView(controls, llp(MATCH, WRAP).apply { if (wide) topMargin = dp(16) })
+        side.addView(status, llp(WRAP, WRAP).apply {
             topMargin = dp(14)
             gravity = Gravity.CENTER_HORIZONTAL
         })
@@ -165,6 +177,7 @@ class WallpaperActivity : Activity() {
     }
 
     override fun onDestroy() {
+        menu?.dismiss()
         worker.shutdownNow()
         super.onDestroy()
     }
