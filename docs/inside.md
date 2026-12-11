@@ -16,6 +16,7 @@ app/src/main/java/com/nihilshell/launcher/
 ├── deck/
 │   ├── DeckClient.kt      HTTPS pinned to the computer, pairing, mDNS
 │   ├── BleLink.kt         the computer over Bluetooth LE, when no network reaches it
+│   ├── Sightings.kt       what mDNS finds: NIHIL's own names, three at most
 │   ├── Wire.kt            TLS and HTTP by hand, over the network and on a Bluetooth channel
 │   ├── Names.kt           names and types from the computer, as the computer keeps them
 │   ├── DeckStore.kt       the computer, its token in the Keystore, the sites
@@ -43,7 +44,9 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── DotRender.kt       decoding and drawing for the studio
 │   ├── Keys.kt            what a key does when no view takes it
 │   ├── Order.kt           putting things in order one place at a time
+│   ├── Pictures.kt        pictures from elsewhere, decoded no bigger than they are shown
 │   ├── Prefs.kt           everything NIHIL remembers
+│   ├── SyncGate.kt        one sync at a time, and the one asked for during it right after
 │   └── Torch.kt
 ├── ui/
 │   ├── FrameView.kt       the frame
