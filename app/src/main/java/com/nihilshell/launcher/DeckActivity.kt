@@ -773,6 +773,7 @@ class DeckActivity : Activity() {
         null
     }
 
+    @Suppress("DEPRECATION")
     private fun turn(action: String) = send("/v1/volume", JSONObject().put("action", action)) { _, reply ->
         volumeLevel?.announceForAccessibility(showVolume(reply.json))
         null

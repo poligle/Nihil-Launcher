@@ -15,8 +15,8 @@
       };
 
       android = pkgs.androidenv.composeAndroidPackages {
-        platformVersions = [ "35" ];
-        buildToolsVersions = [ "35.0.0" ];
+        platformVersions = [ "36" ];
+        buildToolsVersions = [ "36.0.0" ];
         includeEmulator = false;
         includeSystemImages = false;
         includeNDK = false;
@@ -30,7 +30,7 @@
         ANDROID_HOME = sdk;
         ANDROID_SDK_ROOT = sdk;
         JAVA_HOME = pkgs.jdk17.home;
-        GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${sdk}/build-tools/35.0.0/aapt2";
+        GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${sdk}/build-tools/36.0.0/aapt2";
 
         shellHook = ''
           export PATH="${sdk}/platform-tools:$PATH"

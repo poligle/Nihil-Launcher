@@ -94,7 +94,12 @@ fun View.role(name: String, checked: (() -> Boolean)? = null) {
             info.className = name
             if (checked != null) {
                 info.isCheckable = true
-                info.isChecked = checked()
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.BAKLAVA) {
+                    info.checked = if (checked()) AccessibilityNodeInfo.CHECKED_STATE_TRUE else AccessibilityNodeInfo.CHECKED_STATE_FALSE
+                } else {
+                    @Suppress("DEPRECATION")
+                    info.isChecked = checked()
+                }
                 info.isSelected = false
             }
         }
@@ -356,6 +361,7 @@ class Notice(context: Context) : LinearLayout(context) {
         removeCallbacks(hide)
         translationY = context.dp(8f)
         animate().alpha(1f).translationY(0f).setDuration(Nihil.FAST).setInterpolator(EASE).start()
+        @Suppress("DEPRECATION")
         announceForAccessibility(text)
         postDelayed(hide, context.timeout(hold))
     }

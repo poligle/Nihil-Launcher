@@ -35,7 +35,7 @@ the same in one tap.
 
 ## Build
 
-JDK 17 and the Android SDK: platform 35, build-tools 35.0.0.
+JDK 17 and the Android SDK: platform 36, build-tools 36.0.0.
 
 ```sh
 git clone https://github.com/poligle/Nihil-Launcher nihil-launcher

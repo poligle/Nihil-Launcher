@@ -1,5 +1,10 @@
 # Changelog
 
+- Built against Android 16 (API 36), with the Android Gradle plugin 8.13.2, Gradle 8.14.9
+  and Kotlin 2.3.21, where it was API 35, AGP 8.7.3, Gradle 8.10.2 and Kotlin 2.0.21. The
+  wrapper checks Gradle by its SHA-256, its jar is 8.14.9's, and `nix develop` has platform 36
+  and build-tools 36.0.0. On Android 16 TalkBack hears a switch's state through the call
+  Android 16 gives for it.
 - The words, as the desktop's: the empty home says "No favourites", the studio, the pairing
   camera, the home-screen row and the wallpaper notice no longer explain how they work, and
   About is the version alone. What the desktop calls the same thing is called the same:
