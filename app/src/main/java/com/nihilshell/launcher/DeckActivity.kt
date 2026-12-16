@@ -37,6 +37,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.nihilshell.launcher.core.Bars
 import com.nihilshell.launcher.core.DeckFit
 import com.nihilshell.launcher.core.DotRender
 import com.nihilshell.launcher.core.Rest
@@ -168,6 +169,7 @@ class DeckActivity : Activity() {
         @Suppress("DEPRECATION")
         window.setDecorFitsSystemWindows(false)
         window.isNavigationBarContrastEnforced = false
+        Bars.apply(window, this)
         content = FrameLayout(this).apply { setBackgroundColor(Nihil.VOID) }
         notice = Notice(this)
         veil = View(this).apply {
@@ -183,7 +185,7 @@ class DeckActivity : Activity() {
         root.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             val edges = DeckFit.edges(rail, full)
-            content.setPadding(bars.left + dp(edges.left), bars.top + dp(edges.top), bars.right + dp(edges.right), bars.bottom + dp(edges.bottom))
+            content.setPadding(bars.left + dp(edges.left), bars.top + dp(edges.top), bars.right + dp(edges.right), Bars.bottom(this, insets, bars.bottom) + dp(edges.bottom))
             (notice.layoutParams as FrameLayout.LayoutParams).bottomMargin = bars.bottom + dp(20)
             clearGestures(insets)
             insets
@@ -224,7 +226,7 @@ class DeckActivity : Activity() {
         refresh()
         trackpadOn()
         askForBluetooth()
-        if (full) bars(false)
+        bars(!full)
         main.removeCallbacks(poll)
         main.postDelayed(poll, POLL)
         idle()
@@ -508,7 +510,7 @@ class DeckActivity : Activity() {
     private fun bars(shown: Boolean) {
         val controller = window.insetsController ?: return
         if (shown) {
-            controller.show(WindowInsets.Type.systemBars())
+            Bars.apply(window, this)
         } else {
             controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             controller.hide(WindowInsets.Type.systemBars())

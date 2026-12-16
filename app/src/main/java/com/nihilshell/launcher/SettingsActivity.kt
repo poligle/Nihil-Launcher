@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.nihilshell.launcher.core.Apps
+import com.nihilshell.launcher.core.Bars
 import com.nihilshell.launcher.core.IconStyle
 import com.nihilshell.launcher.core.Prefs
 import com.nihilshell.launcher.deck.DeckStore
@@ -58,6 +59,9 @@ class SettingsActivity : Activity() {
     private lateinit var secureLed: View
     private lateinit var grantKey: KeyButton
     private lateinit var hiddenList: LinearLayout
+    private lateinit var statusHolder: LinearLayout
+    private lateinit var gestureRow: LinearLayout
+    private var statusEverywhere = false
 
     private val appsChanged: () -> Unit = { fillHidden() }
     private val shizukuChanged: (Shizuku.State) -> Unit = { refreshAccess() }
@@ -69,6 +73,7 @@ class SettingsActivity : Activity() {
         @Suppress("DEPRECATION")
         window.setDecorFitsSystemWindows(false)
         window.isNavigationBarContrastEnforced = false
+        Bars.apply(window, this)
 
         column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll = ScrollView(this).apply {
@@ -79,7 +84,7 @@ class SettingsActivity : Activity() {
         setContentView(scroll)
         scroll.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            column.setPadding(bars.left + dp(Nihil.Space.DRAWER_PADDING), bars.top + dp(28), bars.right + dp(Nihil.Space.DRAWER_PADDING), bars.bottom + dp(40))
+            column.setPadding(bars.left + dp(Nihil.Space.DRAWER_PADDING), bars.top + dp(28), bars.right + dp(Nihil.Space.DRAWER_PADDING), Bars.bottom(this, insets, bars.bottom) + dp(40))
             insets
         }
 
@@ -91,6 +96,7 @@ class SettingsActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        Bars.apply(window, this)
         refreshAccess()
         fillHidden()
     }
@@ -150,6 +156,23 @@ class SettingsActivity : Activity() {
         )
         val deck = DeckStore.get(this)
         column.addView(switchRow(getString(R.string.set_deck_screen), null, deck.keepScreenOn) { deck.keepScreenOn = it })
+
+        column.addView(row(getString(R.string.set_statusbar), null, null, rule = false, onClick = null))
+        statusHolder = LinearLayout(this)
+        column.addView(statusHolder, llp(WRAP, WRAP).apply { bottomMargin = dp(8) })
+        column.addView(rule(), llp(MATCH, dp(1)))
+        gestureRow = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        gestureRow.addView(row(getString(R.string.set_pill), null, null, rule = false, onClick = null))
+        gestureRow.addView(
+            Choice(this, listOf(getString(R.string.bars_shown), getString(R.string.bars_hidden)), if (prefs.gestureBarHidden) 1 else 0) {
+                prefs.gestureBarHidden = it == 1
+                Bars.apply(window, this)
+                scroll.requestApplyInsets()
+            },
+            llp(WRAP, WRAP).apply { bottomMargin = dp(8) },
+        )
+        gestureRow.addView(rule(), llp(MATCH, dp(1)))
+        column.addView(gestureRow, llp(MATCH, WRAP))
 
         section(R.string.section_behaviour)
         column.addView(switchRow(getString(R.string.set_keyboard), null, prefs.keyboardOnOpen) { prefs.keyboardOnOpen = it })
@@ -246,7 +269,39 @@ class SettingsActivity : Activity() {
         column.addView(site, llp(WRAP, WRAP).apply { topMargin = dp(16) })
     }
 
+    /** Hidden everywhere is offered while Shizuku can send it, and kept in view while it is chosen. */
+    private fun fillStatusBar() {
+        val offered = Privileged.shell || prefs.statusBar == Bars.EVERYWHERE
+        if (statusHolder.childCount > 0 && offered == statusEverywhere) return
+        statusEverywhere = offered
+        statusHolder.removeAllViews()
+        val labels = listOfNotNull(
+            getString(R.string.bars_shown),
+            getString(R.string.bars_hidden),
+            getString(R.string.bars_everywhere).takeIf { offered },
+        )
+        statusHolder.addView(Choice(this, labels, prefs.statusBar.coerceAtMost(labels.size - 1)) { chooseStatusBar(it) })
+    }
+
+    private fun chooseStatusBar(level: Int) {
+        val before = prefs.statusBar
+        prefs.statusBar = level
+        Bars.apply(window, this)
+        scroll.requestApplyInsets()
+        when {
+            level == Bars.EVERYWHERE -> Privileged.statusBar(this, true) { ok -> if (!ok) statusFailed() }
+            before == Bars.EVERYWHERE -> Privileged.statusBar(this, false) { ok -> if (!ok) statusFailed() }
+        }
+    }
+
+    private fun statusFailed() {
+        if (isDestroyed) return
+        android.widget.Toast.makeText(this, getString(R.string.switch_failed, getString(R.string.set_statusbar)), android.widget.Toast.LENGTH_SHORT).show()
+    }
+
     private fun refreshAccess() {
+        fillStatusBar()
+        gestureRow.visibility = if (Bars.gestures(this)) View.VISIBLE else View.GONE
         val isHome = Access.isDefaultHome(this)
         homeStatus.text = getString(if (isHome) R.string.set_default_on else R.string.set_default_off)
         homeLed.background = rounded(if (isHome) Nihil.INK else Nihil.OFF, dp(5f))

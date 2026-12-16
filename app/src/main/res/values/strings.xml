@@ -111,6 +111,11 @@
     <string name="icons_color">Colour</string>
     <string name="set_fav_icons">Icons in favourites</string>
     <string name="set_dim">Dim the wallpaper</string>
+    <string name="set_statusbar">Status bar</string>
+    <string name="set_pill">Gesture bar</string>
+    <string name="bars_shown">Shown</string>
+    <string name="bars_hidden">Hidden</string>
+    <string name="bars_everywhere">Hidden everywhere</string>
     <string name="set_glass">Smoked glass</string>
     <string name="set_wallpaper">NIHIL wallpaper</string>
     <string name="section_behaviour">Behaviour</string>

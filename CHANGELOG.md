@@ -1,5 +1,11 @@
 # Changelog
 
+- The status bar can be hidden: in NIHIL's windows, or, with Shizuku running and NIHIL given
+  access, everywhere, with Android's own flag, which NIHIL sends again after a restart as
+  soon as Shizuku is back and clears when another option is chosen. The gesture bar can be
+  hidden in NIHIL's windows, on gesture navigation, and comes back with a swipe from the
+  bottom. Nothing is drawn under the camera, and while the gesture bar is hidden the home
+  screen, the lists and the deck keep above where the home gesture starts.
 - A music widget for the home: what plays on the phone, from any player, as the desktop's, with
   its cover in dots, the app, the title and the artist, how far it has gone in dots and the
   time, and previous, play and next. It reads Android's media sessions with the notification

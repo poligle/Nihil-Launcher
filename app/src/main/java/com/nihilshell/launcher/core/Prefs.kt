@@ -91,6 +91,20 @@ class Prefs private constructor(context: Context) {
         get() = sp.getBoolean(FOCUS_GREY, false)
         set(value) = sp.edit().putBoolean(FOCUS_GREY, value).apply()
 
+    /** [Bars.SHOWN], [Bars.HIDDEN] in NIHIL's windows, or [Bars.EVERYWHERE]. */
+    var statusBar: Int
+        get() = sp.getInt(STATUS_BAR, Bars.SHOWN).coerceIn(Bars.SHOWN, Bars.EVERYWHERE)
+        set(value) = sp.edit().putInt(STATUS_BAR, value).apply()
+
+    /** The status bar was hidden everywhere by NIHIL and not shown again yet. */
+    var statusBarSent: Boolean
+        get() = sp.getBoolean(STATUS_BAR_SENT, false)
+        set(value) = sp.edit().putBoolean(STATUS_BAR_SENT, value).apply()
+
+    var gestureBarHidden: Boolean
+        get() = sp.getBoolean(GESTURE_BAR, false)
+        set(value) = sp.edit().putBoolean(GESTURE_BAR, value).apply()
+
     var dotPitch: Int
         get() = sp.getInt(PITCH, 20)
         set(value) = sp.edit().putInt(PITCH, value).apply()
@@ -151,6 +165,9 @@ class Prefs private constructor(context: Context) {
         const val FOCUS = "focus"
         const val FOCUS_DND = "focus_dnd"
         const val FOCUS_GREY = "focus_grey"
+        const val STATUS_BAR = "status_bar"
+        const val STATUS_BAR_SENT = "status_bar_sent"
+        const val GESTURE_BAR = "gesture_bar"
 
         @Volatile
         private var instance: Prefs? = null

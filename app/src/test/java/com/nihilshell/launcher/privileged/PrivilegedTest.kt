@@ -99,6 +99,20 @@ class PrivilegedTest {
     }
 
     @Test
+    fun theStatusBarIsHiddenByItsThreeFlagsAndShownByNone() {
+        assertArrayEquals(
+            arrayOf("cmd", "statusbar", "send-disable-flag", "system-icons", "clock", "notification-icons"),
+            Commands.statusBar(true),
+        )
+        assertArrayEquals(arrayOf("cmd", "statusbar", "send-disable-flag", "none"), Commands.statusBar(false))
+        // The flags that would take the home and overview gestures with them, or the shade, are never sent.
+        val sent = (Commands.statusBar(true) + Commands.statusBar(false)).toList()
+        for (flag in listOf("home", "recents", "back", "search", "statusbar-expansion", "quick-settings", "notification-alerts")) {
+            assertFalse(flag, flag in sent)
+        }
+    }
+
+    @Test
     fun eachSwitchFindsItsWay() {
         // shell, secure, listener: every combination, every switch.
         for (shell in listOf(false, true)) for (secure in listOf(false, true)) for (listener in listOf(false, true)) {

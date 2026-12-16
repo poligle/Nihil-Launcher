@@ -33,7 +33,9 @@ touch, and is there only while the light runs.
 
 Shizuku, if it is installed and you give NIHIL access in its own dialog, runs as the shell
 only what you tap: a switch in the actions, pause, resume or force stop in an app's menu, or
-granting write secure settings and notification access. Each command
+granting write secure settings and notification access, or hiding the status bar everywhere
+if you choose it, which it sends again after a restart and clears when you choose another
+option. Each command
 goes as its words, never through a shell, and NIHIL asks Android for nothing hidden. Its
 server hands NIHIL its binder through `content://com.nihilshell.launcher.shizuku`, which
 only the shell can call. Write secure settings, once granted, stays until NIHIL is

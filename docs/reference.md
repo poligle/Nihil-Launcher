@@ -184,6 +184,8 @@ Open **NIHIL** from the app list, the gear in the drawer, or hold the home scree
 | Computer                        |         | The deck: pair with NIHIL on your computer                        |
 | Screen on in the deck           | Off     | This phone's screen doesn't turn off while the deck is open; a minute untouched, it dims |
 | Light on the edge               | On      | The light on the frame and the unread icons (needs notification access); over other apps too with Accessibility |
+| Status bar                      | Shown   | Shown, hidden in NIHIL's windows, or, with Shizuku and access, hidden everywhere (it is sent again after a restart, and cleared when another option is chosen) |
+| Gesture bar                     | Shown   | Gesture navigation only: hidden in NIHIL's windows; swipe from the edge to see it |
 | Accessibility                   | Off     | The double tap to lock, and the light on the edge over other apps: NIHIL's accessibility service, which reads nothing; with write secure settings the switch turns it on and off itself |
 | Shizuku                         |         | Whether it runs and NIHIL has access; a tap asks for it, or opens Shizuku when it is stopped |
 | Secure settings                 |         | Whether NIHIL has write secure settings; with Shizuku, **Grant** gives it and notification access |

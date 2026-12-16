@@ -48,6 +48,7 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── TaskBoard.kt       the kanban and how two boards merge
 │   ├── Actions.kt         the "> actions"
 │   ├── BrandFace.kt       NIHIL in a 5 by 7 dot face, for the wordmark
+│   ├── Bars.kt            the status bar and the gesture bar: hidden, and kept clear of
 │   ├── Fit.kt             columns and display text that fit with large text, the camera upright
 │   ├── DeckFit.kt         how the deck lays itself out for the room it has
 │   ├── Rest.kt            the deck at rest with its screen kept on: when, how dim, where it moves
@@ -113,6 +114,16 @@ tools/phone                pair, connect, and grant over adb
   with the codes of Shizuku's AIDL: attach, ask, and `newProcess`, which takes each command
   as its words and runs it with no shell between, for eight seconds at most. NIHIL calls
   nothing hidden of Android.
+- **The bars.** In NIHIL's own windows the status bar and the gesture bar are hidden with
+  `WindowInsetsController` and come back with a swipe from their edge. The insets are still
+  read with the display cutout, so nothing is drawn under the camera, and while the gesture
+  bar is hidden the bottom edge keeps above where Android's home gesture starts, as the
+  deck's trackpad keeps off the sides. The gesture bar is offered on gesture navigation only.
+  *Hidden everywhere* is Android's own flag, `cmd statusbar send-disable-flag system-icons
+  clock notification-icons`, run as the shell; it empties the bar and leaves its place and the
+  camera's dot, and lasts until it is cleared or the phone restarts, so NIHIL sends it again
+  when Shizuku hands over its binder and clears it with `none` when another option is chosen.
+  The expansion, home and recents flags are never sent: the last two take the gestures away.
 - **The frame** is one even-odd path: the screen minus a rounded card whose corner comes
   from the display's own `RoundedCorner`. Opening the drawer only moves the card's bottom
   edge, so each frame of the animation is a single path redraw.

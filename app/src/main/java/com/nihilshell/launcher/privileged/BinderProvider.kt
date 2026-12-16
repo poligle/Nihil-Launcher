@@ -12,7 +12,10 @@ import moe.shizuku.api.BinderContainer
  * INTERACT_ACROSS_USERS_FULL, which the shell has and apps don't.
  */
 class BinderProvider : ContentProvider() {
-    override fun onCreate() = true
+    override fun onCreate(): Boolean {
+        context?.let { Privileged.watch(it) }
+        return true
+    }
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
         if (method != ShizukuWire.SEND_BINDER || extras == null) return null

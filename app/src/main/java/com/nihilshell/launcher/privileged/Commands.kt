@@ -22,6 +22,14 @@ object Commands {
     fun saver(on: Boolean) = arrayOf("cmd", "power", "set-mode", if (on) "1" else "0")
     fun dnd(on: Boolean) = arrayOf("cmd", "notification", "set_dnd", if (on) "priority" else "off")
 
+    /**
+     * Android's own flags for the status bar, which keep until they are cleared or the phone restarts: its icons,
+     * the clock and the notification icons off, or all of them back. Never the expansion, home or recents flags.
+     */
+    fun statusBar(hidden: Boolean) =
+        if (hidden) arrayOf("cmd", "statusbar", "send-disable-flag", "system-icons", "clock", "notification-icons")
+        else arrayOf("cmd", "statusbar", "send-disable-flag", "none")
+
     fun grantSecure(pkg: String) = arrayOf("pm", "grant", checked(pkg), SECURE)
 
     fun allowListener(component: String) =

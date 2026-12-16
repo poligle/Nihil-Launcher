@@ -21,6 +21,7 @@ import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import com.nihilshell.launcher.core.Bars
 import com.nihilshell.launcher.core.DotMatrix
 import com.nihilshell.launcher.core.DotRender
 import com.nihilshell.launcher.core.Prefs
@@ -72,6 +73,7 @@ class WallpaperActivity : Activity() {
         @Suppress("DEPRECATION")
         window.setDecorFitsSystemWindows(false)
         window.isNavigationBarContrastEnforced = false
+        Bars.apply(window, this)
 
         val bounds = windowManager.maximumWindowMetrics.bounds
         val (width, height) = DotMatrix.wallpaperSize(bounds.width(), bounds.height(), isTablet)
@@ -88,7 +90,7 @@ class WallpaperActivity : Activity() {
         setContentView(column)
         column.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            column.setPadding(bars.left + dp(Nihil.Space.DRAWER_PADDING), bars.top + dp(16), bars.right + dp(Nihil.Space.DRAWER_PADDING), bars.bottom + dp(16))
+            column.setPadding(bars.left + dp(Nihil.Space.DRAWER_PADDING), bars.top + dp(16), bars.right + dp(Nihil.Space.DRAWER_PADDING), Bars.bottom(this, insets, bars.bottom) + dp(16))
             insets
         }
 

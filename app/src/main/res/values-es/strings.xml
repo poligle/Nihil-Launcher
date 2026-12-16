@@ -111,6 +111,11 @@
     <string name="icons_color">Color</string>
     <string name="set_fav_icons">Iconos en favoritos</string>
     <string name="set_dim">Atenuar el fondo</string>
+    <string name="set_statusbar">Barra de estado</string>
+    <string name="set_pill">Barra de gestos</string>
+    <string name="bars_shown">Visible</string>
+    <string name="bars_hidden">Oculta</string>
+    <string name="bars_everywhere">Oculta en todo</string>
     <string name="set_glass">Cristal ahumado</string>
     <string name="set_wallpaper">Fondo NIHIL</string>
     <string name="section_behaviour">Comportamiento</string>

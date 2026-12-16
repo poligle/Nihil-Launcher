@@ -36,6 +36,7 @@ import android.view.WindowInsetsAnimation
 import android.view.inputmethod.InputMethodManager
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import com.nihilshell.launcher.core.Bars
 import com.nihilshell.launcher.core.Action
 import com.nihilshell.launcher.core.ActionHost
 import com.nihilshell.launcher.core.Actions
@@ -131,6 +132,7 @@ class LauncherActivity :
         window.isNavigationBarContrastEnforced = false
         @Suppress("DEPRECATION")
         window.isStatusBarContrastEnforced = false
+        Bars.apply(window, this)
 
         popup = AppMenu(this)
         home = HomeView(this, this)
@@ -216,6 +218,7 @@ class LauncherActivity :
     override fun onResume() {
         super.onResume()
         resumed = true
+        Bars.apply(window, this)
         updateHomeShowing()
         home.updateClock(animate = false)
         updateAlarm()
@@ -334,7 +337,7 @@ class LauncherActivity :
         val left = max(bars.left, side)
         val right = max(bars.right, side)
         bandTop = max(bars.top, dp(24))
-        bandBottom = max(bars.bottom, dp(10))
+        bandBottom = max(Bars.bottom(this, insets, bars.bottom), dp(10))
         imeBottom = insets.getInsets(WindowInsets.Type.ime()).bottom
 
         val corner = insets.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_LEFT)?.radius ?: 0

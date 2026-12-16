@@ -29,6 +29,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.nihilshell.launcher.core.Bars
 import com.nihilshell.launcher.core.Order
 import com.nihilshell.launcher.core.SyncGate
 import com.nihilshell.launcher.core.TaskBoard
@@ -107,6 +108,7 @@ class TasksActivity : Activity() {
         @Suppress("DEPRECATION")
         window.setDecorFitsSystemWindows(false)
         window.isNavigationBarContrastEnforced = false
+        Bars.apply(window, this)
         val fonts = Nihil.fonts(this)
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         column.addView(text(getString(R.string.tasks_title), Nihil.Text.HEADING, Nihil.INK).apply { isAccessibilityHeading = true }, llp(MATCH, WRAP))
@@ -156,8 +158,9 @@ class TasksActivity : Activity() {
         root.addView(notice, lp(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         root.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout())
-            column.setPadding(bars.left + dp(Nihil.Space.DRAWER_PADDING), bars.top + dp(Nihil.Space.DRAWER_PADDING), bars.right + dp(Nihil.Space.DRAWER_PADDING), bars.bottom + dp(16))
-            (notice.layoutParams as FrameLayout.LayoutParams).bottomMargin = bars.bottom + dp(84)
+            val bottom = Bars.bottom(this, insets, bars.bottom)
+            column.setPadding(bars.left + dp(Nihil.Space.DRAWER_PADDING), bars.top + dp(Nihil.Space.DRAWER_PADDING), bars.right + dp(Nihil.Space.DRAWER_PADDING), bottom + dp(16))
+            (notice.layoutParams as FrameLayout.LayoutParams).bottomMargin = bottom + dp(84)
             insets
         }
         setContentView(root)
@@ -194,6 +197,7 @@ class TasksActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        Bars.apply(window, this)
         Vector.watching++
         sync()
     }

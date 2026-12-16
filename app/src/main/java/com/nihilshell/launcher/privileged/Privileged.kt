@@ -13,6 +13,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.telephony.TelephonyManager
+import com.nihilshell.launcher.core.Bars
 import com.nihilshell.launcher.core.Prefs
 import com.nihilshell.launcher.privileged.Switches.Kind
 import com.nihilshell.launcher.privileged.Switches.Way
@@ -55,6 +56,32 @@ object Privileged {
     /** [done] gets the state Android says the app is in after the command, null when it says none. */
     fun pause(packageName: String, on: Boolean, done: (Boolean?) -> Unit) =
         Shizuku.run(Commands.pause(packageName, on)) { done(if (it?.ok == true) Commands.suspended(it.out, packageName) else null) }
+
+    /** Hides or shows the status bar in every window; [done] says whether Android took it. */
+    fun statusBar(context: Context, hidden: Boolean, done: (Boolean) -> Unit = {}) {
+        if (!shell) return done(false)
+        val prefs = Prefs.get(context)
+        Shizuku.run(Commands.statusBar(hidden)) {
+            val ok = it?.ok == true
+            if (ok) prefs.statusBarSent = hidden
+            done(ok)
+        }
+    }
+
+    private fun sync(context: Context) {
+        val prefs = Prefs.get(context)
+        when (Bars.send(prefs.statusBar, prefs.statusBarSent, shell)) {
+            Bars.Send.HIDE -> statusBar(context, true)
+            Bars.Send.SHOW -> statusBar(context, false)
+            Bars.Send.NOTHING -> Unit
+        }
+    }
+
+    /** From the process's start: as soon as Shizuku hands over its binder, the status bar is as it was left. */
+    fun watch(context: Context) {
+        val app = context.applicationContext
+        Shizuku.listen { if (it == Shizuku.State.ALLOWED) sync(app) }
+    }
 
     fun way(context: Context, kind: Kind): Way =
         Switches.way(kind, Switches.Have(shell, Secure.granted(context), GlyphListener.bound))
