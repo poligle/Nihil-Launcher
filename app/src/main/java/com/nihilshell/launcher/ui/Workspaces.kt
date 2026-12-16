@@ -2,6 +2,11 @@ package com.nihilshell.launcher.ui
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.PixelFormat
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.InsetDrawable
 import android.view.MotionEvent
 import android.view.VelocityTracker
@@ -163,18 +168,26 @@ class Workspaces(context: Context) : ViewGroup(context) {
     }
 }
 
-class PageDots(context: Context, names: List<String>, private val onPick: (Int) -> Unit) : android.widget.LinearLayout(context) {
+/**
+ * The pages as the desktop's workspaces: a dot of 6 for each, the one shown drawn out to 24 in ink, in
+ * a column on the rail or in a row. Each is 48 to the touch.
+ */
+class PageDots(context: Context, names: List<String>, vertical: Boolean, private val onPick: (Int) -> Unit) : android.widget.LinearLayout(context) {
     private val dots = ArrayList<View>()
+    private val pills = ArrayList<Pill>()
 
     init {
-        orientation = HORIZONTAL
+        orientation = if (vertical) VERTICAL else HORIZONTAL
         gravity = android.view.Gravity.CENTER
         names.forEachIndexed { index, name ->
+            val pill = Pill(context, vertical)
             val dot = View(context).apply {
                 contentDescription = name
-                foreground = InsetDrawable(focused(context.dp(11f)), context.dp(13))
+                background = pill
+                foreground = InsetDrawable(focused(context.dp(14f)), context.dp(10))
                 setOnClickListener { onPick(index) }
             }
+            pills += pill
             dots += dot
             addView(dot, llp(context.dp(Nihil.TOUCH), context.dp(Nihil.TOUCH)))
         }
@@ -182,22 +195,55 @@ class PageDots(context: Context, names: List<String>, private val onPick: (Int) 
     }
 
     fun select(index: Int) {
+        val animate = isAttachedToWindow && moving
         dots.forEachIndexed { i, dot ->
-            val size = context.dp(if (i == index) 8f else 6f)
-            dot.background = object : android.graphics.drawable.Drawable() {
-                private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                    color = if (i == index) Nihil.INK else Nihil.OFF
-                }
-                override fun draw(canvas: android.graphics.Canvas) {
-                    canvas.drawCircle(bounds.exactCenterX(), bounds.exactCenterY(), size / 2, paint)
-                }
-                override fun setAlpha(alpha: Int) = Unit
-                override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) = Unit
-                @Deprecated("Deprecated in Java")
-                override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
-            }
+            pills[i].shown(i == index, animate)
             dot.isSelected = i == index
         }
+    }
+
+    private class Pill(context: Context, private val vertical: Boolean) : Drawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val dot = context.dp(6f)
+        private val long = context.dp(24f)
+        private var drawn = 0f
+        private var animator: ValueAnimator? = null
+
+        fun shown(on: Boolean, animate: Boolean) {
+            val target = if (on) 1f else 0f
+            if (drawn == target && animator == null) return
+            animator?.cancel()
+            animator = null
+            if (!animate) {
+                drawn = target
+                invalidateSelf()
+                return
+            }
+            animator = ValueAnimator.ofFloat(drawn, target).apply {
+                duration = Nihil.NORMAL
+                interpolator = EASE
+                addUpdateListener {
+                    drawn = it.animatedValue as Float
+                    invalidateSelf()
+                }
+                start()
+            }
+        }
+
+        override fun draw(canvas: Canvas) {
+            val along = dot + (long - dot) * drawn
+            val w = if (vertical) dot else along
+            val h = if (vertical) along else dot
+            val x = bounds.exactCenterX()
+            val y = bounds.exactCenterY()
+            paint.color = blend(Nihil.OFF, Nihil.INK, drawn)
+            canvas.drawRoundRect(x - w / 2, y - h / 2, x + w / 2, y + h / 2, dot / 2, dot / 2, paint)
+        }
+
+        override fun setAlpha(alpha: Int) = Unit
+        override fun setColorFilter(colorFilter: ColorFilter?) = Unit
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
 }
 

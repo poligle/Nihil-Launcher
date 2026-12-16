@@ -39,6 +39,7 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── Actions.kt         the "> actions"
 │   ├── BrandFace.kt       NIHIL in a 5 by 7 dot face, for the wordmark
 │   ├── Fit.kt             columns and display text that fit with large text, the camera upright
+│   ├── DeckFit.kt         how the deck lays itself out for the room it has
 │   ├── Focus.kt           Do not disturb on the phone and the computer at once, and what it undoes
 │   ├── DotMatrix.kt       a photo as LEDs (pure Kotlin)
 │   ├── DotRender.kt       decoding and drawing for the studio
@@ -56,7 +57,7 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── HomeView.kt        the clock's card, favourites
 │   ├── DrawerView.kt      the field and the results
 │   ├── RootLayout.kt      swipes, double tap, long press
-│   ├── Workspaces.kt      the deck's pages, side by side
+│   ├── Workspaces.kt      the deck's pages, side by side, and their dots, as the desktop's workspaces
 │   ├── ReorderGrid.kt     cells put in order by holding one
 │   ├── ReorderList.kt     rows put in order the same way: the tasks
 │   ├── Trackpad.kt        the deck's trackpad, its LEDs under the fingers

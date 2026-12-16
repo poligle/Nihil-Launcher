@@ -31,6 +31,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.nihilshell.launcher.core.DeckFit
 import com.nihilshell.launcher.core.DotRender
 import com.nihilshell.launcher.core.Fit
 import com.nihilshell.launcher.core.Order
@@ -110,6 +111,7 @@ class DeckActivity : Activity() {
     private var onScreen = false
     private var deckHeader: View? = null
     private var deckDots: View? = null
+    private var rail = false
     private var meter: LedGauge? = null
     private var fullKey: ImageView? = null
     private var full = false
@@ -137,8 +139,8 @@ class DeckActivity : Activity() {
         setContentView(root)
         root.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            val side = dp(if (full) 8 else Nihil.Space.DRAWER_PADDING)
-            content.setPadding(bars.left + side, bars.top + dp(if (full) 8 else 14), bars.right + side, bars.bottom + dp(8))
+            val edges = DeckFit.edges(rail, full)
+            content.setPadding(bars.left + dp(edges.left), bars.top + dp(edges.top), bars.right + dp(edges.right), bars.bottom + dp(edges.bottom))
             (notice.layoutParams as FrameLayout.LayoutParams).bottomMargin = bars.bottom + dp(20)
             clearGestures(insets)
             insets
@@ -208,6 +210,7 @@ class DeckActivity : Activity() {
         if (full) setFull(false)
         deckHeader = null
         deckDots = null
+        rail = false
         meter = null
         fullKey = null
         val computer = store.computer
@@ -226,6 +229,8 @@ class DeckActivity : Activity() {
             return
         }
 
+        val config = resources.configuration
+        rail = DeckFit.rail(config.screenWidthDp.toFloat(), config.screenHeightDp.toFloat())
         val wide = resources.displayMetrics.widthPixels / resources.displayMetrics.density
         val scale = resources.configuration.fontScale
         appsColumns = Fit.columns(wide * 0.6f - 40, 84f, scale, least = 4, most = 10)
@@ -237,39 +242,60 @@ class DeckActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         deckHeader = header
+        // The page's title is the computer's name; under it, how the deck reaches it.
         val names = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        names.addView(text(computer.name, Nihil.Text.LARGE, Nihil.INK))
-        status = Status(this).apply { busy(getString(R.string.deck_looking, computer.name)) }
+        names.addView(text(computer.name, Nihil.Text.HEADING, Nihil.INK).apply {
+            isAccessibilityHeading = true
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        })
+        status = Status(this).apply {
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            busy(getString(R.string.deck_looking, computer.name))
+        }
         names.addView(status, llp(WRAP, WRAP).apply { topMargin = dp(2) })
         header.addView(names, llp(0, WRAP, 1f))
         caffeineKey = key(R.drawable.mdi_coffee, R.string.deck_caffeine, toggles = true) {
             toggle("caffeine", caffeineKey, R.string.deck_caffeine_on, R.string.deck_caffeine_off)
         }
-        header.addView(caffeineKey, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply { marginEnd = dp(2) })
+        header.addView(caffeineKey, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)))
         nightKey = key(R.drawable.mdi_night, R.string.deck_night, toggles = true) {
             toggle("night", nightKey, R.string.deck_night_on, R.string.deck_night_off)
         }
-        header.addView(nightKey, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply { marginEnd = dp(2) })
+        header.addView(nightKey, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)))
         focusKey = if (Focus.available(this)) key(R.drawable.mdi_bullseye, R.string.act_focus) { focus() } else null
-        focusKey?.let { header.addView(it, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply { marginEnd = dp(2) }) }
-        header.addView(key(R.drawable.mdi_lock, R.string.deck_lock) { lock() }, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply { marginEnd = dp(14) })
+        focusKey?.let { header.addView(it, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH))) }
+        header.addView(key(R.drawable.mdi_lock, R.string.deck_lock) { lock() }, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply {
+            marginEnd = dp(Nihil.Space.ROW_PADDING)
+        })
         header.addView(forgetKey(computer))
-        screen.addView(header, llp(MATCH, WRAP))
 
         val pages = Workspaces(this)
         pages.addView(musicPage())
         pages.addView(appsPage())
         pages.addView(trackpadPage())
         workspaces = pages
-        screen.addView(pages, llp(MATCH, 0, 1f).apply { topMargin = dp(10) })
         val titles = listOf(getString(R.string.deck_music), getString(R.string.deck_apps_webs), getString(R.string.deck_trackpad))
-        val dots = PageDots(this, titles) { pages.show(it) }
+        val dots = PageDots(this, titles, vertical = rail) { pages.show(it) }
         deckDots = dots
         pages.onPage = {
             dots.select(it)
             trackpadOn()
         }
-        screen.addView(dots, llp(MATCH, dp(Nihil.TOUCH)))
+        val below = dp(DeckFit.UNDER_HEADER)
+        if (rail) {
+            // Landscape: the dots on a rail at the start, beside the pages, as the desktop's workspaces.
+            screen.addView(header, llp(MATCH, WRAP).apply { marginStart = dp(DeckFit.RAIL) })
+            val body = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            body.addView(dots, llp(dp(DeckFit.RAIL), MATCH))
+            body.addView(pages, llp(0, MATCH, 1f))
+            screen.addView(body, llp(MATCH, 0, 1f).apply { topMargin = below })
+        } else {
+            screen.addView(header, llp(MATCH, WRAP))
+            screen.addView(pages, llp(MATCH, 0, 1f).apply { topMargin = below })
+            screen.addView(dots, llp(MATCH, dp(Nihil.TOUCH)))
+        }
         content.addView(screen, lp(MATCH, MATCH))
         showWebs()
         content.requestApplyInsets()
@@ -313,9 +339,10 @@ class DeckActivity : Activity() {
     private fun clearGestures(insets: WindowInsets) {
         val pad = trackpad ?: return
         val gestures = insets.getInsets(WindowInsets.Type.systemGestures())
-        val below = content.paddingBottom + if (full) 0 else dp(Nihil.TOUCH)
+        val start = content.paddingLeft + if (rail && !full) dp(DeckFit.RAIL) else 0
+        val below = content.paddingBottom + if (full || rail) 0 else dp(Nihil.TOUCH)
         val params = pad.layoutParams as? FrameLayout.LayoutParams ?: return
-        params.leftMargin = (gestures.left - content.paddingLeft).coerceAtLeast(0)
+        params.leftMargin = (gestures.left - start).coerceAtLeast(0)
         params.rightMargin = (gestures.right - content.paddingRight).coerceAtLeast(0)
         params.bottomMargin = (gestures.bottom - below).coerceAtLeast(0)
         pad.layoutParams = params

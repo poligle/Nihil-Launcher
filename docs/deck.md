@@ -28,7 +28,10 @@ The deck is landscape (on a tablet or an unfolded phone, Android 16 lets it stan
 on one screen, in workspaces as the desktop's: the music with its cover, in greys, and the
 volume with its LEDs in the first; the apps and the sites, each scrolling on its own, in the
 second; the trackpad in the third. Swipe the header or tap the dots to go from one to
-another; on the first two, a swipe anywhere does it too. Hold an app
+another; on the first two, a swipe anywhere does it too. The dots are the desktop's
+workspaces, the page shown drawn long: in landscape they stand on a rail at the side, as on
+the desktop's bar, and leave the pages the height a row of them took. Over them, the
+computer's name, and how the deck reaches it. Hold an app
 or a site and move it to put them in order, or choose **Move up** or **Move down** in the menu
 that holding it opens. In the header, the computer's caffeine, night
 light and lock, with the desktop's own icons and lit while on, and Focus, Do not disturb on

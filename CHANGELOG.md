@@ -1,5 +1,11 @@
 # Changelog
 
+- The deck's dots are the desktop's workspaces: a dot for each page and the one shown drawn
+  long, and in landscape they stand on a rail at the side, as on the desktop's bar, where
+  they took a row at the foot. The pages get that height back, which a small phone lying down
+  was short of: the music's keys were cut at the bottom. Over the pages, the computer's name is
+  the page's title, as big as a title is, and its keys sit together, the one that forgets it a
+  little apart.
 - Emoji, in a task, an app's or a shortcut's name or a song, are drawn at the height of the
   words around them, where Android's own font made them half as tall again as NIHIL's capitals;
   so are those typed in the search, a task or a sheet. Nothing runs past its frame any more: a
