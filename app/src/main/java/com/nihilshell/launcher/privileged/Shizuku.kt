@@ -3,6 +3,7 @@ package com.nihilshell.launcher.privileged
 import android.content.Context
 import android.content.Intent
 import android.os.Binder
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
@@ -85,8 +86,23 @@ object Shizuku {
         main.post { for (listener in listeners) listener(value) }
     }
 
-    /** Shizuku's own app, to start its server: null when it isn't installed. */
-    fun manager(context: Context): Intent? = context.packageManager.getLaunchIntentForPackage(ShizukuWire.MANAGER)
+    /** The installed managers: the owner of Shizuku's permission, then the known ones. */
+    fun managers(context: Context): List<String> {
+        val pm = context.packageManager
+        val owner = runCatching { pm.getPermissionInfo(Managers.PERMISSION, 0).packageName }.getOrNull()
+        @Suppress("DEPRECATION")
+        return Managers.order(owner) { name -> runCatching { pm.getApplicationInfo(name, 0) }.isSuccess }
+    }
+
+    /** The manager's own app, to start its server: null when none is installed. */
+    fun manager(context: Context): Intent? =
+        managers(context).firstNotNullOfOrNull { context.packageManager.getLaunchIntentForPackage(it) }
+
+    /** An installed manager too old for Android 17: it runs, and can't hand NIHIL the binder. */
+    fun outdated(context: Context): Boolean = managers(context).any { name ->
+        @Suppress("DEPRECATION")
+        Managers.outdated(Build.VERSION.SDK_INT, runCatching { context.packageManager.getPackageInfo(name, 0).versionName }.getOrNull())
+    }
 
     /** From [BinderProvider]: a new server, or the same one again. */
     @Synchronized

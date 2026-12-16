@@ -14,7 +14,7 @@
 | Accessibility, optional        | To lock the phone on a double tap, and the light on the edge over other apps |
 | `QUERY_ADVANCED_PROTECTION_MODE` | Whether Advanced Protection is on, to say beside the Accessibility switch that Android 17 blocks the service; nothing else of it is read |
 | `ACCESS_WIFI_STATE`, `ACCESS_NETWORK_STATE` | Whether Wi-Fi and mobile data are on, beside their switches |
-| Shizuku, optional (`moe.shizuku.manager.permission.API_V23`) | The switches NIHIL turns as the shell, pausing and force-stopping an app from its menu, and granting what is below in one tap |
+| Shizuku or a fork of it, optional (`moe.shizuku.manager.permission.API_V23`; NIHIL looks for the apps that own it or are named in its list of managers, and no other) | The switches NIHIL turns as the shell, pausing and force-stopping an app from its menu, and granting what is below in one tap |
 | `WRITE_SECURE_SETTINGS`, optional | Location, battery saver and greyscale, from their switches, and NIHIL's own accessibility service, from its switch; only adb or Shizuku can grant it |
 
 `INTERNET` reaches only the paired computer, over HTTPS pinned to its key; the sites'

@@ -5,7 +5,6 @@ object ShizukuWire {
     const val SERVICE = "moe.shizuku.server.IShizukuService"
     const val APPLICATION = "moe.shizuku.server.IShizukuApplication"
     const val PROCESS = "moe.shizuku.server.IRemoteProcess"
-    const val MANAGER = "moe.shizuku.privileged.api"
 
     const val API = 13
 

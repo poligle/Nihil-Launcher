@@ -329,7 +329,7 @@ class SettingsActivity : Activity() {
             when (shizuku) {
                 Shizuku.State.ALLOWED -> R.string.shizuku_allowed
                 Shizuku.State.ASK -> R.string.shizuku_ask
-                Shizuku.State.STOPPED -> R.string.shizuku_stopped
+                Shizuku.State.STOPPED -> if (Shizuku.outdated(this)) R.string.shizuku_outdated else R.string.shizuku_stopped
             },
         )
         shizukuLed.background = rounded(if (shizuku == Shizuku.State.ALLOWED) Nihil.INK else Nihil.OFF, dp(5f))

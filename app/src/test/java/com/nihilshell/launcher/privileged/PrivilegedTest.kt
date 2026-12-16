@@ -188,12 +188,15 @@ class PrivilegedTest {
             "com.nihilshell.launcher", "moe.shizuku.privileged.api", "com.android.shell", "android", "com.android.systemui",
             "com.android.settings", "com.android.phone", "com.android.packageinstaller", "com.google.android.packageinstaller",
             "com.topjohnwu.magisk", "me.weishu.kernelsu", "me.bmax.apatch",
+            "af.shizuku.plus.api", "af.shizuku.plus.dhizuku", "kerneldroid.nightzuku",
         )) {
             assertFalse(never, Commands.actable(never))
             assertTrue(never, runCatching { Commands.forceStop(never) }.isFailure)
             assertTrue(never, runCatching { Commands.pause(never, true) }.isFailure)
         }
         assertTrue(Commands.actable("org.example.feed"))
+        assertFalse(Commands.actable("org.example.owner", listOf("org.example.owner")))
+        assertTrue(runCatching { Commands.pause("org.example.owner", true, listOf("org.example.owner")) }.isFailure)
         assertTrue(runCatching { Commands.forceStop("org.example.feed --user 0") }.isFailure)
         assertTrue(runCatching { Commands.pause("-f", true) }.isFailure)
     }
@@ -208,6 +211,31 @@ class PrivilegedTest {
         assertEquals(Commands.Offer.NONE, Commands.offer(system = false, suspended = true, ours = false))
         assertEquals(Commands.Offer.NONE, Commands.offer(system = true, suspended = true, ours = false))
         assertEquals(Commands.Offer.PAUSE, Commands.offer(system = false, suspended = false, ours = true))
+    }
+
+    @Test
+    fun managersAreTheOwnerThenTheKnownOnesThatAreInstalled() {
+        val installed = setOf("org.example.fork", "kerneldroid.nightzuku", "moe.shizuku.privileged.api")
+        assertEquals(
+            listOf("org.example.fork", "moe.shizuku.privileged.api", "kerneldroid.nightzuku"),
+            Managers.order("org.example.fork") { it in installed },
+        )
+        assertEquals(listOf("moe.shizuku.privileged.api", "kerneldroid.nightzuku"), Managers.order(null) { it in installed })
+        assertEquals(listOf("moe.shizuku.privileged.api"), Managers.order("moe.shizuku.privileged.api") { it == "moe.shizuku.privileged.api" })
+        assertTrue(Managers.order(null) { false }.isEmpty())
+    }
+
+    @Test
+    fun anOldManagerOnAndroid17CannotHandOverTheBinder() {
+        assertTrue(Managers.outdated(37, "13.6.0.r1086.f3e1b7a"))
+        assertTrue(Managers.outdated(37, "13.6.0.r1337-thedjchi-beta"))
+        assertTrue(Managers.outdated(37, "13.5.4"))
+        assertFalse(Managers.outdated(37, "13.7.0-thedjchi"))
+        assertFalse(Managers.outdated(37, "14.0.32-next"))
+        assertFalse(Managers.outdated(37, "2.0.4-xion"))
+        assertFalse(Managers.outdated(36, "13.6.0"))
+        assertFalse(Managers.outdated(37, null))
+        assertFalse(Managers.outdated(37, "weird"))
     }
 
     @Test

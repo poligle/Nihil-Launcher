@@ -7,10 +7,10 @@ object Commands {
     private val PACKAGE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
     // Never stopped or paused from NIHIL: itself, Shizuku and what starts it again, and what the phone needs to stay a phone.
     private val NEVER = setOf(
-        "com.nihilshell.launcher", ShizukuWire.MANAGER, "com.android.shell", "android", "com.android.systemui",
+        "com.nihilshell.launcher", "com.android.shell", "android", "com.android.systemui",
         "com.android.settings", "com.android.phone", "com.android.packageinstaller", "com.google.android.packageinstaller",
         "com.topjohnwu.magisk", "me.weishu.kernelsu", "me.bmax.apatch",
-    )
+    ) + Managers.KNOWN
     private val COMPONENT = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+/[A-Za-z0-9_.$]+$")
 
     fun wifi(on: Boolean) = arrayOf("cmd", "wifi", "set-wifi-enabled", if (on) "enabled" else "disabled")
@@ -35,12 +35,16 @@ object Commands {
     fun allowListener(component: String) =
         arrayOf("cmd", "notification", "allow_listener", component.also { require(COMPONENT.matches(it)) { "not a component: $it" } })
 
-    fun forceStop(pkg: String) = arrayOf("am", "force-stop", "--user", "current", acted(pkg))
-    fun pause(pkg: String, on: Boolean) = arrayOf("pm", if (on) "suspend" else "unsuspend", "--user", "current", acted(pkg))
+    fun forceStop(pkg: String, managers: Collection<String> = emptyList()) =
+        arrayOf("am", "force-stop", "--user", "current", acted(pkg, managers))
+
+    fun pause(pkg: String, on: Boolean, managers: Collection<String> = emptyList()) =
+        arrayOf("pm", if (on) "suspend" else "unsuspend", "--user", "current", acted(pkg, managers))
 
     fun valid(pkg: String) = PACKAGE.matches(pkg)
 
-    fun actable(pkg: String) = valid(pkg) && pkg !in NEVER
+    /** [managers] are the Shizuku managers installed, the owner of its permission among them: never touched either. */
+    fun actable(pkg: String, managers: Collection<String> = emptyList()) = valid(pkg) && pkg !in NEVER && pkg !in managers
 
     enum class Offer { PAUSE, RESUME, NONE }
 
@@ -53,7 +57,7 @@ object Commands {
 
     private fun checked(pkg: String) = pkg.also { require(valid(it)) { "not a package: $it" } }
 
-    private fun acted(pkg: String) = pkg.also { require(actable(it)) { "not to be touched: $it" } }
+    private fun acted(pkg: String, managers: Collection<String>) = pkg.also { require(actable(it, managers)) { "not to be touched: $it" } }
 
     /** What `pm suspend` and `unsuspend` say: "Package p new suspended state: true". */
     fun suspended(output: String, pkg: String): Boolean? =

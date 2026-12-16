@@ -609,7 +609,7 @@ class LauncherActivity :
                 store.update { Home.forget(it, entry.key) }
             }
         }
-        val privileged = Privileged.canAct(entry.packageName, entry.isPersonal)
+        val privileged = Privileged.canAct(this, entry.packageName, entry.isPersonal)
         val offer = if (privileged) Commands.offer(entry.system, entry.suspended, entry.packageName in prefs.paused) else Commands.Offer.NONE
         if (offer != Commands.Offer.NONE) {
             val pause = offer == Commands.Offer.PAUSE
@@ -617,7 +617,7 @@ class LauncherActivity :
                 if (pause) LineIcon.Shape.PAUSE else LineIcon.Shape.PLAY,
                 getString(if (pause) R.string.menu_pause else R.string.menu_resume),
             ) {
-                Privileged.pause(entry.packageName, pause) { now ->
+                Privileged.pause(this, entry.packageName, pause) { now ->
                     if (now != null) prefs.paused(entry.packageName, pause && now)
                     if (now != pause) notice(getString(R.string.switch_failed, entry.label), wrong = true)
                 }
@@ -633,7 +633,7 @@ class LauncherActivity :
         }
         if (privileged) {
             items += AppMenu.Item(LineIcon.Shape.STOP, getString(R.string.menu_force_stop), confirm = true) {
-                Privileged.forceStop(entry.packageName) { ok ->
+                Privileged.forceStop(this, entry.packageName) { ok ->
                     notice(getString(if (ok) R.string.app_stopped else R.string.switch_failed, entry.label), wrong = !ok)
                 }
             }

@@ -1,5 +1,9 @@
 # Changelog
 
+- Shizuku is found by what it declares and not by one name: the app that owns its permission
+  or one of the known forks is the one the Shizuku row opens, and none of them is ever paused
+  or force-stopped from NIHIL. On Android 17 the row says *Out of date* when the manager
+  installed is the official 13.6 or older, which runs there but can't hand NIHIL its binder.
 - Android 17: with Advanced Protection on, Android lets only accessibility tools run, and
   NIHIL's service isn't one (it reads nothing, and says so), so the Accessibility row says
   *Blocked* instead of waiting for a service that won't start. The tasks keep their keyboard

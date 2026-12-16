@@ -93,6 +93,7 @@ app/src/main/java/com/nihilshell/launcher/
 │   └── Access.kt          home role, accesses, the shade
 └── privileged/            what only the shell can do, with Shizuku or adb (optional)
     ├── Privileged.kt      what the rest of NIHIL asks of it
+    ├── Managers.kt        which apps are Shizuku's managers: the owner of its permission, and the known forks
     ├── Shizuku.kt         a client of Shizuku's server, without its library
     ├── ShizukuWire.kt     its protocol: descriptors, codes, keys
     ├── BinderProvider.kt  where Shizuku's server hands over its binder
@@ -115,6 +116,13 @@ tools/phone                pair, connect, and grant over adb
   with the codes of Shizuku's AIDL: attach, ask, and `newProcess`, which takes each command
   as its words and runs it with no shell between, for eight seconds at most. NIHIL calls
   nothing hidden of Android.
+- **Shizuku's managers.** The one that owns `moe.shizuku.manager.permission.API_V23` is
+  asked from Android, and after it come the known ones (Shizuku, its forks that keep the
+  protocol); NIHIL opens the first that is installed and never stops or pauses any. The
+  official 13.6 and before can't hand a binder over on Android 17, where
+  `IPackageManager.getInstalledPackages` returns another type, and from the outside it
+  can't be told from a server that doesn't run: the row says *Out of date* when the manager
+  installed is that old on Android 17.
 - **The bars.** In NIHIL's own windows the status bar and the gesture bar are hidden with
   `WindowInsetsController` and come back with a swipe from their edge. The insets are still
   read with the display cutout, so nothing is drawn under the camera, and while the gesture

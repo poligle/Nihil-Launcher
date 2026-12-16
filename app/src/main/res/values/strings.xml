@@ -126,6 +126,7 @@
     <string name="shizuku_allowed">Running, with access</string>
     <string name="shizuku_ask">Running, without access</string>
     <string name="shizuku_stopped">Not running</string>
+    <string name="shizuku_outdated">Out of date</string>
     <string name="set_secure">Secure settings</string>
     <string name="secure_on">Granted</string>
     <string name="secure_off">Not granted</string>
