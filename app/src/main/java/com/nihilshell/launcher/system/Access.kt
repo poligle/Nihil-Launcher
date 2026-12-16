@@ -6,6 +6,8 @@ import android.app.role.RoleManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.security.advancedprotection.AdvancedProtectionManager
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 
@@ -38,6 +40,17 @@ object Access {
         return manager.getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
             .any { it.resolveInfo.serviceInfo.let { s -> s.packageName == context.packageName && s.name == LockService::class.java.name } }
     }
+
+    /** Whether Advanced Protection is on: from Android 17 it lets only accessibility tools run, which NIHIL's service isn't. */
+    fun advancedProtection(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return false
+        return runCatching {
+            context.getSystemService(AdvancedProtectionManager::class.java)?.isAdvancedProtectionEnabled == true
+        }.getOrDefault(false)
+    }
+
+    fun lockState(context: Context, asked: Boolean): LockState =
+        LockState.of(asked, hasLockService(context), advancedProtection(context), Build.VERSION.SDK_INT)
 
     fun lockServiceIntent(): Intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
 

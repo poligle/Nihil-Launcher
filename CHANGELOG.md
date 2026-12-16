@@ -1,5 +1,9 @@
 # Changelog
 
+- Android 17: with Advanced Protection on, Android lets only accessibility tools run, and
+  NIHIL's service isn't one (it reads nothing, and says so), so the Accessibility row says
+  *Blocked* instead of waiting for a service that won't start. The tasks keep their keyboard
+  when the phone turns.
 - The status bar can be hidden: in NIHIL's windows, or, with Shizuku running and NIHIL given
   access, everywhere, with Android's own flag, which NIHIL sends again after a restart as
   soon as Shizuku is back and clears when another option is chosen. The gesture bar can be

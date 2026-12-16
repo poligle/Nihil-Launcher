@@ -160,6 +160,7 @@
     <string name="launch_failed">Can’t open %1$s</string>
     <string name="open_failed">Nothing on this phone can open that</string>
     <string name="shade_failed">Couldn’t open the notifications</string>
+    <string name="lock_blocked">Blocked</string>
     <string name="lock_needs_service">Turn on “NIHIL lock and light on the edge” in Accessibility.</string>
     <string name="glyph_needs_access">Allow notification access for the light on the edge.</string>
     <string name="restricted_hint">If Android says “Restricted setting”: App info → ⋮ → Allow restricted settings.</string>

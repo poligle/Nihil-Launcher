@@ -158,6 +158,7 @@
     <string name="launch_failed">No se puede abrir %1$s</string>
     <string name="open_failed">Nada en este móvil puede abrir eso</string>
     <string name="shade_failed">No se pudieron abrir las notificaciones</string>
+    <string name="lock_blocked">Bloqueada</string>
     <string name="lock_needs_service">Activa «Bloqueo y luz del borde de NIHIL» en Accesibilidad.</string>
     <string name="glyph_needs_access">Permite el acceso a las notificaciones para la luz del borde.</string>
     <string name="restricted_hint">Si Android dice «Ajuste restringido»: Información de la app → ⋮ → Permitir ajustes restringidos.</string>

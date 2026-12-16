@@ -21,6 +21,7 @@ import com.nihilshell.launcher.privileged.Privileged
 import com.nihilshell.launcher.privileged.Shizuku
 import com.nihilshell.launcher.system.Access
 import com.nihilshell.launcher.system.Glyph
+import com.nihilshell.launcher.system.LockState
 import com.nihilshell.launcher.ui.Toggle
 import com.nihilshell.launcher.ui.Glass
 import com.nihilshell.launcher.ui.LineIcon
@@ -316,8 +317,11 @@ class SettingsActivity : Activity() {
         glyphSub.visibility = if (glyphSub.text.isEmpty()) View.GONE else View.VISIBLE
         // The pulse is drawn by NIHIL's home: with the light off, or another home, there is nothing to try.
         glyphTry.visibility = if (prefs.glyph && isHome) View.VISIBLE else View.GONE
-        val lock = Access.hasLockService(this)
-        if (prefs.doubleTapLock && !lock) lockSub.wrong(getString(R.string.lock_needs_service) + "\n" + getString(R.string.restricted_hint)) else lockSub.note("")
+        when (Access.lockState(this, prefs.doubleTapLock)) {
+            LockState.BLOCKED -> lockSub.wrong(getString(R.string.lock_blocked))
+            LockState.NEEDS_SERVICE -> lockSub.wrong(getString(R.string.lock_needs_service) + "\n" + getString(R.string.restricted_hint))
+            LockState.QUIET -> lockSub.note("")
+        }
         lockSub.visibility = if (lockSub.text.isEmpty()) View.GONE else View.VISIBLE
 
         val shizuku = Shizuku.state

@@ -87,6 +87,7 @@ app/src/main/java/com/nihilshell/launcher/
 ├── system/
 │   ├── GlyphListener.kt   notification access (optional)
 │   ├── LockService.kt     accessibility, to lock and light (optional)
+│   ├── LockState.kt       what its row says: quiet, needs the service, or blocked by Android 17
 │   ├── HaloOverlay.kt     the light on the edge over other apps
 │   ├── Glyph.kt           the bus between the two
 │   └── Access.kt          home role, accesses, the shade
