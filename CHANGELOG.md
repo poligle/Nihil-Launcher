@@ -1,5 +1,11 @@
 # Changelog
 
+- Upright on a tablet, as Android 16 lets the deck be, its cards go one above the other where
+  they stood side by side, two tall columns mostly empty: the music over the volume, which is a
+  strip with its figure, sixteen LEDs and its keys, with the cover as wide as its card, up to
+  640 dp; and the apps over the sites, which take only the height of their rows. How many apps
+  and sites a row holds comes from the room their card has, in any orientation, and a small
+  phone shows two whole rows of them.
 - The deck's music is the desktop's dashboard: the cover in dots as big as its card has room
   for, from 144 dp on a small phone to 232 on a large one, where it was 104 on all of them,
   with the player's name over the song, as the dashboard says it, and the keys under the words

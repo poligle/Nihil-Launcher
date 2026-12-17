@@ -117,6 +117,26 @@ object DeckFit {
         return Volume(shrink(figure, width, sp), if (stacked) 16 else 10, keys)
     }
 
+    /**
+     * The volume's card upright, a strip under the music's, [width] inside: its title and its figure,
+     * [TITLE], at the start, and sixteen LEDs and its keys at the end, or ten LEDs where it is narrow.
+     */
+    fun strip(width: Float, sp: (Float) -> Float): Volume {
+        val keys = BESIDE
+        val end = 24 + 2 * keys.skip + keys.gap
+        val leds = if (width - leds(16) - end - GAP >= 96) 16 else 10
+        return Volume(shrink(TITLE, width - leds(leds) - end - GAP, sp), leds, keys)
+    }
+
+    /** How many apps or sites a row of [width] holds: a cell 72 across at the least, wider with large text. */
+    fun columns(width: Float, scale: Float, least: Int, most: Int): Int = Fit.columns(width, 72f, scale, least, most)
+
+    /**
+     * How tall a row of apps is, as drawn: 104, or half of [height] down to 88 where two rows of 104
+     * wouldn't fit, so that two do; 104 where the height isn't known (-1).
+     */
+    fun cell(height: Float): Int = if (height < 0f) 104 else (height / 2).toInt().coerceIn(88, 104)
+
     /** [figure], or smaller, so that "100%" fits in [room]. */
     private fun shrink(figure: Float, room: Float, sp: (Float) -> Float): Float {
         val wide = 3 * sp(figure) * FIGURE + 6 + sp(11f) * LETTER

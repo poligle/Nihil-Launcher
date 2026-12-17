@@ -7,10 +7,19 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import kotlin.math.hypot
 
-class ReorderGrid(context: Context, columns: Int, private val minCell: Int) : ViewGroup(context) {
+class ReorderGrid(context: Context, columns: Int, minCell: Int) : ViewGroup(context) {
     var columns = columns.coerceAtLeast(1)
         set(value) {
+            if (field == value.coerceAtLeast(1)) return
             field = value.coerceAtLeast(1)
+            requestLayout()
+        }
+
+    /** How tall a row is at the least, in pixels; taller where a name takes two lines. */
+    var minCell = minCell
+        set(value) {
+            if (field == value) return
+            field = value
             requestLayout()
         }
 

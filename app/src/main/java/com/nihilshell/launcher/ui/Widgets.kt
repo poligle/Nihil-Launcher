@@ -620,21 +620,28 @@ fun Context.keycap(key: String): TextView = mono(key, Nihil.Text.LABEL, Nihil.DI
 
 /**
  * A frame told its size before what is in it is measured, so that [fit] can lay that out for the room
- * there is: in pixels, the height -1 where the frame takes what it is given.
+ * there is: in pixels, the height -1 where the frame takes what it is given, and then at most [most]
+ * of what it is given, if [most] is set.
  */
-class Fitted(context: Context, private val fit: (width: Int, height: Int) -> Unit) : FrameLayout(context) {
+class Fitted(context: Context, private val fit: (width: Int, height: Int) -> Unit, private val most: Float = 0f) : FrameLayout(context) {
     private var fitW = -1
     private var fitH = -1
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val mode = MeasureSpec.getMode(heightMeasureSpec)
         val w = MeasureSpec.getSize(widthMeasureSpec)
-        val h = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) MeasureSpec.getSize(heightMeasureSpec) else -1
+        val h = if (mode == MeasureSpec.EXACTLY) MeasureSpec.getSize(heightMeasureSpec) else -1
         if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY && (w != fitW || h != fitH)) {
             fitW = w
             fitH = h
             fit(w, h)
         }
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        val height = if (most > 0f && mode == MeasureSpec.AT_MOST) {
+            MeasureSpec.makeMeasureSpec((MeasureSpec.getSize(heightMeasureSpec) * most).toInt(), MeasureSpec.AT_MOST)
+        } else {
+            heightMeasureSpec
+        }
+        super.onMeasure(widthMeasureSpec, height)
     }
 }
 

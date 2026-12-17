@@ -37,7 +37,6 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.nihilshell.launcher.core.DeckFit
 import com.nihilshell.launcher.core.DotRender
-import com.nihilshell.launcher.core.Fit
 import com.nihilshell.launcher.core.Order
 import com.nihilshell.launcher.core.Pictures
 import com.nihilshell.launcher.core.Focus
@@ -119,8 +118,10 @@ class DeckActivity : Activity() {
     private var coverPicture: Bitmap? = null
     private var coverPainted = 0
     private val popup by lazy { AppMenu(this) }
-    private var appsColumns = 6
-    private var websColumns = 4
+    private var appsColumns = 4
+    private var websColumns = 2
+    private var appsCell = 104
+    private var websCell = 104
     private var trackpad: Trackpad? = null
     private var trackpadStatus: Status? = null
     private val link by lazy { TrackpadLink(store) { showTrackpad(it) } }
@@ -252,10 +253,6 @@ class DeckActivity : Activity() {
 
         val config = resources.configuration
         rail = DeckFit.rail(config.screenWidthDp.toFloat(), config.screenHeightDp.toFloat())
-        val wide = resources.displayMetrics.widthPixels / resources.displayMetrics.density
-        val scale = resources.configuration.fontScale
-        appsColumns = Fit.columns(wide * 0.6f - 40, 84f, scale, least = 4, most = 10)
-        websColumns = Fit.columns(wide * 0.4f - 40, 84f, scale, least = 3, most = 6)
 
         val screen = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val header = SwipeBar(this) { workspaces }.apply {
@@ -465,8 +462,9 @@ class DeckActivity : Activity() {
      * beside it, its figure in dots over its LEDs and its keys, lined up with the music's.
      */
     private fun musicPage(): View {
+        volumeColumn = null
         val page = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = if (rail) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             isBaselineAligned = false
         }
         cover = ImageView(this).apply {
@@ -508,7 +506,7 @@ class DeckActivity : Activity() {
         musicBlock = block
         musicWords = words
         musicGap = gap
-        page.addView(card(block) { w, h -> fitMusic(w, h) }, llp(0, MATCH, 3f))
+        page.addView(card(block) { w, h -> fitMusic(w, h) }, if (rail) llp(0, MATCH, 3f) else llp(MATCH, 0, 1f))
 
         volumeTitle = mono(getString(R.string.deck_volume_title)).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         // The figure and its unit on one baseline.
@@ -531,6 +529,22 @@ class DeckActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         turnKeys.forEach { turn.addView(it) }
+        if (!rail) {
+            // Upright, a strip under the music: its title and figure at the start, its LEDs and keys at the end.
+            val said = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            said.addView(volumeTitle, llp(WRAP, WRAP))
+            said.addView(level, llp(WRAP, WRAP))
+            val strip = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                isBaselineAligned = false
+            }
+            strip.addView(said, llp(0, WRAP, 1f))
+            strip.addView(meter, llp(WRAP, WRAP))
+            strip.addView(turn, llp(WRAP, WRAP).apply { marginStart = dp(24) })
+            page.addView(card(strip) { w, _ -> fitStrip(w) }, llp(MATCH, WRAP).apply { topMargin = dp(DeckFit.GAP) })
+            return page
+        }
         val loudness = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         loudness.addView(volumeTitle, llp(WRAP, WRAP))
         loudness.addView(View(this), llp(0, 0, 1f))
@@ -600,25 +614,68 @@ class DeckActivity : Activity() {
         turnKeys.forEachIndexed { i, key -> fitKey(key, loud.keys.skip, big = false, gap = if (i == 0) 0 else loud.keys.gap) }
     }
 
+    /** The volume upright, a strip under the music: its figure and how many LEDs, for its width. */
+    private fun fitStrip(w: Int) {
+        val loud = DeckFit.strip((w - dp(2 * DeckFit.SIDE)) / resources.displayMetrics.density, ::sp)
+        volume?.setTextSize(TypedValue.COMPLEX_UNIT_SP, loud.figure)
+        meter?.count = loud.leds
+        turnKeys.forEachIndexed { i, key -> fitKey(key, loud.keys.skip, big = false, gap = if (i == 0) 0 else loud.keys.gap) }
+    }
+
+    /** The computer's apps and the sites, side by side; upright, the sites under the apps, as tall as their rows. */
     private fun appsPage(): View {
-        val page = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        appsGrid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        page.addView(panel(R.string.deck_apps, appsGrid!!), llp(0, MATCH, 3f).apply { marginEnd = dp(14) })
-        websGrid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        page.addView(panel(R.string.deck_webs, websGrid!!), llp(0, MATCH, 2f))
+        val page = LinearLayout(this).apply {
+            orientation = if (rail) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+            isBaselineAligned = false
+        }
+        val apps = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        appsGrid = apps
+        page.addView(panel(R.string.deck_apps, apps, { w, h -> fitApps(w, h) }), if (rail) llp(0, MATCH, 3f) else llp(MATCH, 0, 1f))
+        val webs = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        websGrid = webs
+        val sites = panel(R.string.deck_webs, webs, { w, h -> fitWebs(w, h) }, most = if (rail) 0f else 0.4f)
+        page.addView(sites, if (rail) llp(0, MATCH, 2f).apply { marginStart = dp(DeckFit.GAP) } else llp(MATCH, WRAP).apply { topMargin = dp(DeckFit.GAP) })
         return page
     }
 
-    private fun panel(title: Int, grid: LinearLayout): View = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
+    private fun panel(title: Int, grid: LinearLayout, fit: (Int, Int) -> Unit, most: Float = 0f): View = Fitted(this, fit, most).apply {
         background = rounded(Nihil.VOID, dp(Nihil.Radius.DRAWER), dp(1), Nihil.LINE)
-        setPadding(dp(14), dp(12), dp(14), dp(4))
-        addView(mono(getString(title)), llp(WRAP, WRAP).apply { marginStart = dp(4) })
-        addView(ScrollView(this@DeckActivity).apply {
-            isVerticalScrollBarEnabled = false
-            addView(grid, llp(MATCH, WRAP))
-        }, llp(MATCH, 0, 1f))
+        // The title at 20 from the edge, as the other cards'; the cells keep 4 of their own.
+        setPadding(dp(PANEL), dp(DeckFit.END), dp(PANEL), dp(4))
+        addView(LinearLayout(this@DeckActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(mono(getString(title)), llp(WRAP, WRAP).apply { marginStart = dp(DeckFit.SIDE - PANEL) })
+            addView(ScrollView(this@DeckActivity).apply {
+                isVerticalScrollBarEnabled = false
+                addView(grid, llp(MATCH, WRAP))
+            }, llp(MATCH, 0, 1f))
+        }, lp(MATCH, MATCH))
     }
+
+    /** How many apps a row holds and how tall it is, for the room the panel has. */
+    private fun fitApps(w: Int, h: Int) {
+        appsColumns = DeckFit.columns(across(w), resources.configuration.fontScale, least = 3, most = 10)
+        appsCell = DeckFit.cell(rows(h))
+        (appsGrid?.getChildAt(0) as? ReorderGrid)?.let {
+            it.columns = appsColumns
+            it.minCell = dp(appsCell)
+        }
+    }
+
+    private fun fitWebs(w: Int, h: Int) {
+        websColumns = DeckFit.columns(across(w), resources.configuration.fontScale, least = 2, most = 6)
+        websCell = DeckFit.cell(rows(h))
+        (websGrid?.getChildAt(0) as? ReorderGrid)?.let {
+            it.columns = websColumns
+            it.minCell = dp(websCell)
+        }
+    }
+
+    /** A panel's width inside, in dp. */
+    private fun across(w: Int): Float = (w - dp(2 * PANEL)) / resources.displayMetrics.density
+
+    /** The height its rows have, under its title, in dp; -1 where the panel takes what it is given. */
+    private fun rows(h: Int): Float = if (h < 0) -1f else (h - dp(DeckFit.END + 4)) / resources.displayMetrics.density - sp(Nihil.Text.LABEL) * DeckFit.MONO
 
     /** A card: void, its line, and what is in it centred, or from the top and scrolling where large text makes it taller. */
     private fun card(content: View, fit: (Int, Int) -> Unit): View = Fitted(this, fit).apply {
@@ -763,7 +820,7 @@ class DeckActivity : Activity() {
         val holder = appsGrid ?: return
         val order = store.appsOrder
         val sorted = apps.sortedWith(compareBy({ order.indexOf(it.first).let { i -> if (i < 0) Int.MAX_VALUE else i } }, { it.second.lowercase() }))
-        val grid = ReorderGrid(this, appsColumns, dp(104))
+        val grid = ReorderGrid(this, appsColumns, dp(appsCell))
         val reorder = { from: Int, to: Int ->
             val moved = Order.move(sorted, from, to)
             store.appsOrder = moved.map { it.first }
@@ -788,7 +845,7 @@ class DeckActivity : Activity() {
         val holder = websGrid ?: return
         val computer = store.computer ?: return
         val webs = store.webs
-        val grid = ReorderGrid(this, websColumns, dp(104))
+        val grid = ReorderGrid(this, websColumns, dp(websCell))
         grid.fixedTail = 1
         val reorder = { from: Int, to: Int ->
             store.webs = Order.move(webs, from, to)
@@ -1075,6 +1132,7 @@ class DeckActivity : Activity() {
         private const val TRACKPAD = 2
         private const val POLL = 2500L
         private const val ICON = 46
+        private const val PANEL = 16      // a panel's sides, where its cells keep 4 of their own
         private const val REQUEST_BLUETOOTH = 13
     }
 }

@@ -24,8 +24,9 @@ have several decks.
   <img src="screens/deck-apps.webp" width="420" alt="The deck's second workspace: the computer's apps with their icons, and the sites kept on the phone with their favicons.">
 </p>
 
-The deck is landscape (on a tablet or an unfolded phone, Android 16 lets it stand upright),
-on one screen, in workspaces as the desktop's: in the first, the music as the desktop's
+The deck is landscape (on a tablet or an unfolded phone, Android 16 lets it stand upright,
+and then the volume goes under the music, the cover as wide as its card, and the sites under
+the apps), on one screen, in workspaces as the desktop's: in the first, the music as the desktop's
 dashboard, the cover in dots as big as its card has room for, the player's name over the song
 and its keys beside it (on a tall card, under it), and the volume, its figure in dots over its
 LEDs and its keys; the apps and the sites, each scrolling on its own, in the

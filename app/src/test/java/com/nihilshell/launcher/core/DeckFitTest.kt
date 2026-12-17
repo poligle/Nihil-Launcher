@@ -135,6 +135,88 @@ class DeckFitTest {
         assertEquals(DeckFit.LARGE, DeckFit.volume(tablet.volume, tall.block, tall.stacked, sp(1f)).figure, 0f)
     }
 
+    private val upright get() = screens.filter { !it.landscape }
+
+    /** Upright: the music's card over the volume's strip, both as wide as the pages; the music's inside, and the strip's width inside. */
+    private class Column(val width: Float, val music: Float, val strip: DeckFit.Volume)
+
+    private fun column(screen: Screen, scale: Float): Column {
+        val edges = DeckFit.edges(rail = false, full = false)
+        val width = screen.width - edges.left - edges.right - 2 * DeckFit.SIDE
+        val strip = DeckFit.strip(width, sp(scale))
+        val stripTall = 2 * DeckFit.END + maxOf(48f, 11 * scale * DeckFit.MONO + strip.figure * scale * DeckFit.DOTO)
+        return Column(width, pages(screen, scale, rail = false) - DeckFit.GAP - stripTall - 2 * DeckFit.END, strip)
+    }
+
+    @Test
+    fun uprightTheCoverFillsTheCardAcross() {
+        for (screen in upright) for (scale in scales) {
+            val column = column(screen, scale)
+            val music = DeckFit.music(column.width, column.music, sp(scale))
+            val case = "${screen.name} at $scale"
+            assertTrue(case, music.stacked)
+            assertEquals(case, 0, music.cover % DeckFit.PITCH)
+            assertTrue(case, music.block <= column.music)
+            // As wide as the card, up to 640, unless the card's height stops it first.
+            assertTrue(case, music.cover + DeckFit.PITCH > minOf(column.width, 640f) || music.block + DeckFit.PITCH > column.music)
+        }
+        // The card is filled, not half empty above and below.
+        for (screen in upright) {
+            val column = column(screen, 1f)
+            assertTrue(screen.name, DeckFit.music(column.width, column.music, sp(1f)).block >= 0.8f * column.music)
+        }
+    }
+
+    @Test
+    fun uprightTheVolumeIsAStripUnderTheMusic() {
+        for (screen in upright) for (scale in scales) {
+            val column = column(screen, scale)
+            val strip = column.strip
+            val case = "${screen.name} at $scale"
+            assertEquals(case, 16, strip.leds)
+            val figure = 3 * strip.figure * scale * 0.6f + 6 + 11 * scale * 0.612f
+            assertTrue(case, figure + DeckFit.GAP + DeckFit.leds(strip.leds) + 24 + 2 * strip.keys.skip + strip.keys.gap <= column.width + 0.01f)
+        }
+        // Narrow, ten LEDs.
+        assertEquals(10, DeckFit.strip(320f, sp(1f)).leds)
+    }
+
+    @Test
+    fun theAppsTakeTheColumnsTheirPanelHas() {
+        // Lying down, three fifths of the pages for the apps and two for the sites; upright, all of it for each.
+        fun panels(screen: Screen): Pair<Float, Float> {
+            val rail = DeckFit.rail(screen.width, screen.height)
+            val edges = DeckFit.edges(rail, full = false)
+            val across = screen.width - edges.left - edges.right - (if (rail) DeckFit.RAIL else 0)
+            return if (rail) Pair((across - DeckFit.GAP) * 3 / 5 - 32, (across - DeckFit.GAP) * 2 / 5 - 32) else Pair(across - 32, across - 32)
+        }
+        val apps = screens.map { DeckFit.columns(panels(it).first, 1f, least = 3, most = 10) }
+        assertEquals(listOf(4, 6, 9, 7, 10), apps)
+        val sites = screens.map { DeckFit.columns(panels(it).second, 1f, least = 2, most = 6) }
+        assertEquals(listOf(2, 4, 6, 6, 6), sites)
+        for (screen in screens) for (scale in scales) {
+            val (appsWide, sitesWide) = panels(screen)
+            val case = "${screen.name} at $scale"
+            // Every cell at least 72 across and its text's share wider, but at the fewest columns, which large text lowers.
+            val apps = DeckFit.columns(appsWide, scale, least = 3, most = 10)
+            assertTrue(case, appsWide / apps >= 72 * scale || apps <= 3)
+            val sites = DeckFit.columns(sitesWide, scale, least = 2, most = 6)
+            assertTrue(case, sites >= 1 && (sitesWide / sites >= 72 * scale || sites <= 2))
+        }
+    }
+
+    @Test
+    fun aSmallPhoneShowsTwoWholeRowsOfApps() {
+        val rows = pages(screens[0], 1f, rail = true) - DeckFit.END - 4 - 11 * DeckFit.MONO
+        val cell = DeckFit.cell(rows)
+        assertTrue(cell < 104)
+        assertTrue(2 * cell <= rows)
+        // A tile at its least: 14 over a 46 icon, 10, and its name.
+        assertTrue(cell >= 14 + 46 + 10 + 11 * DeckFit.MONO)
+        assertEquals(104, DeckFit.cell(pages(screens[1], 1f, rail = true) - DeckFit.END - 4 - 11 * DeckFit.MONO))
+        assertEquals(104, DeckFit.cell(-1f))
+    }
+
     @Test
     fun theDotsStandOnARailOnlyInLandscape() {
         for (screen in screens) assertEquals(screen.name, screen.landscape, DeckFit.rail(screen.width, screen.height))
