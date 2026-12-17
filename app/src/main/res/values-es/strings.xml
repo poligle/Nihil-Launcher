@@ -32,6 +32,10 @@
     </plurals>
     <string name="widget_clock">Reloj</string>
     <string name="widget_apps">Apps</string>
+    <string name="widget_note">Notas</string>
+    <string name="note_write">Escribir</string>
+    <string name="note_another">Otra nota</string>
+    <string name="note_placeholder">Escribe algo</string>
 
     <string name="drawer_open">Todas las apps</string>
     <string name="search_hint">Buscar</string>

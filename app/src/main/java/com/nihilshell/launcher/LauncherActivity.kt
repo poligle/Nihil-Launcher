@@ -42,7 +42,9 @@ import com.nihilshell.launcher.core.Actions
 import com.nihilshell.launcher.core.AppEntry
 import com.nihilshell.launcher.core.Entry
 import com.nihilshell.launcher.core.Home
+import com.nihilshell.launcher.core.HomeGrid
 import com.nihilshell.launcher.core.Keys
+import com.nihilshell.launcher.core.Markdown
 import com.nihilshell.launcher.core.DotMatrix
 import com.nihilshell.launcher.core.DotRender
 import com.nihilshell.launcher.core.Apps
@@ -770,16 +772,41 @@ class LauncherActivity :
         placeNotice()
     }
 
-    override fun catalog(anchor: View) {
+    override fun catalog() {
         val now = arrange.now ?: return
-        popup.show(
-            anchor = anchor,
-            title = getString(R.string.home_widgets),
-            items = Catalog.NIHIL.map { offer ->
-                val on = offer.kind !in Home.SEVERAL && offer.kind in now.on
-                AppMenu.Item(if (on) LineIcon.Shape.CHEVRON else offer.icon, Kinds.label(this, offer.kind)) { arrange.add(offer.kind) }
-            },
-        )
+        popup.dismiss()
+        Catalog.Shelf(this)
+            .section(null, Catalog.nihil(this, now) { kind -> arrange.add(kind) })
+            .show()
+    }
+
+    override fun option(name: String, key: String, value: Any?) {
+        if (arrange.active) arrange.option(name, key, value) else store.update { Home.option(it, name, key, value) }
+    }
+
+    // Another beside it, as big, where its page has room; a note's +.
+    override fun another(name: String): Boolean {
+        if (arrange.active) return false
+        val s = store.state
+        val index = s.page[name] ?: return false
+        val page = home.pageAt(index) ?: return false
+        val desk = page.desk ?: return false
+        val box = page.layout?.laid?.get(name)?.box ?: return false
+        val others = page.layout?.laid.orEmpty().filterKeys { it != name }.values.map { it.box }
+        val to = HomeGrid.beside(box, box.w, box.h, others, desk)
+        if (to == null) {
+            notice(getString(R.string.home_no_room), Nihil.DISARM)
+            return false
+        }
+        val (next, made) = Home.added(s, Home.kindOf(name), index, page.cls, to, desk.height, Home.Size(to.w, to.h))
+        store.set(next)
+        home.widget(made)?.added()
+        return true
+    }
+
+    override fun browse(url: String) {
+        if (Markdown.host(url).isEmpty()) return
+        start(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
     }
 
     override fun notice(text: CharSequence, hold: Long) = noticeView.show(text, hold = hold)

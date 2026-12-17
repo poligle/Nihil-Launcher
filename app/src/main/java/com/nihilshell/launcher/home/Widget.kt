@@ -27,6 +27,18 @@ abstract class Widget(val context: Context, val name: String) {
 
         /** While arranging, without dragging: the lists a row can go to. */
         fun moveTo(list: String, key: String, row: View)
+
+        /**
+         * One of [name]'s settings in home.json, [key] of its opts (null takes it away): kept at once, or, while
+         * the home is arranged, with the rest of what's done there. It comes back through [Widget.bind].
+         */
+        fun option(name: String, key: String, value: Any?)
+
+        /** One more of [name]'s kind beside it, as big, and [Widget.added] for it; false where the page has no room. */
+        fun another(name: String): Boolean
+
+        /** An address of the web, opened by the browser; nothing else is. */
+        fun browse(url: String)
     }
 
     val kind: String get() = Home.kindOf(name)
@@ -57,6 +69,12 @@ abstract class Widget(val context: Context, val name: String) {
     /** Its options while arranging (a place, a name, a photo); false if it has none. */
     open fun options(): Boolean = false
 
+    /** What home.json keeps for it, its opts: when it's made, and each time the home changes. */
+    open fun bind(opts: Map<String, Any>) = Unit
+
+    /** Just put on the home by one of its kind ([Host.another]): a note opens to be written. */
+    open fun added() = Unit
+
     /** Whether what's under (x, y) scrolls that way before the home takes the swipe: [dy] < 0, the finger going up. */
     open fun scrollsAt(x: Float, y: Float, dy: Float): Boolean = false
 
@@ -74,18 +92,20 @@ abstract class Widget(val context: Context, val name: String) {
 
 /**
  * The kinds this home can show: one more is a line in [make] and in [LABELS], its sizes in [Home.SPECS],
- * and its place in the catalog ([Catalog]).
+ * and its place in the catalog ([Catalog.NIHIL]).
  */
 object Kinds {
     fun make(context: Context, name: String, host: Widget.Host): Widget? = when (Home.kindOf(name)) {
         "clock" -> ClockWidget(context, name, host)
         "apps" -> AppsWidget(context, name, host)
+        "note" -> NoteWidget(context, name, host)
         else -> null
     }
 
     val LABELS = mapOf(
         "clock" to R.string.widget_clock,
         "apps" to R.string.widget_apps,
+        "note" to R.string.widget_note,
     )
 
     /** Clock, Apps; the second list Apps 2, as the desktop numbers its photos. */

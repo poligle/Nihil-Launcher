@@ -18,6 +18,10 @@
   goes on the cross, and an app goes from one list to another or makes a list of its own. Hold
   it at a side for the next page, or a new one. Nothing is kept until ✓, and back puts it all
   back. [More](reference.md#arranging-the-home).
+- **A catalog of widgets, and notes.** + while arranging, or Add a widget, shows NIHIL's
+  widgets, each drawn small as it comes. Notes are the desktop's: Markdown, with tasks that
+  tick with a touch and links of the web, written in a sheet over the keyboard, as many as you
+  want. [More](reference.md#notes).
 - **The light on the edge.** With notification access, the desktop's light runs once round the
   frame for every notification, twice and in red for a call or an alarm, and climbs from the
   bottom when the charger goes in. With the accessibility service, round the screen's own

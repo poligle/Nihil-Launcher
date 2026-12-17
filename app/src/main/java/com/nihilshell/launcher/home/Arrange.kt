@@ -25,6 +25,7 @@ import com.nihilshell.launcher.ui.EASE
 import com.nihilshell.launcher.ui.HomeView
 import com.nihilshell.launcher.ui.LineIcon
 import com.nihilshell.launcher.ui.Nihil
+import com.nihilshell.launcher.ui.RoundKey
 import com.nihilshell.launcher.ui.againTo
 import com.nihilshell.launcher.ui.dp
 import com.nihilshell.launcher.ui.moving
@@ -59,8 +60,8 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
         /** No drawer, shade or menu while arranging. */
         fun hold(on: Boolean)
 
-        /** The catalog, from its key. */
-        fun catalog(anchor: View)
+        /** The catalog of what can be added. */
+        fun catalog()
 
         fun notice(text: CharSequence, hold: Long)
     }
@@ -78,9 +79,9 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
 
     private val density = resources.displayMetrics.density
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
-    private val plus = Round(context, LineIcon.Shape.PLUS, 40)
-    private val done = Round(context, LineIcon.Shape.CHECK, 40)
-    private val cross = Round(context, LineIcon.Shape.CLOSE, 56)
+    private val plus = RoundKey(context, LineIcon.Shape.PLUS, 40)
+    private val done = RoundKey(context, LineIcon.Shape.CHECK, 40)
+    private val cross = RoundKey(context, LineIcon.Shape.CLOSE, 56)
     private val arming = Arming(done) { armed -> paintDone(armed) }
     private val spot = IntArray(2)
     private val here = IntArray(2)
@@ -95,13 +96,14 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         setWillNotDraw(false)
         plus.contentDescription = context.getString(R.string.home_add_widget)
-        plus.setOnClickListener { host.catalog(plus) }
+        plus.setOnClickListener { host.catalog() }
         done.setOnClickListener { apply() }
         paintDone(false)
         cross.contentDescription = context.getString(R.string.home_remove)
-        cross.isClickable = false
         cross.isFocusable = false
         cross.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        // From the keyboard: what's ringed goes, as if let go on it.
+        cross.setOnClickListener { home.chosen?.let { act(it, Op.REMOVE) } }
         cross.visibility = View.INVISIBLE
         paintCross(hot = false, doom = false)
         for (key in listOf(plus, done, cross)) addView(key, LayoutParams(0, 0))
@@ -150,9 +152,9 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
         return true
     }
 
-    /** The catalog, open over the + key. */
+    /** The catalog, as from the + key. */
     fun catalog() {
-        if (active) host.catalog(plus)
+        if (active) host.catalog()
     }
 
     /** ✓, a tap on a gap, Home: all of it kept; with something to lose, a second time within the time to act. */
@@ -179,6 +181,7 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
     }
 
     private fun end(outcome: Home.Outcome, keep: Boolean) {
+        ring(null)
         drop()
         arranging = null
         extra = false
@@ -191,6 +194,13 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
         host.files(outcome.remove, outcome.move)
         host.release(outcome.release)
         if (keep) host.keep(outcome.state)
+        host.refresh()
+    }
+
+    /** A widget's setting changed while arranging (a place, a photo): kept with the rest, or put back with it. */
+    fun option(name: String, key: String, value: Any?) {
+        val a = arranging ?: return
+        a.option(name, key, value)
         host.refresh()
     }
 
@@ -281,6 +291,7 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
         tracker?.addMovement(ev)
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                ring(null)
                 drop()
                 target = hit(x, y)
                 downX = x
@@ -763,17 +774,24 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
     fun key(event: KeyEvent): Boolean {
         if (arranging == null) return false
         val chosen = home.chosen?.takeIf { name -> home.current?.widgets?.any { it.name == name } == true }
-        val does = Keys.onArranging(event.keyCode, event.isShiftPressed, event.isCtrlPressed, chosen != null)
+        val on = keyed
+        val does = Keys.onArranging(event.keyCode, event.isShiftPressed, event.isCtrlPressed, chosen != null, onKey = on != null)
         val once = event.repeatCount == 0
         when (does) {
             Keys.Edit.NOTHING -> return false
+            Keys.Edit.PRESS -> if (once && on != null) on.performClick()
             Keys.Edit.NEXT, Keys.Edit.PREVIOUS -> choose(if (does == Keys.Edit.NEXT) 1 else -1)
             Keys.Edit.APPLY -> if (once) apply()
             Keys.Edit.DISCARD -> if (once) discard()
             Keys.Edit.REMOVE -> if (once && chosen != null) act(chosen, Op.REMOVE)
             Keys.Edit.PAGE_NEXT, Keys.Edit.PAGE_PREVIOUS -> {
                 val op = if (does == Keys.Edit.PAGE_NEXT) Op.NEXT_PAGE else Op.PREVIOUS_PAGE
-                if (chosen != null) act(chosen, op) else home.show(home.page + if (op == Op.NEXT_PAGE) 1 else -1)
+                if (chosen != null && on == null) {
+                    act(chosen, op)
+                } else {
+                    ring(null)
+                    home.show(home.page + if (op == Op.NEXT_PAGE) 1 else -1)
+                }
             }
             else -> if (chosen != null) {
                 act(chosen, when (does) {
@@ -791,11 +809,33 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
         return true
     }
 
+    // The keyboard's ring goes through what's on the page, then +, the cross (with one ringed, for it) and ✓.
     private fun choose(by: Int) {
         val names = home.current?.widgets?.map { it.name }.orEmpty()
-        if (names.isEmpty()) return
-        val at = names.indexOf(home.chosen)
-        home.chosen = names[if (at < 0) (if (by > 0) 0 else names.size - 1) else (at + by + names.size) % names.size]
+        val chosen = home.chosen?.takeIf { it in names }
+        val stops: List<Any> = names + listOfNotNull(plus, cross.takeIf { chosen != null }, done)
+        val at = stops.indexOf(keyed ?: chosen)
+        val next = stops[if (at < 0) (if (by > 0) 0 else stops.size - 1) else (at + by + stops.size) % stops.size]
+        if (next is RoundKey) {
+            ring(next)
+        } else {
+            ring(null)
+            home.chosen = next as String
+        }
+    }
+
+    /** The key the keyboard's ring is on, if it's on one; the cross shows while it is, for what's ringed. */
+    private var keyed: RoundKey? = null
+
+    private fun ring(key: RoundKey?) {
+        if (keyed === key) return
+        keyed?.ringed = false
+        keyed = key
+        key?.ringed = true
+        if (held != null || app != null) return
+        // The cross stands where the dots are, as it does while something is in the finger.
+        cross.visibility = if (key === cross) View.VISIBLE else View.INVISIBLE
+        home.dotsShown(key !== cross)
     }
 
     /** One step of [op] for [name], as the finger would have done it. True if it moved. */
@@ -860,6 +900,7 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
             Op.REMOVE -> {
                 a.remove(name)
                 if (home.chosen == name) home.chosen = null
+                if (keyed === cross) ring(null)
             }
         }
         host.refresh()
@@ -953,56 +994,6 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
         host.refresh()
         home.show(pageIndex)
         home.chosen = name
-    }
-
-    /** A round key of the desktop's, [size] dp across within its 48 or more to the touch. */
-    private class Round(context: Context, var shape: LineIcon.Shape, private val size: Int) : View(context) {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private var fill = Nihil.VOID
-        private var ring = Nihil.LINE
-        private var ink = Nihil.INK
-
-        init {
-            isFocusable = true
-            defaultFocusHighlightEnabled = false
-        }
-
-        fun set(fill: Int, ring: Int, ink: Int) {
-            this.fill = fill
-            this.ring = ring
-            this.ink = ink
-            invalidate()
-        }
-
-        override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
-            super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
-            invalidate()
-        }
-
-        override fun getAccessibilityClassName(): CharSequence = android.widget.Button::class.java.name
-
-        override fun onDraw(canvas: Canvas) {
-            val cx = width / 2f
-            val cy = height / 2f
-            val r = context.dp(size / 2f)
-            val line = context.dp(1f)
-            paint.style = Paint.Style.FILL
-            paint.color = fill
-            canvas.drawCircle(cx, cy, r, paint)
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = line
-            paint.color = ring
-            canvas.drawCircle(cx, cy, r - line / 2, paint)
-            if (isFocused) {
-                paint.strokeWidth = context.dp(2f)
-                paint.color = Nihil.INK
-                canvas.drawCircle(cx, cy, r + context.dp(3f), paint)
-            }
-            val icon = LineIcon(shape, ink)
-            val half = (r * if (size > 48) 0.43f else 0.5f).roundToInt()
-            icon.setBounds((cx - half).roundToInt(), (cy - half).roundToInt(), (cx + half).roundToInt(), (cy + half).roundToInt())
-            icon.draw(canvas)
-        }
     }
 
     private companion object {

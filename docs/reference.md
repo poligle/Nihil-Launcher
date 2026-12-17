@@ -10,6 +10,7 @@
 | Double tap         | Locks the phone (optional)                                 |
 | Hold empty space   | Arrange, Add a widget, NIHIL wallpaper, Add a site, NIHIL preferences |
 | Hold the card      | Arranges the home, with the card in your finger            |
+| Hold a note        | Arranges the home, with the note in your finger            |
 | Hold an app        | Its shortcuts, add to home, move, hide, app info, uninstall; with Shizuku, pause (not the system's apps) or resume (what NIHIL paused), and force stop; on the home screen, move your finger and it goes with it, to arrange the home |
 | Hold a site        | Add to home, move, edit it with the pencil, remove         |
 | Home button        | Closes the drawer or a menu; on the home screen, the first page |
@@ -32,14 +33,25 @@ border of ink and, in the corner that faces the middle, three dots.
 | Drag an app        | To another list, on this page or another; to a gap, where it makes a list of its own |
 | Drag the three dots | Makes it bigger or smaller: lists any shape, the card only wider or narrower; pulled as far as it goes, a list reaches to the next thing |
 | Hold at a side     | The page beside, and past the last a new one               |
-| Let go on the cross | The card goes until it's added again, in its place; a list goes for good |
-| +                  | Adds a card or a list where the page has room, or on a new page |
+| Let go on the cross | The card goes until it's added again, in its place; a list or a note goes for good |
+| +                  | The widgets: the card, a list or a note goes where the page has room, or on a new page; the card, if it's on already, is grey and leads to its page |
 | ✓, a tap on a gap, Home | Keeps it all; empty pages go                          |
 | Back               | Puts it all back as it was                                 |
 
-Taking away a list with apps in it takes a second tap on ✓: it turns red and says "Again to
-delete". If the home is left while it's being arranged, what was done is kept, but such a list
-comes back.
+Taking away a list with apps in it, or a note with something written, takes a second tap on ✓:
+it turns red and says "Again to delete". If the home is left while it's being arranged, what was
+done is kept, but such a list or note comes back.
+
+## Notes
+
+Markdown, as the desktop's notes: `#` to `####` for titles, `**bold**`, `*italics*` or
+`_italics_`, `~~struck through~~`, `` `code` `` and fenced blocks, lists with `-`, `*` or
+numbers, `> quotes`, tasks with `- [ ]` and `- [x]`, and links of the web, bare or as
+`[words](https://…)`. A touch on a task ticks it, or unticks it; a link opens in the browser.
+Anything else, a tag or a link to something other than the web, is shown as it was written.
+
+The pencil writes it in a sheet over the keyboard, in Space Mono, kept as you write and when
+you leave it with ✓, back or a tap outside. + makes another beside it, as big, and opens it.
 
 ## Without gestures
 
@@ -52,9 +64,11 @@ comes back.
 | Page Up, Page Down, Ctrl and an arrow | The previous or the next page of the home screen      |
 | Arrows, Tab, Enter   | Go through what can be used, ringed in ink, and use it                 |
 
-Arranging, Tab and the arrows go through what's on the page; with one ringed, the arrows move
-it, Shift and an arrow make it wider, narrower, taller or shorter, Ctrl and an arrow take it to
-the page beside, Delete takes it away, Enter keeps it all and Esc puts it all back.
+Arranging, Tab and the arrows go through what's on the page, and then +, the cross and ✓;
+with one ringed, the arrows move it, Shift and an arrow make it wider, narrower, taller or
+shorter, Ctrl and an arrow take it to the page beside, Delete takes it away, Enter keeps it all
+and Esc puts it all back. On +, the cross or ✓, Enter or Space presses it: the cross takes
+away what's ringed.
 
 With a keyboard attached, the one on the screen stays away.
 

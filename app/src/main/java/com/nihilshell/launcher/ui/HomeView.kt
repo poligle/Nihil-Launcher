@@ -109,6 +109,7 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context),
                 is ClockWidget -> clocked(w)
                 is AppsWidget -> w.set(Home.keys(state, name).mapNotNull(entries), icons, style)
             }
+            w.bind(state.opts[name].orEmpty())
             w.arranging(arranging)
             decorate(w)
         }
@@ -190,7 +191,10 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context),
             }
         }
         for (name in state.on) widget(name)
-        for ((name, w) in made) if (w is AppsWidget) w.set(Home.keys(state, name).mapNotNull(entries), icons, style)
+        for ((name, w) in made) {
+            if (w is AppsWidget) w.set(Home.keys(state, name).mapNotNull(entries), icons, style)
+            w.bind(state.opts[name].orEmpty())
+        }
         val shown = state.copy(on = state.on.filter { made.containsKey(it) })
         // While arranging, a page past the last, made when something waits at the edge to go there.
         val n = Home.pages(shown) + if (extra) 1 else 0

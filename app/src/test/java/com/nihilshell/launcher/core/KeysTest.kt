@@ -80,6 +80,27 @@ class KeysTest {
     }
 
     @Test
+    fun arrangingTheRingGoesOnToTheKeysAndPressesThem() {
+        fun key(code: Int, shift: Boolean = false, ctrl: Boolean = false) = Keys.onArranging(code, shift, ctrl, chosen = true, onKey = true)
+        // On +, the cross or ✓: Enter and Space press it, Tab and the arrows go on, as with nothing chosen.
+        assertEquals(Keys.Edit.PRESS, key(KeyEvent.KEYCODE_ENTER))
+        assertEquals(Keys.Edit.PRESS, key(KeyEvent.KEYCODE_NUMPAD_ENTER))
+        assertEquals(Keys.Edit.PRESS, key(KeyEvent.KEYCODE_SPACE))
+        assertEquals(Keys.Edit.PRESS, key(KeyEvent.KEYCODE_DPAD_CENTER))
+        assertEquals(Keys.Edit.NEXT, key(KeyEvent.KEYCODE_TAB))
+        assertEquals(Keys.Edit.PREVIOUS, key(KeyEvent.KEYCODE_TAB, shift = true))
+        assertEquals(Keys.Edit.NEXT, key(KeyEvent.KEYCODE_DPAD_RIGHT))
+        assertEquals(Keys.Edit.PREVIOUS, key(KeyEvent.KEYCODE_DPAD_UP))
+        assertEquals(Keys.Edit.PREVIOUS, key(KeyEvent.KEYCODE_DPAD_LEFT, shift = true))
+        assertEquals(Keys.Edit.NOTHING, key(KeyEvent.KEYCODE_DEL))
+        assertEquals(Keys.Edit.DISCARD, key(KeyEvent.KEYCODE_ESCAPE))
+        assertEquals(Keys.Edit.PAGE_NEXT, key(KeyEvent.KEYCODE_PAGE_DOWN))
+        // Off the keys, Space does nothing and Enter keeps it all, as before.
+        assertEquals(Keys.Edit.NOTHING, Keys.onArranging(KeyEvent.KEYCODE_SPACE, false, false, chosen = true))
+        assertEquals(Keys.Edit.APPLY, Keys.onArranging(KeyEvent.KEYCODE_ENTER, false, false, chosen = false))
+    }
+
+    @Test
     fun menuOnlyOnTheHomeScreen() {
         assertEquals(Keys.Does.MENU, Keys.onHome(KeyEvent.KEYCODE_MENU, 0, shortcut = false, drawerOpen = false))
         assertEquals(Keys.Does.NOTHING, Keys.onHome(KeyEvent.KEYCODE_MENU, 0, shortcut = false, drawerOpen = true))

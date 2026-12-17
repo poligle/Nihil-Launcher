@@ -1,5 +1,15 @@
 # Changelog
 
+- A catalog of widgets: + while arranging, or Add a widget in the home's menu, opens a sheet
+  with NIHIL's own, each drawn small as it comes, where a popup listed their names. One there
+  can be only one of that is on already shows in grey and leads to its page. The first new one
+  is the desktop's note: Markdown in a card, with titles, bold, italics, lists, quotes, code
+  and links of the web, and tasks whose boxes tick with a touch. The pencil writes it in a
+  sheet over the keyboard, in Space Mono, kept as you write; + makes another beside it, as
+  big, and opens it. Nothing written is ever a tag, and a link opens in the browser only if
+  it's of the web. A note with something written asks for the second tap on ✓ to go. With a
+  keyboard, Tab goes on from what's on the page to +, the cross and ✓, and Enter or Space
+  presses them: the cross takes away what's ringed.
 - The home is arranged as the desktop's widgets are. Hold the card, or an app and move your
   finger, or choose Arrange in the home's menu: over a scrim, each thing takes a border of ink
   and, in its corner that faces the middle, the desktop's three dots. What you drag goes to the

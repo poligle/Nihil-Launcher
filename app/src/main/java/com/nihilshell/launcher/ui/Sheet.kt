@@ -78,6 +78,15 @@ class Sheet(private val context: Context, title: CharSequence) {
 
     fun dismiss() = dialog.dismiss()
 
+    /** Something of its own under the title: a list, a grid. */
+    fun add(view: View): Sheet {
+        panel.addView(view, llp(MATCH, WRAP).apply { topMargin = context.dp(16) })
+        return this
+    }
+
+    /** Shown without keys: what's in it does what it does, and a tap outside it, back or Esc close it. */
+    fun open(onDismiss: () -> Unit = {}) = present(onDismiss)
+
     /** [onConfirm] answers whether the sheet is done; [onDismiss] comes however it goes. */
     fun show(
         confirm: CharSequence,
@@ -85,12 +94,11 @@ class Sheet(private val context: Context, title: CharSequence) {
         onDismiss: () -> Unit = {},
         onConfirm: () -> Boolean,
     ) {
-        val width = minOf(context.resources.displayMetrics.widthPixels - 2 * context.dp(Nihil.Space.DRAWER_PADDING), context.dp(MAX_WIDTH))
         panel.addView(alert, llp(MATCH, WRAP).apply { topMargin = context.dp(10) })
         val no = KeyButton(context, cancel).apply { setOnClickListener { dialog.dismiss() } }
         val yes = KeyButton(context, confirm, accent = true).apply { setOnClickListener { if (onConfirm()) dialog.dismiss() } }
         val gap = context.dp(8)
-        val room = width - panel.paddingLeft - panel.paddingRight
+        val room = width() - panel.paddingLeft - panel.paddingRight
         val keys = LinearLayout(context)
         if (listOf(no, yes).sumOf { it.measure(0, 0); it.measuredWidth } + gap <= room) {
             keys.orientation = LinearLayout.HORIZONTAL
@@ -107,33 +115,22 @@ class Sheet(private val context: Context, title: CharSequence) {
             if (onConfirm()) dialog.dismiss()
             true
         }
+        present(onDismiss)
+    }
 
+    private fun width() = minOf(context.resources.displayMetrics.widthPixels - 2 * context.dp(Nihil.Space.DRAWER_PADDING), context.dp(MAX_WIDTH))
+
+    private fun present(onDismiss: () -> Unit) {
+        // Taller than the window, it stands clear of its edges and what's in it scrolls.
+        val lp = FrameLayout.LayoutParams(width(), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER).apply {
+            topMargin = context.dp(Nihil.Space.DRAWER_PADDING)
+            bottomMargin = context.dp(Nihil.Space.DRAWER_PADDING)
+        }
         val root = FrameLayout(context).apply {
             setOnClickListener { dialog.dismiss() }
-            addView(panel, FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
-            setOnApplyWindowInsetsListener { view, insets ->
-                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout())
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-                insets
-            }
+            addView(panel, lp)
         }
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        dialog.setContentView(root)
-        dialog.setOnDismissListener { onDismiss() }
-        dialog.setOnKeyListener { _, _, event -> escape(event) { dialog.dismiss() } }
-        dialog.window?.apply {
-            setBackgroundDrawable(ColorDrawable(0))
-            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            setDimAmount((Nihil.SCRIM ushr 24) / 255f)
-            setElevation(0f)
-            setWindowAnimations(0)
-            @Suppress("DEPRECATION")
-            setDecorFitsSystemWindows(false)
-            setSoftInputMode(
-                if (fields.isEmpty()) WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN else WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE,
-            )
-        }
+        dialog.nihil(root, keyboard = fields.isNotEmpty(), onDismiss)
         panel.alpha = 0f
         panel.scaleX = 0.96f
         panel.scaleY = 0.96f
@@ -144,5 +141,32 @@ class Sheet(private val context: Context, title: CharSequence) {
 
     private companion object {
         const val MAX_WIDTH = 440
+    }
+}
+
+/**
+ * A dialog of NIHIL's, as its sheets: no title, a window of its own over the scrim with no animation of
+ * Android's, [root] clear of the bars, the keyboard and the cutout, and Esc as back.
+ */
+fun Dialog.nihil(root: View, keyboard: Boolean, onDismiss: () -> Unit = {}) {
+    root.setOnApplyWindowInsetsListener { view, insets ->
+        val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout())
+        view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+        insets
+    }
+    requestWindowFeature(Window.FEATURE_NO_TITLE)
+    setContentView(root)
+    setOnDismissListener { onDismiss() }
+    setOnKeyListener { _, _, event -> escape(event) { dismiss() } }
+    window?.apply {
+        setBackgroundDrawable(ColorDrawable(0))
+        setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        setDimAmount((Nihil.SCRIM ushr 24) / 255f)
+        setElevation(0f)
+        setWindowAnimations(0)
+        @Suppress("DEPRECATION")
+        setDecorFitsSystemWindows(false)
+        setSoftInputMode(if (keyboard) WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE else WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN)
     }
 }

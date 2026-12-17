@@ -415,4 +415,52 @@ class HomeTest {
         a.move("apps", 0, 4, Box(0, 248, 4, d.height - 248), d.height, fill = true, edge = Edge.BOTTOM)
         assertEquals(Place(0, 0, Edge.BOTTOM), a.now.at.getValue("apps").getValue(4))
     }
+
+    @Test
+    fun anotherNoteBesideTheFirstAsBigUnderTheNextName() {
+        val d = desk(412f, 915f)
+        var s = Home.State(on = listOf("clock", "note"), page = mapOf("clock" to 0, "note" to 1))
+        val (t, name) = Home.added(s, "note", 1, 4, Box(2, 0, 2, 176), d.height, Size(2, 176))
+        assertEquals("note-2", name)
+        assertEquals(listOf("clock", "note", "note-2"), t.on)
+        assertEquals(1, t.page["note-2"])
+        assertEquals(Place(2, 0, Edge.TOP), t.at.getValue("note-2").getValue(4))
+        assertEquals(Size(2, 176), t.size.getValue("note-2").getValue(4))
+        // Not a name taken while arranging, nor the second time.
+        assertEquals("note-3", Home.added(s, "note", 1, 4, Box(0, 0, 2, 176), d.height, Size(2, 176), taken = listOf("note-2")).second)
+        assertEquals("note-3", Home.added(t, "note", 1, 4, Box(0, 200, 2, 176), d.height, Size(2, 176)).second)
+        // One of a kind there is one of comes back as itself, its places elsewhere kept on the page it was on.
+        s = s.copy(on = listOf("note"), page = mapOf("note" to 1), at = mapOf("clock" to mapOf(104 to Place(0, 0, Edge.TOP))))
+        val (back, clock) = Home.added(s, "clock", 0, 4, Box(0, 0, 4, 232), d.height, Size(4, 0))
+        assertEquals("clock", clock)
+        assertEquals(setOf(4, 104), back.at.getValue("clock").keys)
+        assertEquals(setOf(4), Home.added(s, "clock", 1, 4, Box(0, 0, 4, 232), d.height, Size(4, 0)).first.at.getValue("clock").keys)
+    }
+
+    @Test
+    fun aWidgetsSettingsAreWhatTheFileKeeps() {
+        val s = Home.State(on = listOf("note"), page = mapOf("note" to 0))
+        val t = Home.option(s, "note", "text", "# Shopping\n- [ ] milk")
+        assertEquals("# Shopping\n- [ ] milk", t.opts.getValue("note")["text"])
+        assertEquals(t, Home.read(Home.write(t)))
+        assertEquals(3L, Home.option(s, "note", "n", 3).opts.getValue("note")["n"])
+        assertEquals(listOf("a"), Home.option(s, "note", "keys", listOf("a")).opts.getValue("note")["keys"])
+        // What home.json wouldn't keep, or for what can't be on the home, changes nothing.
+        assertEquals(s, Home.option(s, "note", "text", "x".repeat(Home.MAX_TEXT + 1)))
+        assertEquals(s, Home.option(s, "note", "n", Double.NaN))
+        assertEquals(s, Home.option(s, "note", "keys", listOf(1, 2)))
+        assertEquals(s, Home.option(s, "note", "what", Any()))
+        assertEquals(s, Home.option(s, "nothing", "text", "x"))
+        assertFalse(Home.option(t, "note", "text", null).opts.getValue("note").containsKey("text"))
+    }
+
+    @Test
+    fun aSettingChangedWhileArrangingGoesBackWithTheRest() {
+        val s = Home.option(Home.State(on = listOf("note"), page = mapOf("note" to 0)), "note", "text", "a")
+        val a = Home.Arranging(s)
+        a.option("note", "text", "b")
+        assertEquals("b", a.now.opts.getValue("note")["text"])
+        assertEquals("a", a.undo().state.opts.getValue("note")["text"])
+        assertEquals("b", a.keep().state.opts.getValue("note")["text"])
+    }
 }

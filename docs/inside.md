@@ -32,8 +32,9 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── HomePage.kt        a page: each thing in the box the grid gives it, scrolling if they don't fit
 │   ├── ClockWidget.kt     the card
 │   ├── AppsWidget.kt      a list of apps and sites, the favourites
+│   ├── NoteWidget.kt      a note: Markdown, its tasks ticked, written in a sheet over the keyboard
 │   ├── Arrange.kt         arranging, as the desktop's widgets: drag, corner, cross, sides, keys, TalkBack
-│   └── Catalog.kt         what + can put on the home
+│   └── Catalog.kt         what + can put on the home: the sheet, each drawn small
 ├── core/
 │   ├── Apps.kt            every launchable app, in every profile; icons off the main thread
 │   ├── Webs.kt            the sites kept on the phone, opened in Chrome
@@ -56,6 +57,7 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── Json.kt            JSON in plain Kotlin, for home.json and its tests
 │   ├── HomeGrid.kt        the home's grid: the desktop's Desk.js on columns
 │   ├── Home.kt            what home.json keeps: what's on, on which page, where, how big
+│   ├── Markdown.kt        the desktop's Markdown as blocks and runs, with no tags (pure Kotlin)
 │   ├── Order.kt           putting things in order one place at a time
 │   ├── Pictures.kt        pictures from elsewhere, decoded no bigger than they are shown
 │   ├── Prefs.kt           everything NIHIL remembers but the home
@@ -76,6 +78,8 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── VectorBox.kt       Vector's box, its LEDs running round when something goes or comes
 │   ├── LineIcon.kt        the desktop's glyphs, drawn from their paths by SvgPath.kt
 │   ├── Emoji.kt           emoji brought to the height of the words around them
+│   ├── MarkdownSpans.kt   Markdown drawn as a note draws it, its tasks and links touched
+│   ├── RoundKey.kt        the desktop's round keys: +, ✓, the cross, a note's
 │   ├── LedGauge.kt, AppMenu.kt, Sheet.kt, WebDialog.kt, EntryIcon.kt, Widgets.kt
 │   └── Nihil.kt           tokens, fonts, motion
 ├── system/

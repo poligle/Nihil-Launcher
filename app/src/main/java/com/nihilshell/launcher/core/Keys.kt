@@ -24,14 +24,22 @@ object Keys {
     }
 
     /** What a key does while the home is arranged, as Enter and Esc do on the desktop. */
-    enum class Edit { NOTHING, NEXT, PREVIOUS, LEFT, RIGHT, UP, DOWN, WIDER, NARROWER, TALLER, SHORTER, PAGE_PREVIOUS, PAGE_NEXT, REMOVE, APPLY, DISCARD }
+    enum class Edit { NOTHING, NEXT, PREVIOUS, LEFT, RIGHT, UP, DOWN, WIDER, NARROWER, TALLER, SHORTER, PAGE_PREVIOUS, PAGE_NEXT, REMOVE, APPLY, DISCARD, PRESS }
 
     /**
-     * Arranging: Tab goes through what's on the page, and so do the arrows until one is chosen; then the
-     * arrows move it, with Shift they size it, with Ctrl they take it to the page beside. Delete takes it
-     * away, Enter keeps all of it and Esc puts back what was.
+     * Arranging: Tab goes through what's on the page and then the keys under it, and so do the arrows until
+     * one thing is chosen; then the arrows move it, with Shift they size it, with Ctrl they take it to the
+     * page beside. Delete takes it away, Enter keeps all of it and Esc puts back what was. [onKey], the ring
+     * is on one of the keys: Enter or Space press it, and the arrows go on to the next.
      */
-    fun onArranging(keyCode: Int, shift: Boolean, ctrl: Boolean, chosen: Boolean): Edit = when (keyCode) {
+    fun onArranging(keyCode: Int, shift: Boolean, ctrl: Boolean, chosen: Boolean, onKey: Boolean = false): Edit = when {
+        onKey && keyCode in PRESSES -> Edit.PRESS
+        else -> arranging(keyCode, shift, ctrl, chosen && !onKey)
+    }
+
+    private val PRESSES = setOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DPAD_CENTER)
+
+    private fun arranging(keyCode: Int, shift: Boolean, ctrl: Boolean, chosen: Boolean): Edit = when (keyCode) {
         KeyEvent.KEYCODE_TAB -> if (shift) Edit.PREVIOUS else Edit.NEXT
         KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> Edit.APPLY
         KeyEvent.KEYCODE_ESCAPE -> Edit.DISCARD

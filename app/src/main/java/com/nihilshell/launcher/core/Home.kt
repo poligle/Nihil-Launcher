@@ -179,6 +179,40 @@ object Home {
         return s.copy(opts = s.opts + (name to mine))
     }
 
+    /**
+     * One of a widget's settings, [key] of [name]'s opts, as home.json keeps them: text, yes or no, a number or
+     * a list of text; null takes it away. One that the file wouldn't keep is left as it was.
+     */
+    fun option(s: State, name: String, key: String, value: Any?): State {
+        val ok = when (value) {
+            null, is Boolean, is Long -> true
+            is Int -> return option(s, name, key, value.toLong())
+            is String -> value.length <= MAX_TEXT
+            is Double -> value.isFinite()
+            is List<*> -> value.size <= MAX_KEYS && value.all { it is String }
+            else -> false
+        }
+        return if (ok && known(name)) withOpt(s, name, key, value) else s
+    }
+
+    /**
+     * One more of [kind] on [page], in [box] of class [cls] on a grid [height] tall and kept by its nearest edge, at
+     * [size]: of a kind there can be several of, under the first name nothing has nor is in [taken]; of the rest,
+     * the one there is, back on. The state with it, and its name.
+     */
+    fun added(s: State, kind: String, page: Int, cls: Int, box: Box, height: Int, size: Size, opts: Map<String, Any> = emptyMap(), taken: Collection<String> = emptyList()): Pair<State, String> {
+        val name = if (kind in SEVERAL) freeName(kind, s.on, taken) else kind
+        val moved = (s.page[name] ?: 0) != page
+        val places = (if (moved) emptyMap() else s.at[name].orEmpty()) + (cls to HomeGrid.anchor(box, height))
+        return s.copy(
+            on = s.on.filter { it != name } + name,
+            page = s.page + (name to page),
+            at = s.at + (name to places),
+            size = s.size + (name to (s.size[name].orEmpty() + (cls to size))),
+            opts = if (opts.isEmpty()) s.opts else s.opts + (name to opts),
+        ) to name
+    }
+
     fun setKeys(s: State, list: String, keys: List<String>): State = withOpt(s, list, "keys", keys.distinct().take(MAX_KEYS))
 
     /** Where the drawer's Add to home puts an app: the first list of [page], else the first list, else a new one there. */
@@ -394,11 +428,14 @@ object Home {
 
         /** One more: of a kind there can be several of, under the first free name; of the rest, the one there is, back on. */
         fun add(kind: String, page: Int, cls: Int, box: Box, height: Int, size: Size, opts: Map<String, Any> = emptyMap()): String {
-            val name = if (kind in SEVERAL) freeName(kind, now.on, doomed + from.on) else kind
-            now = now.copy(on = now.on.filter { it != name } + name, opts = if (opts.isEmpty()) now.opts else now.opts + (name to opts))
-            resize(name, cls, size)
-            move(name, page, cls, box, height)
+            val (next, name) = added(now, kind, page, cls, box, height, size, opts, doomed + from.on)
+            now = next
             return name
+        }
+
+        /** A widget's setting changed while arranging: kept with the rest, or put back with it. */
+        fun option(name: String, key: String, value: Any?) {
+            now = option(now, name, key, value)
         }
 
         fun bind(id: Int) {
