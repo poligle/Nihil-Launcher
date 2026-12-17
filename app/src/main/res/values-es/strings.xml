@@ -4,6 +4,7 @@
     <string name="battery_charging">cargando</string>
     <string name="alarm_next">Alarma %1$s</string>
     <string name="favorites_empty">Sin favoritos</string>
+    <string name="home_page">Página %1$d de %2$d</string>
 
     <string name="drawer_open">Todas las apps</string>
     <string name="search_hint">Buscar</string>

@@ -6,11 +6,12 @@
 |--------------------|------------------------------------------------------------|
 | Swipe up           | The drawer, following your finger                          |
 | Swipe down         | The notification shade                                     |
+| Swipe sideways     | The next or the previous page, when there are two or more  |
 | Double tap         | Locks the phone (optional)                                 |
 | Hold empty space   | NIHIL wallpaper, Add a site, NIHIL preferences                 |
 | Hold an app        | Its shortcuts, add to home, move, hide, app info, uninstall; with Shizuku, pause (not the system's apps) or resume (what NIHIL paused), and force stop; on the home screen, move it to put the favourites in order |
 | Hold a site        | Add to home, move, edit it with the pencil, remove         |
-| Home button        | Closes the drawer or a menu                                |
+| Home button        | Closes the drawer or a menu; on the home screen, the first page |
 
 Uninstall, force stop and remove, in these menus, take a second tap: the row turns red and says "Again to…".
 
@@ -27,6 +28,7 @@ In the drawer, a downward drag closes it when the list is at the top; back does 
 | Search, All apps     | Open the drawer                                                        |
 | Menu                 | NIHIL wallpaper, Add a site, NIHIL preferences                             |
 | Esc                  | Closes the drawer, a menu or a sheet, and leaves a page (in the deck, full screen first) |
+| Page Up, Page Down, Ctrl and an arrow | The previous or the next page of the home screen      |
 | Arrows, Tab, Enter   | Go through what can be used, ringed in ink, and use it                 |
 
 With a keyboard attached, the one on the screen stays away.

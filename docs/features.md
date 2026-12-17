@@ -9,6 +9,10 @@
 - **The desktop's clock.** A black card with the time in dots, the day and the date; under a
   hairline, the battery as ten LEDs (red at 15 % when it isn't charging), the next alarm and
   the apps with unread notifications.
+- **The home screen in pages.** The card and the favourites are the first page, where they
+  always were, laid out on the grid of the desktop's widgets; the other pages slide in from
+  the side, as the deck's. Under them, with two or more, a dot for each on a piece of the
+  frame, the one in sight drawn long, as the desktop's workspaces.
 - **The light on the edge.** With notification access, the desktop's light runs once round the
   frame for every notification, twice and in red for a call or an alarm, and climbs from the
   bottom when the charger goes in. With the accessibility service, round the screen's own

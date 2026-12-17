@@ -27,7 +27,11 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── VectorAction.kt    the notification's Copy and Save, and the share sheet's answer
 │   └── TasksStore.kt      the kanban on the phone, its clock and its sync
 ├── home/
-│   └── HomeStore.kt       home.json: read once, written whole on a thread of its own
+│   ├── HomeStore.kt       home.json: read once, written whole on a thread of its own
+│   ├── Widget.kt          one thing on the home screen, and the kinds there are
+│   ├── HomePage.kt        a page: each thing in the box the grid gives it, scrolling if they don't fit
+│   ├── ClockWidget.kt     the card
+│   └── AppsWidget.kt      a list of apps and sites, the favourites
 ├── core/
 │   ├── Apps.kt            every launchable app, in every profile; icons off the main thread
 │   ├── Webs.kt            the sites kept on the phone, opened in Chrome
@@ -60,10 +64,10 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── Glass.kt           smoked glass: the wallpaper frosted behind surfaces (AGSL on Android 13 and later)
 │   ├── Halo.kt            the light on the edge, as the desktop's
 │   ├── Wordmark.kt        NIHIL in dots, the logo of Preferences and the pairing screen
-│   ├── HomeView.kt        the clock's card, favourites
+│   ├── HomeView.kt        the home screen: its pages, their dots, All apps for TalkBack
 │   ├── DrawerView.kt      the field and the results
 │   ├── RootLayout.kt      swipes, double tap, long press
-│   ├── Workspaces.kt      the deck's pages, side by side, and their dots, as the desktop's workspaces
+│   ├── Workspaces.kt      the home's and the deck's pages, side by side, and their dots, as the desktop's workspaces
 │   ├── ReorderGrid.kt     cells put in order by holding one
 │   ├── ReorderList.kt     rows put in order the same way: the tasks
 │   ├── Trackpad.kt        the deck's trackpad, its LEDs under the fingers

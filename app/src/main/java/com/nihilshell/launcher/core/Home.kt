@@ -221,6 +221,29 @@ object Home {
 
     // ---- Where things go -----------------------------------------------------------------------------
 
+    /** A kind as it comes, [natural] in dp (the height says nothing for those in [FITTED]), and at its [least] in columns and dp. */
+    class Spec(val natural: Size, val least: Size)
+
+    /** Every kind's sizes at a text scale of 1, a column of a phone being 81 dp: 4 of them 372, 2 of them 178. */
+    val SPECS = mapOf(
+        "clock" to Spec(Size(372, 0), Size(2, 0)),
+        "apps" to Spec(Size(372, 224), Size(1, 120)),
+        "media" to Spec(Size(372, 0), Size(2, 0)),
+        "note" to Spec(Size(178, 176), Size(1, 120)),
+        "photo" to Spec(Size(178, 176), Size(1, 120)),
+        "weather" to Spec(Size(372, 0), Size(2, 0)),
+        "calendar" to Spec(Size(372, 376), Size(3, 280)),
+        "github" to Spec(Size(372, 0), Size(2, 0)),
+        "system" to Spec(Size(372, 0), Size(2, 0)),
+        "usage" to Spec(Size(372, 0), Size(3, 0)),
+        "tasks" to Spec(Size(372, 224), Size(2, 120)),
+        "deck" to Spec(Size(372, 0), Size(2, 0)),
+        "android" to Spec(Size(372, 160), Size(1, 48)),
+    )
+
+    /** The clock's card is never wider than this, in the middle of its box, as the home always had it. */
+    const val CARD_MOST = 520f
+
     /** What the views tell the model: sizes as things come, their least, and how tall the fitted ones are. */
     interface Needs {
         /** Width and height in dp as it comes; the height is ignored for those that follow their content. */
@@ -250,8 +273,9 @@ object Home {
         val here = s.on.filter { (s.page[it] ?: 0) == page }
         if (page == 0 && "clock" in here && "apps" in here && s.at["clock"]?.get(cls) == null && s.at["apps"]?.get(cls) == null) {
             val pane = minOf((desk.width + 12f) / 2f, 440f)
-            // Upright, in the middle: as many columns as leave the same on each side.
-            val card = if (wide) HomeGrid.span(pane - 28f, desk) else HomeGrid.span(minOf(desk.width, 520f), desk).let { if ((n - it) % 2 == 1) it + 1 else it }
+            // Upright, in the middle: the fewest columns that hold it, as many as leave the same on each side.
+            val most = minOf(desk.width, CARD_MOST)
+            val card = if (wide) HomeGrid.span(pane - 28f, desk) else (1..n).first { HomeGrid.width(it, desk) >= most - 0.5f }.let { if ((n - it) % 2 == 1) it + 1 else it }
             val list = if (wide) HomeGrid.span(pane - 14f, desk) else n
             s = s.copy(
                 at = s.at + ("clock" to (s.at["clock"].orEmpty() + (cls to Place(if (wide) 0 else (n - card) / 2, 0, Edge.TOP)))) +
@@ -283,6 +307,20 @@ object Home {
             }
         }
         return Placed(layout, s.copy(at = at, size = size))
+    }
+
+    /** What [place] found for [names] kept in [s]: only the places and sizes they have none of, as settle() adds them. */
+    fun settle(s: State, names: Collection<String>, placed: State): State {
+        fun <T> merged(now: Map<String, Map<Int, T>>, found: Map<String, Map<Int, T>>): Map<String, Map<Int, T>> {
+            val out = LinkedHashMap(now)
+            for (name in names) {
+                if (name !in s.on) continue
+                val add = found[name].orEmpty().filterKeys { now[name]?.containsKey(it) != true }
+                if (add.isNotEmpty()) out[name] = now[name].orEmpty() + add
+            }
+            return out
+        }
+        return s.copy(at = merged(s.at, placed.at), size = merged(s.size, placed.size))
     }
 
     private fun card(s: State, name: String, cls: Int, desk: Desk, needs: Needs, columns: Map<Int, Float>): Card {

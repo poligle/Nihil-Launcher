@@ -111,6 +111,48 @@ class HomeTest {
     }
 
     @Test
+    fun uprightTheFirstPageIsWhereTheHomeWasBeforeItsPages() {
+        // HomeView measured the card min(width, 560) wide with the frame and 14 inside it, in the middle,
+        // and the favourites 16 in from the frame on the left and 24 on the right, down to 22 over it.
+        val s = Home.migrate(listOf("a"))
+        for ((w, h) in listOf(360f to 640f, 412f to 915f, 600f to 960f, 800f to 1280f)) {
+            for (font in listOf(1f, 1.3f, 2f)) {
+                val bottom = if (w >= 600) 20f else 16f
+                val d = desk(w, h, font)
+                val p = Home.place(s, 0, d, wide = false, needs)
+                val c = p.layout.laid.getValue("clock").box
+                val a = p.layout.laid.getValue("apps").box
+                val header = minOf(w, 560f)
+                val cardLeft = (w - header) / 2 + 6 + 14
+                val box = HomeGrid.width(c.w, d)
+                val card = minOf(box, Home.CARD_MOST)
+                assertEquals("$w $font", cardLeft, 20 + c.x * d.pitch + (box - card) / 2, 0.01f)
+                assertEquals("$w $font", header - 12 - 28, card, 0.01f)
+                assertEquals(0, c.y)
+                // The rows: 2 in from the list's box, 10 short of its right, to the foot of the grid.
+                assertEquals("$w $font", 6f + 16, 20 + a.x * d.pitch + 2, 0.01f)
+                assertEquals("$w $font", w - 6 - 24, 20 + a.x * d.pitch + HomeGrid.width(a.w, d) - 10, 0.01f)
+                assertEquals(d.height, a.bottom)
+                assertEquals(h - 24 - bottom - 14 - 22, d.height.toFloat(), 1f)
+            }
+        }
+    }
+
+    @Test
+    fun keptAsTheShellsSettleOnlyWhatHadNoPlace() {
+        val d = desk(412f, 915f)
+        val s = Home.migrate(emptyList())
+        val placed = Home.place(s, 0, d, wide = false, needs).state
+        val kept = Home.settle(s, listOf("clock", "apps"), placed)
+        assertEquals(placed.at, kept.at)
+        assertEquals(placed.size, kept.size)
+        // One placed meanwhile by hand keeps its place; one no longer on takes nothing.
+        val moved = s.copy(at = mapOf("clock" to mapOf(4 to Place(0, 300, Edge.TOP))))
+        assertEquals(Place(0, 300, Edge.TOP), Home.settle(moved, listOf("clock"), placed).at.getValue("clock").getValue(4))
+        assertNull(Home.settle(s.copy(on = listOf("clock")), listOf("apps"), placed).at["apps"])
+    }
+
+    @Test
     fun aTabletKeepsOneArrangementUprightAndAnotherTurned() {
         // 800 × 1280 has 8 columns both ways: each way up keeps its own, so upright stays as today.
         val s = Home.migrate(emptyList())

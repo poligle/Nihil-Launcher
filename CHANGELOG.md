@@ -1,5 +1,14 @@
 # Changelog
 
+- The home screen is made of pages that slide, as the deck's: the first is the home as it
+  was, the card and the favourites where they always were, now laid out on the grid of the
+  desktop's widgets, and under the pages, when there are two or more, a dot for each on a
+  piece of the frame, the one in sight drawn long, as the desktop's workspaces. Home on the
+  home screen goes back to the first page; Page Up and Page Down, or Ctrl and an arrow, go
+  from one to the next, and TalkBack goes by them as it scrolls and says which page of how
+  many it is on. The card keeps room for its row of apps with unread notifications, so
+  nothing moves when one comes: a list of favourites too long for the screen starts that much
+  lower.
 - The home screen keeps what's on it in a file of its own, `home.json`, written whole each
   time and never half, where the favourites were a line among NIHIL's preferences. They move
   there the first time, in their order, and stay in the preferences for a version before this

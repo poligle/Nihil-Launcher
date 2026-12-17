@@ -150,7 +150,7 @@ class LauncherActivity :
                 R.string.act_nihil to { openSettings() },
             ),
         )
-        root.scrollableAt = { x, y, dy -> home.favoritesScrollAt(x, y, dy) }
+        root.scrollableAt = { x, y, dy -> home.scrollableAt(x, y, dy) }
         root.backgroundAt = { x, y -> home.backgroundAt(x, y) }
         root.setOnApplyWindowInsetsListener { _, insets ->
             applyInsets(insets)
@@ -189,6 +189,7 @@ class LauncherActivity :
 
     override fun onStart() {
         super.onStart()
+        home.started(true)
         Vector.start(this)
         register()
         home.updateClock(animate = false)
@@ -233,6 +234,7 @@ class LauncherActivity :
 
     override fun onStop() {
         super.onStop()
+        home.started(false)
         unregister()
         Glyph.unlisten(this)
         popup.dismiss()
@@ -259,6 +261,8 @@ class LauncherActivity :
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
             popup.dismiss()
             if (drawerProgress > 0f) animateDrawer(open = false)
+            // Home, on the home screen already: the first page.
+            if (resumed) home.show(0)
         }
     }
 
@@ -281,6 +285,8 @@ class LauncherActivity :
             Keys.Does.DRAWER -> openDrawer("")
             Keys.Does.TYPE -> openDrawer(String(Character.toChars(event.unicodeChar)))
             Keys.Does.MENU -> homeMenu(root.width / 2f, root.height / 2f)
+            Keys.Does.PREVIOUS -> home.show(home.page - 1)
+            Keys.Does.NEXT -> home.show(home.page + 1)
             Keys.Does.NOTHING -> return super.onKeyDown(keyCode, event)
         }
         return true
@@ -461,15 +467,15 @@ class LauncherActivity :
     }
 
     private fun refreshApps() {
-        val list = Home.listFor(store.state, 0)
         // A list never given its apps takes the defaults once, as soon as the apps are read.
-        if (list != null && Apps.loaded && !Home.chosen(store.state, list)) {
-            store.update { Home.setKeys(it, list, defaultFavorites()) }
+        val unchosen = Home.instances(store.state.on, "apps").filter { !Home.chosen(store.state, it) }
+        if (unchosen.isNotEmpty() && Apps.loaded) {
+            val defaults = defaultFavorites()
+            store.update { s -> unchosen.fold(s) { acc, list -> Home.setKeys(acc, list, defaults) } }
             return
         }
         val webs = prefs.webs
-        val favorites = list?.let { Home.keys(store.state, it) }.orEmpty().mapNotNull { key -> Apps.find(key) ?: webs.firstOrNull { it.key == key } }
-        home.setFavorites(favorites, prefs.favoriteIcons, prefs.iconStyle)
+        home.setHome(store.state, { key -> Apps.find(key) ?: webs.firstOrNull { it.key == key } }, prefs.favoriteIcons, prefs.iconStyle)
         drawer.setContent(entries(webs), prefs.hidden, actions, prefs.iconStyle)
     }
 
@@ -511,9 +517,10 @@ class LauncherActivity :
             .onFailure { notice(getString(R.string.launch_failed, entry.label), wrong = true) }
     }
 
-    private fun homeItems(key: String): ArrayList<AppMenu.Item> {
-        val page = 0
-        val list = Home.listWith(store.state, key, page)
+    /** Add to home, remove, move up and down: in [inList] when held on a list, else in the list of the page in sight that has it. */
+    private fun homeItems(key: String, inList: String? = null): ArrayList<AppMenu.Item> {
+        val page = home.page
+        val list = inList?.takeIf { key in Home.keys(store.state, it) } ?: Home.listWith(store.state, key, page)
         val keys = list?.let { Home.keys(store.state, it) }.orEmpty()
         val index = keys.indexOf(key)
         val items = ArrayList<AppMenu.Item>()
@@ -533,8 +540,8 @@ class LauncherActivity :
         return items
     }
 
-    private fun showWebMenu(web: WebEntry, from: View) {
-        val items = homeItems(web.key)
+    private fun showWebMenu(web: WebEntry, from: View, list: String? = null) {
+        val items = homeItems(web.key, list)
         items += AppMenu.Item(LineIcon.Shape.PENCIL, getString(R.string.web_edit)) {
             WebDialog.show(this, web) { edited ->
                 prefs.saveWeb(edited, replacing = web.url)
@@ -558,8 +565,8 @@ class LauncherActivity :
         if (!Webs.open(this, web, options)) notice(getString(R.string.open_failed), wrong = true)
     }
 
-    private fun showAppMenu(entry: AppEntry, from: View) {
-        val items = homeItems(entry.key)
+    private fun showAppMenu(entry: AppEntry, from: View, list: String? = null) {
+        val items = homeItems(entry.key, list)
         if (entry.key in prefs.hidden) {
             items += AppMenu.Item(LineIcon.Shape.CHECK, getString(R.string.menu_unhide)) { prefs.unhide(entry.key) }
         } else {
@@ -621,6 +628,11 @@ class LauncherActivity :
         is WebEntry -> showWebMenu(entry, from)
     }
 
+    override fun menu(entry: Entry, from: View, list: String) = when (entry) {
+        is AppEntry -> showAppMenu(entry, from, list)
+        is WebEntry -> showWebMenu(entry, from, list)
+    }
+
     override fun openShade() {
         if (!Access.expandNotifications(this)) notice(getString(R.string.shade_failed), wrong = true)
     }
@@ -672,9 +684,12 @@ class LauncherActivity :
         startActivity(Intent(this, WallpaperActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    override fun orderFavorites(keys: List<String>) {
-        val list = Home.listFor(store.state, 0) ?: return
+    override fun order(list: String, keys: List<String>) {
         store.update { Home.setKeys(it, list, keys + Home.keys(it, list).filter { key -> key !in keys }) }
+    }
+
+    override fun settle(names: Collection<String>, placed: Home.State) {
+        store.update { Home.settle(it, names, placed) }
     }
 
     override fun closeMenu() = popup.dismiss()

@@ -8,11 +8,14 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.InsetDrawable
+import android.os.Bundle
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -41,6 +44,7 @@ class Workspaces(context: Context) : ViewGroup(context) {
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         val w = r - l
+        page = page.coerceIn(0, (childCount - 1).coerceAtLeast(0))
         for (i in 0 until childCount) getChildAt(i).layout(i * w, 0, (i + 1) * w, b - t)
         if (animator == null && !dragging) scrollTo(page * w, 0)
     }
@@ -141,6 +145,8 @@ class Workspaces(context: Context) : ViewGroup(context) {
     }
 
     private fun begin(ev: MotionEvent) {
+        // One page: nothing to slide to, and the swipe is left to what's under it.
+        if (childCount < 2) return
         val dx = ev.x - downX
         val dy = ev.y - downY
         if (abs(dx) > slop && abs(dx) > abs(dy)) {
@@ -165,6 +171,33 @@ class Workspaces(context: Context) : ViewGroup(context) {
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         scrollTo(page * w, 0)
+    }
+
+    // TalkBack and Switch Access go from page to page as the swipe does.
+    override fun getAccessibilityClassName(): CharSequence = android.widget.HorizontalScrollView::class.java.name
+
+    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        info.isScrollable = childCount > 1
+        if (page > 0) {
+            info.addAction(AccessibilityAction.ACTION_SCROLL_BACKWARD)
+            info.addAction(AccessibilityAction.ACTION_PAGE_LEFT)
+        }
+        if (page < childCount - 1) {
+            info.addAction(AccessibilityAction.ACTION_SCROLL_FORWARD)
+            info.addAction(AccessibilityAction.ACTION_PAGE_RIGHT)
+        }
+    }
+
+    override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {
+        val to = when (action) {
+            AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, android.R.id.accessibilityActionPageRight -> page + 1
+            AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, android.R.id.accessibilityActionPageLeft -> page - 1
+            else -> return super.performAccessibilityAction(action, arguments)
+        }
+        if (to !in 0 until childCount) return false
+        show(to, moving)
+        return true
     }
 }
 

@@ -39,6 +39,18 @@ class KeysTest {
     }
 
     @Test
+    fun pagesByPageUpAndDownOrCtrlAndTheArrows() {
+        assertEquals(Keys.Does.PREVIOUS, Keys.onHome(KeyEvent.KEYCODE_PAGE_UP, 0, shortcut = false, drawerOpen = false))
+        assertEquals(Keys.Does.NEXT, Keys.onHome(KeyEvent.KEYCODE_PAGE_DOWN, 0, shortcut = false, drawerOpen = false))
+        assertEquals(Keys.Does.PREVIOUS, Keys.onHome(KeyEvent.KEYCODE_DPAD_LEFT, 0, shortcut = true, drawerOpen = false))
+        assertEquals(Keys.Does.NEXT, Keys.onHome(KeyEvent.KEYCODE_DPAD_RIGHT, 0, shortcut = true, drawerOpen = false))
+        // The arrows alone go through what can be used; in the drawer, the keys are the drawer's.
+        assertEquals(Keys.Does.NOTHING, Keys.onHome(KeyEvent.KEYCODE_DPAD_RIGHT, 0, shortcut = false, drawerOpen = false))
+        assertEquals(Keys.Does.NOTHING, Keys.onHome(KeyEvent.KEYCODE_PAGE_DOWN, 0, shortcut = false, drawerOpen = true))
+        assertEquals(Keys.Does.NOTHING, Keys.onHome(KeyEvent.KEYCODE_DPAD_LEFT, 0, shortcut = true, drawerOpen = true))
+    }
+
+    @Test
     fun menuOnlyOnTheHomeScreen() {
         assertEquals(Keys.Does.MENU, Keys.onHome(KeyEvent.KEYCODE_MENU, 0, shortcut = false, drawerOpen = false))
         assertEquals(Keys.Does.NOTHING, Keys.onHome(KeyEvent.KEYCODE_MENU, 0, shortcut = false, drawerOpen = true))

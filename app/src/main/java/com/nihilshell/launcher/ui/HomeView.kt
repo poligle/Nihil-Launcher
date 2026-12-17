@@ -2,155 +2,141 @@ package com.nihilshell.launcher.ui
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.ComposeShader
-import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.Shader
-import android.text.format.DateFormat
-import android.util.TypedValue
+import android.os.Bundle
 import android.view.Gravity
 import android.view.View
-import android.widget.FrameLayout
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.TextView
-import android.os.Bundle
-import android.view.ViewGroup
-import android.view.ViewOutlineProvider
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
-import android.widget.ScrollView
+import android.widget.FrameLayout
 import com.nihilshell.launcher.R
 import com.nihilshell.launcher.core.Entry
-import com.nihilshell.launcher.core.Apps
-import com.nihilshell.launcher.core.Fit
+import com.nihilshell.launcher.core.Home
 import com.nihilshell.launcher.core.IconStyle
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
+import com.nihilshell.launcher.home.AppsWidget
+import com.nihilshell.launcher.home.ClockWidget
+import com.nihilshell.launcher.home.HomePage
+import com.nihilshell.launcher.home.Kinds
+import com.nihilshell.launcher.home.Widget
 
-class HomeView(context: Context, private val host: Host) : FrameLayout(context) {
-    interface Host {
-        fun launch(entry: Entry, from: View)
-        fun menu(entry: Entry, from: View)
-        fun openShade()
-        fun orderFavorites(keys: List<String>)
-        fun closeMenu()
+/**
+ * The home screen: its pages side by side, as the deck's, each laid out by the grid; their dots under
+ * them on a piece of the frame when there are two or more; and, for TalkBack, All apps at the foot.
+ */
+class HomeView(context: Context, private val host: Host) : FrameLayout(context), HomePage.Pages {
+    interface Host : Widget.Host {
+        fun settle(names: Collection<String>, placed: Home.State)
     }
 
-    private val fonts = Nihil.fonts(context)
-    private val header = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-    private val card = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER_HORIZONTAL
-    }
-    private val clock = context.text("", 68f, Nihil.INK, fonts.dot).apply {
-        gravity = Gravity.CENTER
-        maxLines = 1
-    }
-    private val date = context.text("", Nihil.Text.LARGE, Nihil.DIM)
-    private val gauge = LedGauge(context)
-    private val battery = context.mono(color = Nihil.DIM)
-    private val alarm = context.mono(color = Nihil.DIM)
-    private val unread = LinearLayout(context).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-    }
-    private val unreadMore = context.mono(color = Nihil.DIM)
-    private val favorites = ReorderGrid(context, 1, context.dp(52))
-    private val favoritesHolder = FrameLayout(context)
-    private val favoritesScroll = object : ScrollView(context) {
-        override fun getBottomFadingEdgeStrength(): Float = 0f
-    }.apply {
-        isVerticalScrollBarEnabled = false
-        isFillViewport = true
-        overScrollMode = View.OVER_SCROLL_NEVER
-        isVerticalFadingEdgeEnabled = true
-        setFadingEdgeLength(context.dp(56))
-        outlineProvider = ViewOutlineProvider.BOUNDS
-        clipToOutline = true
-    }
-    private var shownKeys: List<String> = emptyList()
-    private val empty = context.mono(context.getString(R.string.favorites_empty), color = Nihil.INK)
+    private val pager = Workspaces(context)
+    private val pages = ArrayList<HomePage.Scroll>()
+    private val bar = DotsBar(context) { show(it) }
+    private val made = LinkedHashMap<String, Widget>()
     private val opener = View(context).apply {
         contentDescription = context.getString(R.string.drawer_open)
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
     }
-
-    private val scrim = Paint()
-    private val fit = Paint()
-    private var bottomShade: Shader? = null
-    private var shadeFor = ""
-    private var shadeLeft = 0
+    private val scrim = Paint().apply { color = Nihil.SCRIM }
     private var dim = false
-    private var bandTop = 0
-    private var insetLeft = 0
-    private var insetTop = 0
-    private var insetRight = 0
+    private var started = false
+    private var shownPage = -1
+
+    override var state: Home.State = Home.State()
+        private set
+    override val edges = IntArray(4)
+    override val shaded: Boolean get() = !dim
+
+    private var entries: (String) -> Entry? = { null }
+    private var icons = true
+    private var style = IconStyle.MONO
+    private var reachActions: List<Pair<Int, () -> Unit>> = emptyList()
+    private var time = false
+    private var battery: Pair<Int, Boolean>? = null
+    private var alarm: String? = null
+    private var unread: Pair<List<String>, IconStyle> = emptyList<String>() to IconStyle.MONO
 
     init {
         setWillNotDraw(false)
         clipChildren = false
-        header.clipChildren = false
-        header.clipToPadding = false
-
-        card.background = rounded(Nihil.VOID, context.dp(Nihil.Radius.DRAWER), context.dp(1), Nihil.LINE)
-        card.setPadding(context.dp(20), context.dp(18), context.dp(20), context.dp(16))
-        card.addView(clock, llp(MATCH, WRAP))
-        card.addView(date, llp(WRAP, WRAP).apply { topMargin = context.dp(6) })
-        card.addView(context.rule(), llp(MATCH, context.dp(1)).apply {
-            topMargin = context.dp(16)
-            bottomMargin = context.dp(12)
-        })
-
-        // The alarm at the end of the battery's line, or under it when the card is too narrow for both.
-        val status = EndRow(context).apply {
-            addView(gauge)
-            addView(battery)
-            addView(alarm)
-        }
-        card.addView(status, llp(MATCH, WRAP))
-
-        unread.addView(unreadMore)
-        unread.setOnClickListener { host.openShade() }
-        unread.background = ripple(context.dp(Nihil.Radius.CONTROL))
-        unread.minimumHeight = context.dp(Nihil.TOUCH)
-        unread.setPadding(0, 0, context.dp(6), 0)
-        // 48 to the touch, its icons where they were drawn: into the card's padding below.
-        card.addView(unread, llp(MATCH, WRAP).apply { bottomMargin = -context.dp(14) })
-
-        header.addView(card, llp(MATCH, WRAP))
-        addView(header, lp(MATCH, WRAP, Gravity.TOP))
-        favoritesHolder.addView(favorites, lp(MATCH, WRAP, Gravity.BOTTOM))
-        favoritesScroll.addView(favoritesHolder, ViewGroup.LayoutParams(MATCH, WRAP))
-        addView(favoritesScroll, lp(MATCH, MATCH))
-        favorites.onReorder = { from, to ->
-            val keys = shownKeys.toMutableList()
-            keys.add(to, keys.removeAt(from))
-            shownKeys = keys
-            host.orderFavorites(keys)
-        }
-        addView(empty, lp(MATCH, WRAP, Gravity.BOTTOM))
+        addView(pager, lp(MATCH, MATCH))
+        addView(bar, lp(WRAP, context.dp(Nihil.TOUCH), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         addView(opener, lp(MATCH, 0, Gravity.BOTTOM))
+        pager.onPage = { page -> paged(page) }
+    }
 
-        // The shade follows the first favourite: no shadow on the text, the scrim behind it.
-        val moved = OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> invalidate() }
-        for (view in listOf(favoritesScroll, favorites, empty)) view.addOnLayoutChangeListener(moved)
-        favoritesScroll.setOnScrollChangeListener { _, _, _, _, _ -> invalidate() }
-        updateClock(animate = false)
+    val page: Int get() = pager.page
+
+    val count: Int get() = pages.size
+
+    fun show(index: Int, animate: Boolean = moving) = pager.show(index, animate)
+
+    override fun widget(name: String): Widget? {
+        made[name]?.let { return it }
+        return Kinds.make(context, name, host)?.also { w ->
+            made[name] = w
+            when (w) {
+                is ClockWidget -> clocked(w)
+                is AppsWidget -> w.set(Home.keys(state, name).mapNotNull(entries), icons, style)
+            }
+        }
+    }
+
+    override fun settle(names: Collection<String>, placed: Home.State) = host.settle(names, placed)
+
+    /** What the home holds now, with how to find each key's app or site, and how its lists draw them. */
+    fun setHome(state: Home.State, entries: (String) -> Entry?, icons: Boolean, style: IconStyle) {
+        this.state = state
+        this.entries = entries
+        this.icons = icons
+        this.style = style
+        // Gone from the home: its widget goes, and is made again if it comes back.
+        for (name in made.keys.toList()) if (name !in state.on) made.remove(name)?.let { it.onHidden() }
+        for (name in state.on) widget(name)
+        for ((name, w) in made) if (w is AppsWidget) w.set(Home.keys(state, name).mapNotNull(entries), icons, style)
+        val shown = state.copy(on = state.on.filter { made.containsKey(it) })
+        val n = Home.pages(shown)
+        while (pages.size < n) {
+            val page = HomePage.Scroll(context, HomePage(context, this))
+            pages += page
+            pager.addView(page)
+        }
+        while (pages.size > n) pager.removeView(pages.removeAt(pages.size - 1))
+        pages.forEachIndexed { i, scroll ->
+            scroll.page.index = i
+            scroll.page.show(shown.on.filter { (shown.page[it] ?: 0) == i }.mapNotNull { made[it] })
+            scroll.accessibilityPaneTitle = if (n > 1) context.getString(R.string.home_page, i + 1, n) else null
+        }
+        bar.pages(n, pager.page.coerceAtMost(n - 1))
+        if (pager.page > n - 1) pager.show(n - 1, animate = false)
+        paged(pager.page)
+        pager.requestLayout()
+    }
+
+    /** The home is in front, or no longer: the widgets of the page in sight work only while it is. */
+    fun started(on: Boolean) {
+        started = on
+        shownPage = -1
+        paged(pager.page)
+    }
+
+    private fun paged(page: Int) {
+        bar.select(page)
+        val now = if (started) page else -1
+        if (now == shownPage) return
+        pages.getOrNull(shownPage)?.page?.widgets?.forEach { it.onHidden() }
+        shownPage = now
+        pages.getOrNull(now)?.page?.widgets?.forEach { it.onShown() }
     }
 
     fun setCard(left: Int, top: Int, right: Int, bottom: Int) {
-        insetLeft = left
-        insetTop = top
-        insetRight = right
-        bandTop = top
-        val side = context.dp(24)
-        favoritesHolder.setPadding(side - context.dp(8), 0, side, bottom + context.dp(22))
-        empty.setPadding(side, 0, side, bottom + context.dp(34))
-        opener.layoutParams.height = bottom + context.dp(22)
+        edges[0] = left
+        edges[1] = top
+        edges[2] = right
+        edges[3] = bottom
+        // The dots in the middle of the band under the grid, where nothing of the page is.
+        (bar.layoutParams as LayoutParams).bottomMargin = bottom + context.dp(FOOT / 2) - context.dp(Nihil.TOUCH) / 2
+        opener.layoutParams.height = bottom + context.dp(FOOT)
+        for (p in pages) p.page.requestLayout()
         requestLayout()
         invalidate()
     }
@@ -160,9 +146,18 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
      * clock's card, the actions that the swipe and the long press reach. Each label's id is its action's.
      */
     fun reach(openDrawer: () -> Unit, actions: List<Pair<Int, () -> Unit>>) {
-        card.isScreenReaderFocusable = true
-        card.accessibilityDelegate = Reach(null, actions)
+        reachActions = actions
         opener.accessibilityDelegate = Reach(openDrawer, actions)
+        for (w in made.values) if (w is ClockWidget) clocked(w)
+    }
+
+    private fun clocked(w: ClockWidget) {
+        w.card.isScreenReaderFocusable = true
+        w.card.accessibilityDelegate = Reach(null, reachActions)
+        if (time) w.updateClock(animate = false)
+        battery?.let { (level, charging) -> w.updateBattery(level, charging) }
+        w.updateAlarm(alarm)
+        w.updateUnread(unread.first, unread.second)
     }
 
     private class Reach(private val click: (() -> Unit)?, private val actions: List<Pair<Int, () -> Unit>>) : AccessibilityDelegate() {
@@ -192,204 +187,111 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
     fun setDim(value: Boolean) {
         dim = value
         invalidate()
+        for (p in pages) p.page.invalidate()
     }
 
-    private var timeFormat: SimpleDateFormat? = null
-    private var dateFormat: SimpleDateFormat? = null
-    private var dateLocale: Locale? = null
+    private val clocks: List<ClockWidget> get() = made.values.filterIsInstance<ClockWidget>()
 
     fun updateClock(animate: Boolean) {
-        val now = Date()
-        val is24 = DateFormat.is24HourFormat(context)
-        val pattern = if (is24) "HH:mm" else "h:mm"
-        // Made again only when the pattern or the language changes; the time zone set each minute.
-        val times = timeFormat?.takeIf { it.toPattern() == pattern } ?: SimpleDateFormat(pattern, Locale.ROOT).also { timeFormat = it }
-        times.timeZone = TimeZone.getDefault()
-        val time = times.format(now)
-        if (clock.text.toString() != time) {
-            clock.text = time
-            if (animate) {
-                clock.alpha = 0.4f
-                clock.animate().alpha(1f).setDuration(Nihil.NORMAL).setInterpolator(EASE).start()
-            }
-        }
-        val locale = Locale.getDefault()
-        val dates = dateFormat?.takeIf { dateLocale == locale }
-            ?: SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale).also {
-                dateFormat = it
-                dateLocale = locale
-            }
-        dates.timeZone = TimeZone.getDefault()
-        val day = dates.format(now).replaceFirstChar { it.titlecase(locale) }
-        if (date.text.toString() != day) date.text = day
+        time = true
+        clocks.forEach { it.updateClock(animate) }
     }
 
     fun updateBattery(level: Int, charging: Boolean) {
-        gauge.set(level, charging)
-        val percent = context.getString(R.string.battery_percent, level)
-        battery.text = if (charging) "$percent, ${context.getString(R.string.battery_charging)}" else percent
-        battery.setTextColor(if (gauge.low) Nihil.INK else Nihil.DIM)
+        battery = level to charging
+        clocks.forEach { it.updateBattery(level, charging) }
     }
 
     fun updateAlarm(text: String?) {
-        alarm.visibility = if (text == null) View.GONE else View.VISIBLE
-        alarm.text = text.orEmpty()
+        alarm = text
+        clocks.forEach { it.updateAlarm(text) }
     }
 
     fun updateUnread(packages: List<String>, style: IconStyle) {
-        while (unread.childCount > 1) unread.removeViewAt(0)
-        val apps = packages.mapNotNull { Apps.byPackage(it) }.distinctBy { it.packageName }
-        val size = context.dp(18)
-        apps.take(MAX_UNREAD).forEachIndexed { index, entry ->
-            val icon = ImageView(context)
-            icon.bindIcon(entry, size, if (style == IconStyle.COLOR) IconStyle.COLOR else IconStyle.MONO)
-            unread.addView(icon, index, llp(size, size).apply { marginEnd = context.dp(10) })
-        }
-        val extra = apps.size - MAX_UNREAD
-        unreadMore.text = if (extra > 0) "+$extra" else ""
-        unreadMore.visibility = if (extra > 0) View.VISIBLE else View.GONE
-        unread.visibility = if (apps.isEmpty()) View.GONE else View.VISIBLE
-        unread.contentDescription = apps.joinToString { it.label }
+        unread = packages to style
+        clocks.forEach { it.updateUnread(packages, style) }
     }
 
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val w = MeasureSpec.getSize(widthMeasureSpec)
-        val wide = w > MeasureSpec.getSize(heightMeasureSpec)
-        val pane = minOf((w - insetLeft - insetRight - context.dp(GAP)) / 2, context.dp(PANE_MAX))
-        val cardWidth = if (wide) insetLeft + pane else minOf(w, context.dp(CARD_MAX))
-        val tablet = context.isTablet
-        header.setPadding(
-            insetLeft + context.dp(14),
-            insetTop + context.dp(14),
-            (if (wide) 0 else insetRight) + context.dp(14),
-            0,
-        )
-        fitClock(if (tablet) CLOCK_TABLET else CLOCK_PHONE, cardWidth - header.paddingLeft - header.paddingRight - card.paddingLeft - card.paddingRight)
-        (header.layoutParams as? LayoutParams)?.apply {
-            width = cardWidth
-            gravity = if (wide) Gravity.TOP or Gravity.START else Gravity.TOP or Gravity.CENTER_HORIZONTAL
+    /** Whether what's under the finger scrolls that way first: a list, or a page taller than the window. */
+    fun scrollableAt(rawX: Float, rawY: Float, dy: Float): Boolean {
+        val scroll = pages.getOrNull(pager.page) ?: return false
+        for (w in scroll.page.widgets) {
+            val at = local(w.view, rawX, rawY) ?: continue
+            if (w.scrollsAt(at[0], at[1], dy)) return true
         }
-        header.measure(MeasureSpec.makeMeasureSpec(cardWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
-        (favoritesScroll.layoutParams as? LayoutParams)?.apply {
-            width = if (wide) pane else LayoutParams.MATCH_PARENT
-            gravity = if (wide) Gravity.TOP or Gravity.END else Gravity.TOP or Gravity.START
-            topMargin = if (wide) 0 else header.measuredHeight + context.dp(10)
-            leftMargin = if (wide) 0 else insetLeft
-            rightMargin = insetRight
-        }
-        (empty.layoutParams as? LayoutParams)?.apply {
-            width = if (wide) pane else LayoutParams.MATCH_PARENT
-            gravity = if (wide) Gravity.BOTTOM or Gravity.END else Gravity.BOTTOM
-            leftMargin = if (wide) 0 else insetLeft
-            rightMargin = insetRight
-        }
-        shadeLeft = if (wide) w - insetRight - pane else 0
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        return local(scroll, rawX, rawY) != null && scroll.canScrollVertically(if (dy < 0) 1 else -1)
     }
 
-    /** The clock at [sp], or smaller when large text would take it past the card's [room]. */
-    private fun fitClock(sp: Float, room: Int) {
-        val wanted = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, resources.displayMetrics)
-        fit.set(clock.paint)
-        fit.textSize = wanted
-        val widest = fit.measureText("00:00")
-        val size = Fit.shrink(wanted, widest, room.toFloat())
-        if (clock.textSize != size) clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
-    }
-
-    fun favoritesScrollAt(rawX: Float, rawY: Float, dy: Float): Boolean {
-        val at = IntArray(2)
-        favoritesScroll.getLocationOnScreen(at)
-        val inside = rawX >= at[0] && rawX < at[0] + favoritesScroll.width && rawY >= at[1] && rawY < at[1] + favoritesScroll.height
-        return inside && favoritesScroll.canScrollVertically(if (dy < 0) 1 else -1)
-    }
-
-    fun backgroundAt(x: Float, y: Float): Boolean {
-        if (contains(header, x, y)) return false
-        for (i in 0 until favorites.childCount) if (contains(favorites.getChildAt(i), x, y)) return false
+    /** Whether the finger is on the home's background: not on a card, a row or the dots. */
+    fun backgroundAt(rawX: Float, rawY: Float): Boolean {
+        if (bar.isShown && local(bar, rawX, rawY) != null) return false
+        val scroll = pages.getOrNull(pager.page) ?: return true
+        for (w in scroll.page.widgets) {
+            val at = local(w.view, rawX, rawY) ?: continue
+            if (w.solidAt(at[0], at[1])) return false
+        }
         return true
     }
 
-    private fun contains(view: View, x: Float, y: Float): Boolean {
-        if (!view.isShown) return false
-        val at = IntArray(2)
-        view.getLocationOnScreen(at)
-        return x >= at[0] && x < at[0] + view.width && y >= at[1] && y < at[1] + view.height
-    }
+    private val spot = IntArray(2)
 
-    fun setFavorites(entries: List<Entry>, icons: Boolean, style: IconStyle) {
-        favorites.removeAllViews()
-        shownKeys = entries.map { it.key }
-        empty.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
-        val size = context.dp(24)
-        for (entry in entries) {
-            val row = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(context.dp(8), 0, context.dp(14), 0)
-                background = ripple(context.dp(Nihil.Radius.ROW))
-                contentDescription = entry.label
-                setOnClickListener { host.launch(entry, this) }
-                setOnLongClickListener {
-                    host.menu(entry, this)
-                    favorites.arm(this) { host.closeMenu() }
-                    true
-                }
-            }
-            favorites.movable(row)
-            if (icons) {
-                val icon = ImageView(context)
-                icon.bindIcon(entry, size, style)
-                row.addView(icon, llp(size, size).apply { marginEnd = context.dp(16) })
-            }
-            val label = context.text(entry.label, Nihil.Text.HEADING, Nihil.INK, fonts.sans, -0.01f).apply {
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-            }
-            row.addView(label, llp(WRAP, WRAP))
-            favorites.addView(row)
-        }
+    /** (rawX, rawY) in [view]'s own pixels, or null if it isn't over it. */
+    private fun local(view: View, rawX: Float, rawY: Float): FloatArray? {
+        if (!view.isShown) return null
+        view.getLocationOnScreen(spot)
+        val x = rawX - spot[0]
+        val y = rawY - spot[1]
+        return if (x >= 0 && x < view.width && y >= 0 && y < view.height) floatArrayOf(x, y) else null
     }
 
     override fun onDraw(canvas: Canvas) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        if (dim) {
-            canvas.drawColor(Nihil.SCRIM)
-            return
-        }
-        val full = shadeFrom()
-        val bottomStart = full - context.dp(FADE)
-        val fadeFrom = if (shadeLeft > 0) shadeLeft - context.dp(FADE) else 0f
-        val key = "$w $h $full $shadeLeft"
-        if (key != shadeFor) {
-            shadeFor = key
-            val rising = LinearGradient(0f, bottomStart, 0f, full, 0, Nihil.SCRIM, Shader.TileMode.CLAMP)
-            bottomShade = if (shadeLeft <= 0) rising else ComposeShader(
-                rising,
-                LinearGradient(fadeFrom, 0f, shadeLeft + context.dp(8f), 0f, 0, 0xFF000000.toInt(), Shader.TileMode.CLAMP),
-                PorterDuff.Mode.DST_IN,
-            )
-        }
-        scrim.shader = bottomShade
-        canvas.drawRect(fadeFrom.coerceAtLeast(0f), bottomStart, w, h, scrim)
+        if (dim) canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), scrim)
     }
 
-    /** Where the first favourite in sight begins, or the line said when there are none: the scrim is full from there down. */
-    private fun shadeFrom(): Float {
-        if (favorites.childCount == 0) return empty.top.toFloat()
-        val first = (0 until favorites.childCount).minOf { favorites.getChildAt(it).top }
-        val top = favoritesScroll.top + favoritesHolder.top + favorites.top + first - favoritesScroll.scrollY
-        return maxOf(top, favoritesScroll.top).toFloat()
+    /** The pages' dots on a capsule of the frame's black, so they show over any wallpaper. */
+    private class DotsBar(context: Context, private val pick: (Int) -> Unit) : FrameLayout(context) {
+        private var dots: PageDots? = null
+        private var n = 0
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Nihil.VOID }
+
+        init {
+            setWillNotDraw(false)
+            visibility = View.GONE
+        }
+
+        fun pages(count: Int, current: Int) {
+            if (count != n) {
+                n = count
+                dots?.let { removeView(it) }
+                dots = if (count < 2) null else PageDots(
+                    context,
+                    List(count) { context.getString(R.string.home_page, it + 1, count) },
+                    vertical = false,
+                ) { pick(it) }.also { addView(it, lp(WRAP, MATCH)) }
+            }
+            visibility = if (count < 2) View.GONE else View.VISIBLE
+            select(current)
+        }
+
+        fun select(index: Int) {
+            dots?.select(index)
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            val row = dots ?: return
+            if (row.childCount == 0) return
+            val first = row.getChildAt(0)
+            val last = row.getChildAt(row.childCount - 1)
+            val half = context.dp(CAPSULE / 2f)
+            val y = height / 2f
+            val left = row.left + (first.left + first.right) / 2f - context.dp(18f)
+            val right = row.left + (last.left + last.right) / 2f + context.dp(18f)
+            canvas.drawRoundRect(left, y - half, right, y + half, half, half, paint)
+        }
     }
 
     private companion object {
-        const val MAX_UNREAD = 6
-        const val CARD_MAX = 560
-        const val PANE_MAX = 440
-        const val GAP = 16
-        const val CLOCK_PHONE = 68f
-        const val CLOCK_TABLET = 84f
-        const val FADE = 56f
+        const val FOOT = 22
+        const val CAPSULE = 18
     }
 }
