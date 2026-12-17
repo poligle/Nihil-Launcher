@@ -1,5 +1,11 @@
 # Changelog
 
+- With **Screen on in the deck**, the deck rests after a minute untouched: dimmed to a fifth,
+  what it shows moved a point or two each time, round nine places, so that its brightest parts,
+  the play key, the lit keys, the trackpad's dots, don't stay lit on the same pixels of an
+  OLED screen for hours. The first touch, or key, or back, only brings it back: it doesn't
+  press anything or reach the computer through the trackpad. It doesn't rest under a sheet or
+  a menu, or with TalkBack.
 - With smoked glass on, the surfaces of Preferences, the deck and the tasks keep their line,
   under the glint: with no wallpaper behind them there was no bevel to show where they end,
   and the glint fades away from the light, so their bottom and right edges were gone.

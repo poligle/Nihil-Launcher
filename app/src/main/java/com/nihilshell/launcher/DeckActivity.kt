@@ -17,6 +17,7 @@ import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import com.nihilshell.launcher.ui.LedGauge
@@ -30,6 +31,7 @@ import com.nihilshell.launcher.ui.Status
 import com.nihilshell.launcher.ui.againTo
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -37,6 +39,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.nihilshell.launcher.core.DeckFit
 import com.nihilshell.launcher.core.DotRender
+import com.nihilshell.launcher.core.Rest
 import com.nihilshell.launcher.core.Order
 import com.nihilshell.launcher.core.Pictures
 import com.nihilshell.launcher.core.Focus
@@ -64,10 +67,12 @@ import com.nihilshell.launcher.ui.Workspaces
 import com.nihilshell.launcher.ui.WRAP
 import com.nihilshell.launcher.ui.BUTTON
 import com.nihilshell.launcher.ui.dp
+import com.nihilshell.launcher.ui.EASE
 import com.nihilshell.launcher.ui.escape
 import com.nihilshell.launcher.ui.llp
 import com.nihilshell.launcher.ui.lp
 import com.nihilshell.launcher.ui.mono
+import com.nihilshell.launcher.ui.moving
 import com.nihilshell.launcher.ui.nameLines
 import com.nihilshell.launcher.ui.pad
 import com.nihilshell.launcher.ui.renew
@@ -133,6 +138,19 @@ class DeckActivity : Activity() {
     private var fullKey: ImageView? = null
     private var full = false
     private var asking = false
+    private lateinit var veil: View
+    private var resting = false
+    private var waking = false
+    private var wakingKey = KeyEvent.KEYCODE_UNKNOWN
+    private var rests = 0
+    private val restSoon = Runnable { rest() }
+    private val restAgain = object : Runnable {
+        override fun run() {
+            if (!resting) return
+            move()
+            main.postDelayed(this, Rest.AGAIN)
+        }
+    }
     private var said: String? = null
     private var unanswered = 0
     private var notifying = false
@@ -152,8 +170,14 @@ class DeckActivity : Activity() {
         window.isNavigationBarContrastEnforced = false
         content = FrameLayout(this).apply { setBackgroundColor(Nihil.VOID) }
         notice = Notice(this)
+        veil = View(this).apply {
+            setBackgroundColor(Nihil.VOID)
+            alpha = 0f
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
         val root = FrameLayout(this)
         root.addView(content, lp(MATCH, MATCH))
+        root.addView(veil, lp(MATCH, MATCH))
         root.addView(notice, lp(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         setContentView(root)
         root.setOnApplyWindowInsetsListener { _, insets ->
@@ -203,16 +227,115 @@ class DeckActivity : Activity() {
         if (full) bars(false)
         main.removeCallbacks(poll)
         main.postDelayed(poll, POLL)
+        idle()
     }
 
     override fun onPause() {
         onScreen = false
         link.stop()
         main.removeCallbacks(poll)
+        main.removeCallbacks(restSoon)
+        wake()
+        waking = false
+        wakingKey = KeyEvent.KEYCODE_UNKNOWN
         super.onPause()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // A sheet or a menu over the deck: it doesn't rest under it.
+        if (hasFocus) idle() else main.removeCallbacks(restSoon)
+    }
+
+    /**
+     * With the screen kept on, a minute untouched and the deck rests: a veil dims it to a fifth, and what
+     * it shows moves to the next of [Rest]'s places. Not on screen, under a sheet, or with TalkBack's
+     * touch, it doesn't.
+     */
+    private fun restful(): Boolean =
+        store.keepScreenOn && onScreen && hasWindowFocus() &&
+            getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled != true
+
+    /** A minute from now, unless touched before. */
+    private fun idle() {
+        main.removeCallbacks(restSoon)
+        if (!resting && restful()) main.postDelayed(restSoon, Rest.AFTER)
+    }
+
+    private fun rest() {
+        if (resting || !restful()) return
+        resting = true
+        watchBack()
+        veil.animate().cancel()
+        if (moving) {
+            veil.animate().alpha(Rest.VEIL).setDuration(Nihil.SLOW).setInterpolator(EASE).withEndAction { if (resting) move() }.start()
+        } else {
+            veil.alpha = Rest.VEIL
+            move()
+        }
+        main.postDelayed(restAgain, Rest.AGAIN)
+    }
+
+    /** What it shows, to the next place, under the veil. */
+    private fun move() {
+        val (x, y) = Rest.place(++rests)
+        content.translationX = dp(x).toFloat()
+        content.translationY = dp(y).toFloat()
+    }
+
+    /** Back from rest: the veil lifts, and what it shows stays where it moved. */
+    private fun wake() {
+        main.removeCallbacks(restAgain)
+        if (!resting) return
+        resting = false
+        watchBack()
+        veil.animate().cancel()
+        if (moving && onScreen) veil.animate().alpha(0f).setDuration(Nihil.FAST).setInterpolator(EASE).start() else veil.alpha = 0f
+    }
+
+    /** At rest, the first touch only wakes it: that touch, to its end, reaches nothing, the trackpad neither. */
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        val action = ev.actionMasked
+        val ends = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
+        if (action == MotionEvent.ACTION_DOWN) {
+            main.removeCallbacks(restSoon)
+            if (resting) {
+                wake()
+                waking = true
+            }
+        }
+        if (waking) {
+            if (ends) {
+                waking = false
+                idle()
+            }
+            return true
+        }
+        val handled = super.dispatchTouchEvent(ev)
+        if (ends) idle()
+        return handled
+    }
+
+    /** And the first key, as the first touch. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (resting && event.action == KeyEvent.ACTION_DOWN) {
+            wake()
+            wakingKey = event.keyCode
+        }
+        if (wakingKey != KeyEvent.KEYCODE_UNKNOWN && event.keyCode == wakingKey) {
+            if (event.action == KeyEvent.ACTION_UP) {
+                wakingKey = KeyEvent.KEYCODE_UNKNOWN
+                idle()
+            }
+            return true
+        }
+        idle()
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onDestroy() {
+        main.removeCallbacks(restSoon)
+        main.removeCallbacks(restAgain)
         main.removeCallbacks(poll)
         link.stop()
         pool.shutdownNow()
@@ -378,7 +501,7 @@ class DeckActivity : Activity() {
         fullKey?.setImageDrawable(LineIcon(if (on) LineIcon.Shape.COLLAPSE else LineIcon.Shape.EXPAND, Nihil.MUTED))
         fullKey?.contentDescription = getString(if (on) R.string.deck_full_screen_leave else R.string.deck_full_screen)
         bars(!on)
-        watchBack(on)
+        watchBack()
         content.requestApplyInsets()
     }
 
@@ -394,10 +517,12 @@ class DeckActivity : Activity() {
 
     private var backCallback: Any? = null
 
-    private fun watchBack(on: Boolean) {
+    /** Back wakes the deck at rest, and leaves full screen; only then, from Android 13, is it the deck's. */
+    private fun watchBack() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val on = full || resting
         if (on && backCallback == null) {
-            val callback = android.window.OnBackInvokedCallback { setFull(false) }
+            val callback = android.window.OnBackInvokedCallback { back() }
             onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
             backCallback = callback
         } else if (!on) {
@@ -406,9 +531,18 @@ class DeckActivity : Activity() {
         }
     }
 
+    private fun back() {
+        if (resting) {
+            wake()
+            idle()
+        } else if (full) {
+            setFull(false)
+        }
+    }
+
     @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
     override fun onBackPressed() {
-        if (full) setFull(false) else super.onBackPressed()
+        if (resting || full) back() else super.onBackPressed()
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean =

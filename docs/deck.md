@@ -41,7 +41,9 @@ that holding it opens. In the header, the computer's caffeine, night
 light and lock, with the desktop's own icons and lit while on, and Focus, Do not disturb on
 the phone and on the computer at once, where NIHIL can turn the phone's. What plays on the computer
 shows as it changes. **Screen on in the deck**, in Preferences, keeps this phone's screen on
-while it is open. The apps come with the computer's icons; the sites are kept on the phone
+while it is open. Left a minute untouched it rests, dimmed to a fifth, and the first touch
+only brings it back, the trackpad's too; each time it rests, what it shows moves a point or
+two, round nine places, so that nothing stays lit in one place on an OLED screen. The apps come with the computer's icons; the sites are kept on the phone
 (add one, or share it from the browser), with icons the computer finds for them.
 **Open on the computer** in the share sheet opens a site there.
 
