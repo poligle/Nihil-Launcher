@@ -7,11 +7,28 @@ import android.graphics.Paint
 import android.view.View
 import kotlin.math.roundToInt
 
-class LedGauge(context: Context, private val count: Int = 10, private val warns: Boolean = true) : View(context) {
+/** LEDs in a row, [dot] across and [space] apart: the battery's on the home, the volume's in the deck. */
+class LedGauge(
+    context: Context,
+    count: Int = 10,
+    private val warns: Boolean = true,
+    dot: Float = 5f,
+    space: Float = 3.5f,
+) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val size = context.dp(5f)
-    private val gap = context.dp(3.5f)
-    private val glow = FloatArray(count)
+    private val size = context.dp(dot)
+    private val gap = context.dp(space)
+    private var glow = FloatArray(count)
+
+    var count = count
+        set(value) {
+            if (field == value) return
+            field = value
+            glow = FloatArray(value)
+            head = -1
+            requestLayout()
+            invalidate()
+        }
     private var head = -1
     private var lastFrame = 0L
     private var lastStep = 0L

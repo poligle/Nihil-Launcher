@@ -618,6 +618,49 @@ fun Context.keycap(key: String): TextView = mono(key, Nihil.Text.LABEL, Nihil.DI
     background = rounded(Nihil.SURFACE, dp(Nihil.Radius.SMALL), dp(1), Nihil.LINE)
 }
 
+/**
+ * A frame told its size before what is in it is measured, so that [fit] can lay that out for the room
+ * there is: in pixels, the height -1 where the frame takes what it is given.
+ */
+class Fitted(context: Context, private val fit: (width: Int, height: Int) -> Unit) : FrameLayout(context) {
+    private var fitW = -1
+    private var fitH = -1
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val w = MeasureSpec.getSize(widthMeasureSpec)
+        val h = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) MeasureSpec.getSize(heightMeasureSpec) else -1
+        if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY && (w != fitW || h != fitH)) {
+            fitW = w
+            fitH = h
+            fit(w, h)
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+}
+
+/** LEDs off, as the desktop's dot screen with no picture: dots of off [pitch] apart, from one tile. */
+class UnlitDots(context: Context, pitch: Int) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val shift = android.graphics.Matrix()
+
+    init {
+        val tile = android.graphics.Bitmap.createBitmap(pitch, pitch, android.graphics.Bitmap.Config.ARGB_8888)
+        Canvas(tile).drawCircle(pitch / 2f, pitch / 2f, context.dp(1.5f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Nihil.OFF })
+        paint.shader = android.graphics.BitmapShader(tile, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT)
+    }
+
+    override fun draw(canvas: Canvas) {
+        shift.setTranslate(bounds.left.toFloat(), bounds.top.toFloat())
+        paint.shader.setLocalMatrix(shift)
+        canvas.drawRect(bounds, paint)
+    }
+
+    override fun setAlpha(alpha: Int) = Unit
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) = Unit
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+}
+
 fun blend(from: Int, to: Int, t: Float): Int {
     val k = t.coerceIn(0f, 1f)
     fun ch(shift: Int) = (((from shr shift) and 0xFF) + (((to shr shift) and 0xFF) - ((from shr shift) and 0xFF)) * k).toInt()

@@ -25,8 +25,10 @@ have several decks.
 </p>
 
 The deck is landscape (on a tablet or an unfolded phone, Android 16 lets it stand upright),
-on one screen, in workspaces as the desktop's: the music with its cover, in greys, and the
-volume with its LEDs in the first; the apps and the sites, each scrolling on its own, in the
+on one screen, in workspaces as the desktop's: in the first, the music as the desktop's
+dashboard, the cover in dots as big as its card has room for, the player's name over the song
+and its keys beside it (on a tall card, under it), and the volume, its figure in dots over its
+LEDs and its keys; the apps and the sites, each scrolling on its own, in the
 second; the trackpad in the third. Swipe the header or tap the dots to go from one to
 another; on the first two, a swipe anywhere does it too. The dots are the desktop's
 workspaces, the page shown drawn long: in landscape they stand on a rail at the side, as on

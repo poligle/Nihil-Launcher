@@ -1,5 +1,13 @@
 # Changelog
 
+- The deck's music is the desktop's dashboard: the cover in dots as big as its card has room
+  for, from 144 dp on a small phone to 232 on a large one, where it was 104 on all of them,
+  with the player's name over the song, as the dashboard says it, and the keys under the words
+  beside it. On a tablet lying down the cover goes above, up to 640 dp across. With nothing
+  playing its dots are unlit, as on the desktop. The volume's figure is as big as its place,
+  over LEDs of the size of the desktop's, and its keys line up with the music's; muted, the
+  figure goes grey and its title says so. With the largest text the cards scroll, where they
+  cut what didn't fit.
 - The deck's dots are the desktop's workspaces: a dot for each page and the one shown drawn
   long, and in landscape they stand on a rail at the side, as on the desktop's bar, where
   they took a row at the foot. The pages get that height back, which a small phone lying down

@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -13,6 +14,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.InputType
 import android.text.TextUtils
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -21,6 +23,8 @@ import com.nihilshell.launcher.ui.LedGauge
 import com.nihilshell.launcher.ui.ReorderGrid
 import com.nihilshell.launcher.ui.Sheet
 import com.nihilshell.launcher.ui.AppMenu
+import com.nihilshell.launcher.ui.Fitted
+import com.nihilshell.launcher.ui.UnlitDots
 import com.nihilshell.launcher.ui.Arming
 import com.nihilshell.launcher.ui.Status
 import com.nihilshell.launcher.ui.againTo
@@ -90,9 +94,18 @@ class DeckActivity : Activity() {
     private var track: TextView? = null
     private var artist: TextView? = null
     private var play: ImageView? = null
+    private var player: TextView? = null
+    private var transport: List<ImageView> = emptyList()
+    private var musicBlock: LinearLayout? = null
+    private var musicWords: LinearLayout? = null
+    private var musicGap: View? = null
+    private var music: DeckFit.Music? = null
     private var volume: TextView? = null
-    private var volumeUnit: TextView? = null
+    private var volumeTitle: TextView? = null
     private var volumeLevel: View? = null
+    private var volumeColumn: LinearLayout? = null
+    private var volumeSize: Pair<Int, Int>? = null
+    private var turnKeys: List<ImageView> = emptyList()
     private var appsGrid: LinearLayout? = null
     private var websGrid: LinearLayout? = null
     private var workspaces: Workspaces? = null
@@ -102,6 +115,9 @@ class DeckActivity : Activity() {
     private var focusKey: ImageView? = null
     private var cover: ImageView? = null
     private var coverShown = ""
+    private var coverSize = 0
+    private var coverPicture: Bitmap? = null
+    private var coverPainted = 0
     private val popup by lazy { AppMenu(this) }
     private var appsColumns = 6
     private var websColumns = 4
@@ -212,6 +228,11 @@ class DeckActivity : Activity() {
         deckDots = null
         rail = false
         meter = null
+        music = null
+        volumeSize = null
+        coverSize = 0
+        coverShown = ""
+        coverPicture = null
         fullKey = null
         val computer = store.computer
         showing = computer
@@ -313,8 +334,8 @@ class DeckActivity : Activity() {
         card.addView(pad, lp(MATCH, MATCH))
         trackpadStatus = Status(this).apply { maxWidth = dp(360) }
         card.addView(trackpadStatus, lp(WRAP, WRAP, Gravity.TOP or Gravity.START).apply {
-            leftMargin = dp(20)
-            topMargin = dp(18)
+            leftMargin = dp(DeckFit.SIDE)
+            topMargin = dp(DeckFit.END)
         })
         fullKey = ImageView(this).apply {
             setImageDrawable(LineIcon(LineIcon.Shape.EXPAND, Nihil.MUTED))
@@ -438,82 +459,145 @@ class DeckActivity : Activity() {
         }
     }
 
+    /**
+     * What plays and how loud. The music as the desktop's dashboard: the cover in dots at the start, and
+     * beside it the player, the song and its keys; on a tall card, the cover above them. The volume
+     * beside it, its figure in dots over its LEDs and its keys, lined up with the music's.
+     */
     private fun musicPage(): View {
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val music = card()
-        val playingRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            isBaselineAligned = false
         }
         cover = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
+            // With nothing playing, its dots unlit.
+            background = LayerDrawable(arrayOf(rounded(Nihil.SURFACE, dp(Nihil.Radius.CARD)), UnlitDots(this@DeckActivity, dp(DeckFit.PITCH))))
             clipToOutline = true
-            background = rounded(Nihil.SURFACE, dp(Nihil.Radius.CARD), dp(1), Nihil.LINE)
             contentDescription = getString(R.string.deck_cover)
         }
-        playingRow.addView(cover, llp(dp(COVER), dp(COVER)).apply { marginEnd = dp(18) })
-        val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        words.addView(mono(getString(R.string.deck_music)))
+        player = mono(getString(R.string.deck_music))
         track = text(getString(R.string.deck_nothing_playing), Nihil.Text.LARGE, Nihil.INK, fonts.sansMedium).apply {
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
         }
-        words.addView(track, llp(MATCH, WRAP).apply { topMargin = dp(8) })
         artist = text("", Nihil.Text.BODY, Nihil.DIM).apply {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
-        words.addView(artist, llp(MATCH, WRAP).apply { topMargin = dp(4) })
-        playingRow.addView(words, llp(0, WRAP, 1f))
-        music.addView(playingRow, llp(MATCH, WRAP))
-        music.addView(View(this), llp(MATCH, 0, 1f))
-        val transport = LinearLayout(this).apply {
+        val previous = circle(LineIcon.Shape.PREVIOUS, R.string.deck_previous) { media("previous") }
+        val toggle = circle(LineIcon.Shape.PLAY, R.string.deck_toggle, big = true) { media("toggle") }
+        play = toggle
+        val next = circle(LineIcon.Shape.NEXT, R.string.deck_next) { media("next") }
+        transport = listOf(previous, toggle, next)
+        val keys = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_VERTICAL
         }
-        transport.addView(circle(LineIcon.Shape.PREVIOUS, R.string.deck_previous, size = 52) { media("previous") })
-        play = circle(LineIcon.Shape.PLAY, R.string.deck_toggle, big = true, size = 68) { media("toggle") }
-        transport.addView(play, llp(dp(68), dp(68)).apply {
-            marginStart = dp(22)
-            marginEnd = dp(22)
-        })
-        transport.addView(circle(LineIcon.Shape.NEXT, R.string.deck_next, size = 52) { media("next") })
-        music.addView(transport, llp(MATCH, WRAP))
-        page.addView(music, llp(0, MATCH, 3f).apply { marginEnd = dp(14) })
+        transport.forEach { keys.addView(it) }
+        val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        words.addView(player, llp(MATCH, WRAP))
+        words.addView(track, llp(MATCH, WRAP).apply { topMargin = dp(8) })
+        words.addView(artist, llp(MATCH, WRAP).apply { topMargin = dp(4) })
+        val gap = View(this)
+        words.addView(gap, llp(MATCH, dp(8)))
+        words.addView(keys, llp(WRAP, WRAP))
+        val block = LinearLayout(this).apply { isBaselineAligned = false }
+        block.addView(cover, llp(dp(DeckFit.LEAST_COVER), dp(DeckFit.LEAST_COVER)))
+        block.addView(words, llp(0, WRAP, 1f))
+        musicBlock = block
+        musicWords = words
+        musicGap = gap
+        page.addView(card(block) { w, h -> fitMusic(w, h) }, llp(0, MATCH, 3f))
 
-        val sound = card()
-        sound.addView(mono(getString(R.string.deck_volume_title)).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO })
-        sound.addView(View(this), llp(MATCH, 0, 1f))
+        volumeTitle = mono(getString(R.string.deck_volume_title)).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+        // The figure and its unit on one baseline.
         val level = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.BOTTOM
             isScreenReaderFocusable = true
             contentDescription = getString(R.string.deck_volume_title)
         }
         volumeLevel = level
         volume = text("--", Nihil.Dots.LARGE, Nihil.INK, fonts.dot)
         level.addView(volume)
-        volumeUnit = mono("%")
-        level.addView(volumeUnit, llp(WRAP, WRAP).apply {
-            marginStart = dp(6)
-            bottomMargin = dp(14)
-        })
-        sound.addView(level, llp(WRAP, WRAP))
-        meter = LedGauge(this, warns = false)
-        sound.addView(meter, llp(WRAP, WRAP).apply { topMargin = dp(12) })
-        sound.addView(View(this), llp(MATCH, 0, 1f))
+        level.addView(mono("%"), llp(WRAP, WRAP).apply { marginStart = dp(6) })
+        meter = LedGauge(this, warns = false, dot = DeckFit.LED.toFloat(), space = DeckFit.LED_GAP.toFloat())
+        turnKeys = listOf(
+            circle(LineIcon.Shape.MINUS, R.string.deck_volume_down) { turn("down") },
+            circle(LineIcon.Shape.PLUS, R.string.deck_volume_up) { turn("up") },
+        )
         val turn = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        turn.addView(circle(LineIcon.Shape.MINUS, R.string.deck_volume_down, size = 52) { turn("down") })
-        turn.addView(circle(LineIcon.Shape.PLUS, R.string.deck_volume_up, size = 52) { turn("up") }, llp(dp(52), dp(52)).apply { marginStart = dp(14) })
-        sound.addView(turn, llp(WRAP, WRAP).apply { bottomMargin = dp(8) })
-        page.addView(sound, llp(0, MATCH, 1.4f))
+        turnKeys.forEach { turn.addView(it) }
+        val loudness = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        loudness.addView(volumeTitle, llp(WRAP, WRAP))
+        loudness.addView(View(this), llp(0, 0, 1f))
+        loudness.addView(level, llp(WRAP, WRAP))
+        loudness.addView(meter, llp(WRAP, WRAP).apply { topMargin = dp(12) })
+        loudness.addView(View(this), llp(0, dp(8), 1f))
+        loudness.addView(turn, llp(WRAP, WRAP))
+        volumeColumn = loudness
+        page.addView(card(loudness) { w, h -> fitVolume(w, h) }, llp(0, MATCH, 1.4f).apply { marginStart = dp(DeckFit.GAP) })
         return page
+    }
+
+    /** How big text of [size] sp is here, in dp, as Android scales it with the text's size. */
+    private fun sp(size: Float): Float =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, resources.displayMetrics) / resources.displayMetrics.density
+
+    /** The music's card laid out for its room: the cover beside the words, or above them on a tall card. */
+    private fun fitMusic(w: Int, h: Int) {
+        val block = musicBlock ?: return
+        val words = musicWords ?: return
+        val density = resources.displayMetrics.density
+        val fit = DeckFit.music((w - dp(2 * DeckFit.SIDE)) / density, (h - dp(2 * DeckFit.END)) / density, ::sp)
+        music = fit
+        val stacked = fit.stacked
+        val along = if (stacked) Gravity.CENTER_HORIZONTAL else Gravity.START
+        block.orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        block.gravity = if (stacked) Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL
+        (cover?.layoutParams as? LinearLayout.LayoutParams)?.apply {
+            width = dp(fit.cover)
+            height = dp(fit.cover)
+            marginEnd = if (stacked) 0 else dp(DeckFit.GAP)
+            bottomMargin = if (stacked) dp(DeckFit.GAP) else 0
+        }
+        (words.layoutParams as LinearLayout.LayoutParams).apply {
+            width = if (stacked) MATCH else 0
+            weight = if (stacked) 0f else 1f
+        }
+        words.gravity = along
+        words.minimumHeight = if (stacked) 0 else dp(fit.block).toInt()
+        listOf(player, track, artist).forEach { it?.gravity = along }
+        track?.maxLines = fit.titleLines
+        (musicGap?.layoutParams as? LinearLayout.LayoutParams)?.apply {
+            height = dp(if (stacked) DeckFit.GAP else 8)
+            weight = if (stacked) 0f else 1f
+        }
+        transport.forEachIndexed { i, key ->
+            fitKey(key, if (i == 1) fit.keys.play else fit.keys.skip, big = i == 1, gap = if (i == 0) 0 else fit.keys.gap)
+        }
+        if (coverSize != fit.cover) {
+            coverSize = fit.cover
+            paintCover()
+        }
+        volumeSize?.let { (vw, vh) -> fitVolume(vw, vh) }
+    }
+
+    /** The volume's card, lined up with the music's beside it: its title with the player, its keys with the music's. */
+    private fun fitVolume(w: Int, h: Int) {
+        volumeSize = w to h
+        val column = volumeColumn ?: return
+        val fit = music
+        val density = resources.displayMetrics.density
+        val loud = DeckFit.volume((w - dp(2 * DeckFit.SIDE)) / density, fit?.block ?: 0f, fit?.stacked == true, ::sp)
+        volume?.setTextSize(TypedValue.COMPLEX_UNIT_SP, loud.figure)
+        meter?.count = loud.leds
+        column.minimumHeight = if (fit == null) 0 else dp(fit.block).toInt()
+        column.gravity = if (fit?.stacked == true) Gravity.CENTER_HORIZONTAL else Gravity.START
+        turnKeys.forEachIndexed { i, key -> fitKey(key, loud.keys.skip, big = false, gap = if (i == 0) 0 else loud.keys.gap) }
     }
 
     private fun appsPage(): View {
@@ -536,10 +620,18 @@ class DeckActivity : Activity() {
         }, llp(MATCH, 0, 1f))
     }
 
-    private fun card(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
+    /** A card: void, its line, and what is in it centred, or from the top and scrolling where large text makes it taller. */
+    private fun card(content: View, fit: (Int, Int) -> Unit): View = Fitted(this, fit).apply {
         background = rounded(Nihil.VOID, dp(Nihil.Radius.DRAWER), dp(1), Nihil.LINE)
-        setPadding(dp(20), dp(16), dp(20), dp(16))
+        setPadding(dp(DeckFit.SIDE), dp(DeckFit.END), dp(DeckFit.SIDE), dp(DeckFit.END))
+        val holder = FrameLayout(this@DeckActivity)
+        holder.addView(content, lp(MATCH, WRAP, Gravity.CENTER))
+        addView(ScrollView(this@DeckActivity).apply {
+            isVerticalScrollBarEnabled = false
+            isFillViewport = true
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(holder, lp(MATCH, WRAP))
+        }, lp(MATCH, MATCH))
     }
 
     private fun refresh() {
@@ -580,6 +672,9 @@ class DeckActivity : Activity() {
     private fun showState(state: JSONObject, computer: Computer) {
         learn(state, computer)
         val media = state.optJSONObject("media")
+        // The player's name over the song, as the dashboard says it.
+        val name = media?.optString("player")?.trim().orEmpty()
+        player?.renew(if (name.isEmpty()) getString(R.string.deck_music) else name.replaceFirstChar { it.titlecase(resources.configuration.locales[0]) })
         if (media == null) {
             track?.renew(getString(R.string.deck_nothing_playing))
             artist?.renew("")
@@ -613,35 +708,47 @@ class DeckActivity : Activity() {
     }
 
     private fun showCover(token: String) {
-        val view = cover ?: return
-        if (token == coverShown) return
+        if (cover == null || token == coverShown) return
         coverShown = token
-        if (token.isEmpty()) {
-            view.setImageDrawable(null)
-            return
-        }
+        coverPicture = null
+        if (token.isEmpty()) return paintCover()
         val computer = store.computer ?: return
+        val size = dp(maxOf(coverSize, DeckFit.LEAST_COVER))
         pool.execute {
             val bytes = DeckClient(computer, store.token()).call("GET", "/v1/cover?c=" + Uri.encode(token))?.takeIf { it.status == 200 }?.bytes
-            val bitmap = bytes?.let { runCatching { Pictures.decode(it, dp(COVER))?.let { picture -> dotted(picture) } }.getOrNull() }
+            val picture = bytes?.let { runCatching { Pictures.decode(it, size) }.getOrNull() }
             main.post {
-                if (!isDestroyed && coverShown == token) view.setImageBitmap(bitmap)
+                if (isDestroyed || coverShown != token) return@post
+                coverPicture = picture
+                paintCover()
             }
         }
     }
 
-    /** The cover in dots, as on the desktop's dashboard. */
-    private fun dotted(picture: Bitmap): Bitmap {
-        val size = dp(COVER)
-        val square = Bitmap.createScaledBitmap(picture, size, size, true)
-        return DotRender.render(DotRender.grid(square, dp(4)), size, size)
+    /** The cover in dots, as on the desktop's dashboard, as big as its card has room for. */
+    private fun paintCover() {
+        val view = cover ?: return
+        val picture = coverPicture
+        val painted = ++coverPainted
+        if (picture == null) return view.setImageDrawable(null)
+        val size = dp(maxOf(coverSize, DeckFit.LEAST_COVER))
+        pool.execute {
+            val dotted = runCatching {
+                val square = Bitmap.createScaledBitmap(picture, size, size, true)
+                DotRender.render(DotRender.grid(square, dp(DeckFit.PITCH)), size, size)
+            }.getOrNull()
+            main.post {
+                if (!isDestroyed && painted == coverPainted) view.setImageBitmap(dotted)
+            }
+        }
     }
 
     /** The volume, drawn and said: what TalkBack reads there, and hears after a key that turns it. */
     private fun showVolume(level: JSONObject?): String {
         val muted = level?.optBoolean("muted") == true
         volume?.text = if (level == null) "--" else level.optInt("level").toString()
-        volumeUnit?.text = if (muted) getString(R.string.deck_muted) else "%"
+        volume?.setTextColor(if (muted) Nihil.MUTED else Nihil.INK)
+        volumeTitle?.renew(getString(if (muted) R.string.deck_muted else R.string.deck_volume_title))
         meter?.set(if (level == null || muted) 0 else level.optInt("level"), false)
         val spoken = when {
             level == null -> getString(R.string.deck_volume_title)
@@ -915,17 +1022,27 @@ class DeckActivity : Activity() {
     /** A round key drawn [size] across, 48 to the touch when smaller. */
     private fun circle(shape: LineIcon.Shape, description: Int, big: Boolean = false, size: Int = 40, onTap: () -> Unit): ImageView =
         ImageView(this).apply {
-            val r = dp(size / 2f)
-            val edge = maxOf(size, Nihil.TOUCH)
-            val inset = dp((edge - size) / 2)
             setImageDrawable(LineIcon(shape, if (big) Nihil.VOID else Nihil.DIM))
-            pad(dp(size * 0.27f).toInt() + inset)
-            background = InsetDrawable(ripple(r, if (big) rounded(Nihil.INK, r) else rounded(Nihil.SURFACE, r, dp(1), Nihil.LINE)), inset)
             contentDescription = getString(description)
             role(BUTTON)
             setOnClickListener { onTap() }
-            layoutParams = llp(dp(edge), dp(edge))
+            layoutParams = llp(0, 0)
+            fitKey(this, size, big)
         }
+
+    /** A round key drawn [size] across now, in ink when [big], [gap] after the one before it. */
+    private fun fitKey(key: ImageView, size: Int, big: Boolean, gap: Int = 0) {
+        val r = dp(size / 2f)
+        val edge = maxOf(size, Nihil.TOUCH)
+        val inset = dp((edge - size) / 2)
+        key.pad(dp(size * 0.27f).toInt() + inset)
+        key.background = InsetDrawable(ripple(r, if (big) rounded(Nihil.INK, r) else rounded(Nihil.SURFACE, r, dp(1), Nihil.LINE)), inset)
+        (key.layoutParams as? LinearLayout.LayoutParams)?.apply {
+            width = dp(edge)
+            height = dp(edge)
+            marginStart = dp(gap)
+        }
+    }
 
     /** A key of the header; one that [toggles] is a toggle to TalkBack, on or off as the computer says. */
     private fun key(icon: Int, description: Int, toggles: Boolean = false, onTap: () -> Unit): ImageView = ImageView(this).apply {
@@ -957,7 +1074,6 @@ class DeckActivity : Activity() {
         const val EXTRA_PAIRED = "paired"
         private const val TRACKPAD = 2
         private const val POLL = 2500L
-        private const val COVER = 104
         private const val ICON = 46
         private const val REQUEST_BLUETOOTH = 13
     }
