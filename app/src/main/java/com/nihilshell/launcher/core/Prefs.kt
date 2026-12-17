@@ -18,9 +18,9 @@ enum class IconStyle {
 class Prefs private constructor(context: Context) {
     private val sp: SharedPreferences = context.getSharedPreferences("nihil", Context.MODE_PRIVATE)
 
-    var favorites: List<String>
+    /** The favourites as versions before home.json kept them: read once, to move them there, and left for those versions. */
+    val favorites: List<String>
         get() = sp.getString(FAVORITES, null)?.split('\n')?.filter { it.isNotBlank() } ?: emptyList()
-        set(value) = sp.edit().putString(FAVORITES, value.joinToString("\n")).apply()
 
     val favoritesChosen: Boolean get() = sp.contains(FAVORITES)
 
@@ -112,37 +112,14 @@ class Prefs private constructor(context: Context) {
         list.removeAll { it.url == web.url || it.url == replacing }
         list.add(if (at >= 0) at.coerceAtMost(list.size) else list.size, web)
         webs = list
-        if (replacing != null && replacing != web.url) {
-            favorites = favorites.map { if (it == WebEntry.KEY + replacing) web.key else it }.distinct()
-        }
     }
 
     fun removeWeb(url: String) {
         webs = webs.filter { it.url != url }
-        removeFavorite(WebEntry.KEY + url)
-    }
-
-    fun addFavorite(key: String) {
-        if (key !in favorites) favorites = favorites + key
-    }
-
-    fun removeFavorite(key: String) {
-        favorites = favorites - key
-    }
-
-    fun moveFavorite(key: String, by: Int) {
-        val list = favorites.toMutableList()
-        val from = list.indexOf(key)
-        if (from < 0) return
-        val to = (from + by).coerceIn(0, list.size - 1)
-        list.removeAt(from)
-        list.add(to, key)
-        favorites = list
     }
 
     fun hide(key: String) {
         hidden = hidden + key
-        removeFavorite(key)
     }
 
     fun unhide(key: String) {

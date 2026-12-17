@@ -26,6 +26,8 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── VectorProvider.kt  the last thing that came, for other apps to read
 │   ├── VectorAction.kt    the notification's Copy and Save, and the share sheet's answer
 │   └── TasksStore.kt      the kanban on the phone, its clock and its sync
+├── home/
+│   └── HomeStore.kt       home.json: read once, written whole on a thread of its own
 ├── core/
 │   ├── Apps.kt            every launchable app, in every profile; icons off the main thread
 │   ├── Webs.kt            the sites kept on the phone, opened in Chrome
@@ -45,9 +47,12 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── DotMatrix.kt       a photo as LEDs (pure Kotlin)
 │   ├── DotRender.kt       decoding and drawing for the studio
 │   ├── Keys.kt            what a key does when no view takes it
+│   ├── Json.kt            JSON in plain Kotlin, for home.json and its tests
+│   ├── HomeGrid.kt        the home's grid: the desktop's Desk.js on columns
+│   ├── Home.kt            what home.json keeps: what's on, on which page, where, how big
 │   ├── Order.kt           putting things in order one place at a time
 │   ├── Pictures.kt        pictures from elsewhere, decoded no bigger than they are shown
-│   ├── Prefs.kt           everything NIHIL remembers
+│   ├── Prefs.kt           everything NIHIL remembers but the home
 │   ├── SyncGate.kt        one sync at a time, and the one asked for during it right after
 │   └── Torch.kt
 ├── ui/
@@ -125,6 +130,12 @@ tools/phone                pair, connect, and grant over adb
   two streams and HTTP/1.1 is written by hand on top (`deck/Wire.kt`), the trackpad's upgrade
   too. A channel is kept six seconds for the next request, and once Bluetooth has answered
   where the network didn't, it goes first for half a minute.
+- **The home** is kept in `files/home.json`, as the desktop keeps its widgets in
+  `widgets.json`: what's on, the page each is on, and its place and size for each class of
+  screen (the grid's columns, and whether the window is wider than tall). It's written whole
+  with `AtomicFile`, never half; a file that isn't JSON is kept aside as `home.json.bad` and
+  left until something good is written. The favourites came from the preferences the first
+  time, and stay there for the versions before.
 - **Sites** open with an app id each (`Browser.EXTRA_APPLICATION_ID`), so Chrome goes back to
   the tab it opened for that site instead of opening another.
 - **Search** strips accents (NFD), scores exact, prefix, start of a word, inside and

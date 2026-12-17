@@ -1,5 +1,10 @@
 # Changelog
 
+- The home screen keeps what's on it in a file of its own, `home.json`, written whole each
+  time and never half, where the favourites were a line among NIHIL's preferences. They move
+  there the first time, in their order, and stay in the preferences for a version before this
+  one; nothing changes to the eye. The grid the home will lay its pages on comes with it: the
+  desktop's own for its widgets, on columns.
 - With **Screen on in the deck**, the deck rests after a minute untouched: dimmed to a fifth,
   what it shows moved a point or two each time, round nine places, so that its brightest parts,
   the play key, the lit keys, the trackpad's dots, don't stay lit on the same pixels of an

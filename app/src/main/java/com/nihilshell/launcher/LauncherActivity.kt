@@ -41,6 +41,7 @@ import com.nihilshell.launcher.core.ActionHost
 import com.nihilshell.launcher.core.Actions
 import com.nihilshell.launcher.core.AppEntry
 import com.nihilshell.launcher.core.Entry
+import com.nihilshell.launcher.core.Home
 import com.nihilshell.launcher.core.Keys
 import com.nihilshell.launcher.core.DotMatrix
 import com.nihilshell.launcher.core.DotRender
@@ -50,6 +51,7 @@ import com.nihilshell.launcher.core.Torch
 import com.nihilshell.launcher.core.WebEntry
 import com.nihilshell.launcher.core.Webs
 import com.nihilshell.launcher.deck.Vector
+import com.nihilshell.launcher.home.HomeStore
 import com.nihilshell.launcher.system.Access
 import com.nihilshell.launcher.privileged.Commands
 import com.nihilshell.launcher.privileged.Privileged
@@ -89,6 +91,7 @@ class LauncherActivity :
     ActionHost,
     Glyph.Listener {
     private lateinit var prefs: Prefs
+    private lateinit var store: HomeStore
     private lateinit var root: RootLayout
     private lateinit var home: HomeView
     private lateinit var frame: FrameView
@@ -110,6 +113,7 @@ class LauncherActivity :
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs.get(this)
+        store = HomeStore.get(this)
         Apps.init(this)
         Torch.init(this)
         Glass.start(this) { if (::root.isInitialized) redraw(root) }
@@ -163,6 +167,7 @@ class LauncherActivity :
         Apps.listen(appsChanged)
         Webs.listen(websChanged)
         prefs.listen(prefsChanged)
+        store.listen(homeChanged)
         Torch.listen(torchChanged)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -241,6 +246,7 @@ class LauncherActivity :
         Apps.unlisten(appsChanged)
         Webs.unlisten(websChanged)
         prefs.unlisten(prefsChanged)
+        store.unlisten(homeChanged)
         Torch.unlisten(torchChanged)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             backCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
@@ -428,6 +434,8 @@ class LauncherActivity :
 
     private val websChanged: () -> Unit = { refreshApps() }
 
+    private val homeChanged: () -> Unit = { refreshApps() }
+
     private val torchChanged: (Boolean) -> Unit = { drawer.setContent(entries(), prefs.hidden, actions, prefs.iconStyle) }
 
     private val prefsChanged = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -438,7 +446,7 @@ class LauncherActivity :
                 refreshApps()
                 onUnread(Glyph.unread)
             }
-            Prefs.FAVORITES, Prefs.FAVORITE_ICONS, Prefs.HIDDEN -> refreshApps()
+            Prefs.FAVORITE_ICONS, Prefs.HIDDEN -> refreshApps()
             Prefs.WEBS -> {
                 refreshApps()
                 Webs.fetchIcons(this, prefs.webs)
@@ -453,9 +461,14 @@ class LauncherActivity :
     }
 
     private fun refreshApps() {
-        if (Apps.loaded && !prefs.favoritesChosen) prefs.favorites = defaultFavorites()
+        val list = Home.listFor(store.state, 0)
+        // A list never given its apps takes the defaults once, as soon as the apps are read.
+        if (list != null && Apps.loaded && !Home.chosen(store.state, list)) {
+            store.update { Home.setKeys(it, list, defaultFavorites()) }
+            return
+        }
         val webs = prefs.webs
-        val favorites = prefs.favorites.mapNotNull { key -> Apps.find(key) ?: webs.firstOrNull { it.key == key } }
+        val favorites = list?.let { Home.keys(store.state, it) }.orEmpty().mapNotNull { key -> Apps.find(key) ?: webs.firstOrNull { it.key == key } }
         home.setFavorites(favorites, prefs.favoriteIcons, prefs.iconStyle)
         drawer.setContent(entries(webs), prefs.hidden, actions, prefs.iconStyle)
     }
@@ -499,17 +512,23 @@ class LauncherActivity :
     }
 
     private fun homeItems(key: String): ArrayList<AppMenu.Item> {
-        val favorites = prefs.favorites
-        val index = favorites.indexOf(key)
+        val page = 0
+        val list = Home.listWith(store.state, key, page)
+        val keys = list?.let { Home.keys(store.state, it) }.orEmpty()
+        val index = keys.indexOf(key)
         val items = ArrayList<AppMenu.Item>()
-        if (index >= 0) {
-            items += AppMenu.Item(LineIcon.Shape.MINUS, getString(R.string.menu_remove_home)) { prefs.removeFavorite(key) }
-            if (index > 0) items += AppMenu.Item(LineIcon.Shape.UP, getString(R.string.menu_move_up)) { prefs.moveFavorite(key, -1) }
-            if (index < favorites.size - 1) {
-                items += AppMenu.Item(LineIcon.Shape.DOWN, getString(R.string.menu_move_down)) { prefs.moveFavorite(key, 1) }
+        if (list != null && index >= 0) {
+            items += AppMenu.Item(LineIcon.Shape.MINUS, getString(R.string.menu_remove_home)) {
+                store.update { Home.setKeys(it, list, Home.keys(it, list) - key) }
+            }
+            if (index > 0) items += AppMenu.Item(LineIcon.Shape.UP, getString(R.string.menu_move_up)) { store.update { Home.moveKey(it, list, key, -1) } }
+            if (index < keys.size - 1) {
+                items += AppMenu.Item(LineIcon.Shape.DOWN, getString(R.string.menu_move_down)) { store.update { Home.moveKey(it, list, key, 1) } }
             }
         } else {
-            items += AppMenu.Item(LineIcon.Shape.PLUS, getString(R.string.menu_add_home)) { prefs.addFavorite(key) }
+            items += AppMenu.Item(LineIcon.Shape.PLUS, getString(R.string.menu_add_home)) {
+                store.update { s -> Home.listOn(s, page).let { (t, to) -> Home.addKey(t, to, key) } }
+            }
         }
         return items
     }
@@ -517,9 +536,15 @@ class LauncherActivity :
     private fun showWebMenu(web: WebEntry, from: View) {
         val items = homeItems(web.key)
         items += AppMenu.Item(LineIcon.Shape.PENCIL, getString(R.string.web_edit)) {
-            WebDialog.show(this, web) { prefs.saveWeb(it, replacing = web.url) }
+            WebDialog.show(this, web) { edited ->
+                prefs.saveWeb(edited, replacing = web.url)
+                if (edited.key != web.key) store.update { Home.rename(it, web.key, edited.key) }
+            }
         }
-        items += AppMenu.Item(LineIcon.Shape.TRASH, getString(R.string.deck_remove), confirm = true) { prefs.removeWeb(web.url) }
+        items += AppMenu.Item(LineIcon.Shape.TRASH, getString(R.string.deck_remove), confirm = true) {
+            prefs.removeWeb(web.url)
+            store.update { Home.forget(it, web.key) }
+        }
         popup.show(anchor = from, title = web.label, items = items)
     }
 
@@ -538,7 +563,10 @@ class LauncherActivity :
         if (entry.key in prefs.hidden) {
             items += AppMenu.Item(LineIcon.Shape.CHECK, getString(R.string.menu_unhide)) { prefs.unhide(entry.key) }
         } else {
-            items += AppMenu.Item(LineIcon.Shape.HIDE, getString(R.string.menu_hide)) { prefs.hide(entry.key) }
+            items += AppMenu.Item(LineIcon.Shape.HIDE, getString(R.string.menu_hide)) {
+                prefs.hide(entry.key)
+                store.update { Home.forget(it, entry.key) }
+            }
         }
         val privileged = Privileged.canAct(entry.packageName, entry.isPersonal)
         val offer = if (privileged) Commands.offer(entry.system, entry.suspended, entry.packageName in prefs.paused) else Commands.Offer.NONE
@@ -645,7 +673,8 @@ class LauncherActivity :
     }
 
     override fun orderFavorites(keys: List<String>) {
-        prefs.favorites = keys + prefs.favorites.filter { it !in keys }
+        val list = Home.listFor(store.state, 0) ?: return
+        store.update { Home.setKeys(it, list, keys + Home.keys(it, list).filter { key -> key !in keys }) }
     }
 
     override fun closeMenu() = popup.dismiss()
