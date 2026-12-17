@@ -1,5 +1,8 @@
 # Changelog
 
+- With smoked glass on, the surfaces of Preferences, the deck and the tasks keep their line,
+  under the glint: with no wallpaper behind them there was no bevel to show where they end,
+  and the glint fades away from the light, so their bottom and right edges were gone.
 - Under the computer's name the deck says how it reaches it as it goes: when the computer stops
   answering with the deck open, two polls later it says so, and when it answers again, it
   says it is connected and how. It used to say what it heard when the deck opened until it

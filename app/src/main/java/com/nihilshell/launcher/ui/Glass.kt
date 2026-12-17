@@ -301,8 +301,8 @@ object Glass {
         )
     }
 
-    fun border(canvas: Canvas, box: RectF, radius: Float, width: Int, color: Int) {
-        if (width <= 0 || color == Nihil.LINE || (color ushr 24) == 0) return
+    fun border(canvas: Canvas, box: RectF, radius: Float, width: Int, color: Int, wallpaper: Boolean) {
+        if (!lined(width, color, wallpaper)) return
         edge.strokeWidth = width.toFloat()
         edge.color = color
         val inset = width / 2f
@@ -352,6 +352,14 @@ object Glass {
 private const val CAP = 0.09f * 255f
 
 /** A pixel of the wallpaper as the glass lets it through: times [keep], then no channel over 0.09. */
+/**
+ * Whether a surface's line is drawn over its glass: one that says something (focus, the one chosen, an
+ * error) always; the plain line only where no wallpaper is behind, as in Preferences, the deck and the
+ * tasks, which have no bevel to show where they end.
+ */
+internal fun lined(width: Int, color: Int, wallpaper: Boolean): Boolean =
+    width > 0 && (color ushr 24) != 0 && (color != Nihil.LINE || !wallpaper)
+
 internal fun throughGlass(color: Int, keep: Float): Int {
     val r = ((color shr 16) and 0xFF) * keep
     val g = ((color shr 8) and 0xFF) * keep
@@ -426,17 +434,18 @@ class GlassDrawable : GradientDrawable() {
         if ((tint ushr 24) == 0 && strokeWidth == 0) return
         box.set(bounds)
         val radius = min(cornerRadius, min(box.width(), box.height()) / 2f)
+        val wallpaper = Glass.seesWallpaper(view)
         if ((tint ushr 24) != 0) {
             shape.reset()
             shape.addRoundRect(box, radius, radius, Path.Direction.CW)
             Glass.paint(
                 canvas, view.context, shape, box, radius, tint, false,
-                at[0].toFloat(), at[1].toFloat(), false, Glass.seesWallpaper(view),
+                at[0].toFloat(), at[1].toFloat(), false, wallpaper,
             )
         } else {
             Glass.glint(canvas, view.context, box, radius, false)
         }
-        Glass.border(canvas, box, radius, strokeWidth, strokeColor)
+        Glass.border(canvas, box, radius, strokeWidth, strokeColor, wallpaper)
     }
 }
 

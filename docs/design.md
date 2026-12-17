@@ -38,7 +38,9 @@ the favourites' shade) goes under the `scrim`, black at 60%. The home's text has
 the shade is the whole `scrim` from the first favourite in sight down, or from the line said
 when there are none, so `ink` keeps 5.13:1 on it over any wallpaper, a white one too. With
 smoked glass on, what comes through is never brighter than 0.09 in any channel, so `muted`
-keeps 4.5:1 over the brightest dots.
+keeps 4.5:1 over the brightest dots. Over the wallpaper the glass's edges take the place of
+the `line`; where there is nothing behind (Preferences, the deck, the tasks) the `line` stays,
+under the glint, or the edges away from the light would be gone.
 
 The scales have names too. One pixel of the desktop is one dp here, text in sp: the same
 piece looks a little bigger in the hand than on a monitor, as a phone wants. What is touched is
