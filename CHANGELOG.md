@@ -1,5 +1,18 @@
 # Changelog
 
+- The home is arranged as the desktop's widgets are. Hold the card, or an app and move your
+  finger, or choose Arrange in the home's menu: over a scrim, each thing takes a border of ink
+  and, in its corner that faces the middle, the desktop's three dots. What you drag goes to the
+  nearest place free where you let it go; from its corner a list takes any shape and the card
+  grows wider or narrower; held at a side it goes to the page beside, and past the last to a
+  new one. An app goes from one list to another, on any page, or to a gap, where it makes a
+  list of its own. The cross takes away what's let go on it: the card until it's added again,
+  where it was; a list for good, and, with apps in it, only after a second tap on ✓, which
+  turns red and says "Again to delete". + adds the card or a new list, ✓, a tap on a gap or
+  Home keeps it all and closes up empty pages, back puts it all back, and leaving the home
+  keeps what was done but what needed that second tap. The keys of arranging stand clear of
+  the system's gestures. With a keyboard, Tab and the arrows go through it all and move and
+  size what's ringed; TalkBack has each step as an action, and says columns and page.
 - The home screen is made of pages that slide, as the deck's: the first is the home as it
   was, the card and the favourites where they always were, now laid out on the grid of the
   desktop's widgets, and under the pages, when there are two or more, a dot for each on a

@@ -51,6 +51,35 @@ class KeysTest {
     }
 
     @Test
+    fun arrangingTheKeysGoThroughMoveAndSize() {
+        fun k(code: Int, shift: Boolean = false, ctrl: Boolean = false, chosen: Boolean = true) = Keys.onArranging(code, shift, ctrl, chosen)
+        assertEquals(Keys.Edit.NEXT, k(KeyEvent.KEYCODE_TAB))
+        assertEquals(Keys.Edit.PREVIOUS, k(KeyEvent.KEYCODE_TAB, shift = true))
+        // Nothing chosen: the arrows go through what's there, as Tab does.
+        assertEquals(Keys.Edit.NEXT, k(KeyEvent.KEYCODE_DPAD_DOWN, chosen = false))
+        assertEquals(Keys.Edit.PREVIOUS, k(KeyEvent.KEYCODE_DPAD_LEFT, chosen = false))
+        // Chosen: they move it; with Shift they size it, with Ctrl they take it to the next page.
+        assertEquals(Keys.Edit.LEFT, k(KeyEvent.KEYCODE_DPAD_LEFT))
+        assertEquals(Keys.Edit.RIGHT, k(KeyEvent.KEYCODE_DPAD_RIGHT))
+        assertEquals(Keys.Edit.UP, k(KeyEvent.KEYCODE_DPAD_UP))
+        assertEquals(Keys.Edit.DOWN, k(KeyEvent.KEYCODE_DPAD_DOWN))
+        assertEquals(Keys.Edit.WIDER, k(KeyEvent.KEYCODE_DPAD_RIGHT, shift = true))
+        assertEquals(Keys.Edit.NARROWER, k(KeyEvent.KEYCODE_DPAD_LEFT, shift = true))
+        assertEquals(Keys.Edit.TALLER, k(KeyEvent.KEYCODE_DPAD_DOWN, shift = true))
+        assertEquals(Keys.Edit.SHORTER, k(KeyEvent.KEYCODE_DPAD_UP, shift = true))
+        assertEquals(Keys.Edit.PAGE_NEXT, k(KeyEvent.KEYCODE_DPAD_RIGHT, ctrl = true))
+        assertEquals(Keys.Edit.PAGE_PREVIOUS, k(KeyEvent.KEYCODE_DPAD_LEFT, ctrl = true, chosen = false))
+        assertEquals(Keys.Edit.PAGE_NEXT, k(KeyEvent.KEYCODE_PAGE_DOWN))
+        // Delete takes the chosen one away; Enter keeps, Esc puts back.
+        assertEquals(Keys.Edit.REMOVE, k(KeyEvent.KEYCODE_FORWARD_DEL))
+        assertEquals(Keys.Edit.REMOVE, k(KeyEvent.KEYCODE_DEL))
+        assertEquals(Keys.Edit.NOTHING, k(KeyEvent.KEYCODE_DEL, chosen = false))
+        assertEquals(Keys.Edit.APPLY, k(KeyEvent.KEYCODE_ENTER))
+        assertEquals(Keys.Edit.DISCARD, k(KeyEvent.KEYCODE_ESCAPE))
+        assertEquals(Keys.Edit.NOTHING, k(KeyEvent.KEYCODE_A))
+    }
+
+    @Test
     fun menuOnlyOnTheHomeScreen() {
         assertEquals(Keys.Does.MENU, Keys.onHome(KeyEvent.KEYCODE_MENU, 0, shortcut = false, drawerOpen = false))
         assertEquals(Keys.Does.NOTHING, Keys.onHome(KeyEvent.KEYCODE_MENU, 0, shortcut = false, drawerOpen = true))

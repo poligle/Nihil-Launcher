@@ -7,6 +7,32 @@
     <string name="alarm_next">Alarm %1$s</string>
     <string name="favorites_empty">No favourites</string>
     <string name="home_page">Page %1$d of %2$d</string>
+    <string name="home_arrange">Arrange</string>
+    <string name="home_add_widget">Add a widget</string>
+    <string name="home_widgets">Widgets</string>
+    <string name="home_done">Done</string>
+    <string name="home_remove">Remove</string>
+    <string name="home_delete">delete</string>
+    <string name="home_no_room">There\'s no room left on the home screen</string>
+    <string name="home_move_left">Move left</string>
+    <string name="home_move_right">Move right</string>
+    <string name="home_move_up">Move up</string>
+    <string name="home_move_down">Move down</string>
+    <string name="home_wider">Wider</string>
+    <string name="home_narrower">Narrower</string>
+    <string name="home_taller">Taller</string>
+    <string name="home_shorter">Shorter</string>
+    <string name="home_next_page">To the next page</string>
+    <string name="home_previous_page">To the previous page</string>
+    <string name="home_move_to">Move to…</string>
+    <string name="home_new_list">New list</string>
+    <string name="home_on_page">%1$s, page %2$d</string>
+    <plurals name="home_columns">
+        <item quantity="one">%d column</item>
+        <item quantity="other">%d columns</item>
+    </plurals>
+    <string name="widget_clock">Clock</string>
+    <string name="widget_apps">Apps</string>
 
     <string name="drawer_open">All apps</string>
     <string name="search_hint">Search</string>

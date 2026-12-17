@@ -2,6 +2,7 @@ package com.nihilshell.launcher.home
 
 import android.content.Context
 import android.graphics.Paint
+import android.graphics.Rect
 import android.text.format.DateFormat
 import android.util.TypedValue
 import android.view.Gravity
@@ -111,6 +112,10 @@ class ClockWidget(context: Context, name: String, private val host: Host) : Widg
         view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         return view.measuredHeight
     }
+
+    override val node: View get() = card
+
+    override fun outline(out: Rect) = out.set(card.left, card.top, card.right, card.bottom)
 
     override fun solidAt(x: Float, y: Float): Boolean =
         x >= card.left && x < card.right && y >= card.top && y < card.bottom

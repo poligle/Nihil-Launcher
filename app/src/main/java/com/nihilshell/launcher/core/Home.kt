@@ -387,6 +387,11 @@ object Home {
             now = now.copy(size = now.size + (name to (now.size[name].orEmpty() + (cls to size))))
         }
 
+        /** The places and sizes a page found for those with none in its class, kept with the rest. */
+        fun settle(names: Collection<String>, placed: State) {
+            now = settle(now, names, placed)
+        }
+
         /** One more: of a kind there can be several of, under the first free name; of the rest, the one there is, back on. */
         fun add(kind: String, page: Int, cls: Int, box: Box, height: Int, size: Size, opts: Map<String, Any> = emptyMap()): String {
             val name = if (kind in SEVERAL) freeName(kind, now.on, doomed + from.on) else kind
@@ -442,6 +447,28 @@ object Home {
 
         /** What would be lost if it were kept now: those taken away with something in them (a list emptied first loses nothing). */
         fun lost(): List<String> = losing.filter { it !in now.on }
+
+        /** Whether taking [name] away now would lose something: a note with text, a photo, a list with apps, an Android widget. */
+        fun loses(name: String): Boolean = several(name) && holds(now, name)
+
+        /**
+         * Those that would be lost put back as they were, on their page and in their places, with what they held: what
+         * stopping keeps, as the second tap they asked for never came.
+         */
+        fun spare() {
+            for (name in lost()) {
+                now = now.copy(
+                    on = now.on + name,
+                    page = now.page + (name to (from.page[name] ?: 0)),
+                    at = from.at[name]?.let { now.at + (name to it) } ?: now.at,
+                    size = from.size[name]?.let { now.size + (name to it) } ?: now.size,
+                    opts = from.opts[name]?.let { now.opts + (name to it) } ?: now.opts,
+                )
+                doomed -= name
+                (from.opts[name]?.get("id") as? Long)?.toInt()?.let { doomedIds -= it }
+            }
+            losing.clear()
+        }
 
         private fun holds(s: State, name: String): Boolean = when (kindOf(name)) {
             "note" -> (s.opts[name]?.get("text") as? String).orEmpty().isNotBlank()

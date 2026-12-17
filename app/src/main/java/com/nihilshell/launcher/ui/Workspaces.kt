@@ -235,9 +235,22 @@ class PageDots(context: Context, names: List<String>, vertical: Boolean, private
         }
     }
 
+    /** The last dot drawn hollow: a page not made yet, there while something waits to be dropped on it. */
+    fun hollow(last: Boolean) {
+        pills.forEachIndexed { i, pill -> pill.hollow = last && i == pills.size - 1 }
+    }
+
     private class Pill(context: Context, private val vertical: Boolean) : Drawable() {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val dot = context.dp(6f)
+        private val ring = context.dp(1f)
+
+        var hollow = false
+            set(value) {
+                if (field == value) return
+                field = value
+                invalidateSelf()
+            }
         private val long = context.dp(24f)
         private var drawn = 0f
         private var animator: ValueAnimator? = null
@@ -269,8 +282,11 @@ class PageDots(context: Context, names: List<String>, vertical: Boolean, private
             val h = if (vertical) along else dot
             val x = bounds.exactCenterX()
             val y = bounds.exactCenterY()
-            paint.color = blend(Nihil.OFF, Nihil.INK, drawn)
-            canvas.drawRoundRect(x - w / 2, y - h / 2, x + w / 2, y + h / 2, dot / 2, dot / 2, paint)
+            paint.color = blend(if (hollow) Nihil.DIM else Nihil.OFF, Nihil.INK, drawn)
+            paint.style = if (hollow) Paint.Style.STROKE else Paint.Style.FILL
+            paint.strokeWidth = ring
+            val inset = if (hollow) ring / 2 else 0f
+            canvas.drawRoundRect(x - w / 2 + inset, y - h / 2 + inset, x + w / 2 - inset, y + h / 2 - inset, dot / 2, dot / 2, paint)
         }
 
         override fun setAlpha(alpha: Int) = Unit

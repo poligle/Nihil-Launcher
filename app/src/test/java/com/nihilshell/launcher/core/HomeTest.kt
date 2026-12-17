@@ -295,6 +295,47 @@ class HomeTest {
     }
 
     @Test
+    fun stoppedWhileArrangingKeepsAllButWhatAskedForASecondTap() {
+        val s = Home.State(
+            on = listOf("clock", "apps", "note", "note-2", "photo"),
+            page = mapOf("clock" to 0, "apps" to 0, "note" to 1, "note-2" to 1, "photo" to 1),
+            at = mapOf("note" to mapOf(4 to Place(0, 0, Edge.TOP))),
+            size = mapOf("note" to mapOf(4 to Size(2, 176))),
+            opts = mapOf("note" to mapOf("text" to "milk"), "note-2" to mapOf("text" to ""), "photo" to mapOf("v" to 1L), "apps" to mapOf("keys" to listOf("a"))),
+        )
+        val a = Home.Arranging(s)
+        assertTrue(a.loses("note") && a.loses("photo") && a.loses("apps"))
+        assertFalse(a.loses("note-2") || a.loses("clock"))
+        a.move("clock", 1, 4, Box(2, 200, 2, 232), 819)
+        a.remove("note")
+        a.remove("note-2")
+        a.remove("photo")
+        a.spare()
+        assertTrue(a.lost().isEmpty())
+        val kept = a.keep()
+        // What was moved stays moved; the note and the photo come back as they were; the empty note goes.
+        assertEquals(1, kept.state.page["clock"])
+        assertEquals(listOf("clock", "apps", "note", "photo"), kept.state.on)
+        assertEquals(mapOf("text" to "milk"), kept.state.opts["note"])
+        assertEquals(Place(0, 0, Edge.TOP), kept.state.at.getValue("note").getValue(4))
+        assertEquals(Size(2, 176), kept.state.size.getValue("note").getValue(4))
+        assertTrue(kept.remove.isEmpty())
+        assertNull(kept.state.opts["note-2"])
+    }
+
+    @Test
+    fun aPageSettledWhileArrangingIsKeptWithIt() {
+        val d = desk(412f, 915f)
+        val s = Home.migrate(emptyList())
+        val a = Home.Arranging(s)
+        val placed = Home.place(a.now, 0, d, wide = false, needs)
+        a.settle(listOf("clock", "apps"), placed.state)
+        assertEquals(placed.state.at, a.keep().state.at)
+        // Undone, as it was: the places are found again next time.
+        assertEquals(s, a.undo().state)
+    }
+
+    @Test
     fun whatWasPutInWhileArrangingGoesIfUndone() {
         val d = desk(412f, 915f)
         val s = Home.place(Home.migrate(emptyList()), 0, d, false, needs).state

@@ -8,8 +8,9 @@
 | Swipe down         | The notification shade                                     |
 | Swipe sideways     | The next or the previous page, when there are two or more  |
 | Double tap         | Locks the phone (optional)                                 |
-| Hold empty space   | NIHIL wallpaper, Add a site, NIHIL preferences                 |
-| Hold an app        | Its shortcuts, add to home, move, hide, app info, uninstall; with Shizuku, pause (not the system's apps) or resume (what NIHIL paused), and force stop; on the home screen, move it to put the favourites in order |
+| Hold empty space   | Arrange, Add a widget, NIHIL wallpaper, Add a site, NIHIL preferences |
+| Hold the card      | Arranges the home, with the card in your finger            |
+| Hold an app        | Its shortcuts, add to home, move, hide, app info, uninstall; with Shizuku, pause (not the system's apps) or resume (what NIHIL paused), and force stop; on the home screen, move your finger and it goes with it, to arrange the home |
 | Hold a site        | Add to home, move, edit it with the pencil, remove         |
 | Home button        | Closes the drawer or a menu; on the home screen, the first page |
 
@@ -20,22 +21,50 @@ the computer. One Digital Wellbeing paused is resumed there.
 
 In the drawer, a downward drag closes it when the list is at the top; back does the same.
 
+## Arranging the home
+
+As the desktop's widgets: nothing is kept until you're done. Over a scrim, each thing has a
+border of ink and, in the corner that faces the middle, three dots.
+
+| Arranging          | Does                                                       |
+|--------------------|------------------------------------------------------------|
+| Drag a card or a list | Takes it to the nearest place free where you let it go  |
+| Drag an app        | To another list, on this page or another; to a gap, where it makes a list of its own |
+| Drag the three dots | Makes it bigger or smaller: lists any shape, the card only wider or narrower; pulled as far as it goes, a list reaches to the next thing |
+| Hold at a side     | The page beside, and past the last a new one               |
+| Let go on the cross | The card goes until it's added again, in its place; a list goes for good |
+| +                  | Adds a card or a list where the page has room, or on a new page |
+| ✓, a tap on a gap, Home | Keeps it all; empty pages go                          |
+| Back               | Puts it all back as it was                                 |
+
+Taking away a list with apps in it takes a second tap on ✓: it turns red and says "Again to
+delete". If the home is left while it's being arranged, what was done is kept, but such a list
+comes back.
+
 ## Without gestures
 
 | Key                  | Does                                                                   |
 |----------------------|------------------------------------------------------------------------|
 | A letter or a number | On the home screen, opens the drawer with it in the search             |
 | Search, All apps     | Open the drawer                                                        |
-| Menu                 | NIHIL wallpaper, Add a site, NIHIL preferences                             |
+| Menu                 | Arrange, Add a widget, NIHIL wallpaper, Add a site, NIHIL preferences     |
 | Esc                  | Closes the drawer, a menu or a sheet, and leaves a page (in the deck, full screen first) |
 | Page Up, Page Down, Ctrl and an arrow | The previous or the next page of the home screen      |
 | Arrows, Tab, Enter   | Go through what can be used, ringed in ink, and use it                 |
+
+Arranging, Tab and the arrows go through what's on the page; with one ringed, the arrows move
+it, Shift and an arrow make it wider, narrower, taller or shorter, Ctrl and an arrow take it to
+the page beside, Delete takes it away, Enter keeps it all and Esc puts it all back.
 
 With a keyboard attached, the one on the screen stays away.
 
 With TalkBack or Switch Access, **All apps** waits at the bottom of the home screen and opens
 the drawer. Its actions, and the clock card's, reach what the swipe and holding the home
-screen do: Search, Computer, Tasks, NIHIL wallpaper, Add a site and NIHIL preferences.
+screen do: Arrange, Add a widget, Search, Computer, Tasks, NIHIL wallpaper, Add a site and
+NIHIL preferences. Each list has Arrange too. Arranging, each thing has its own: move it left,
+right, up or down, make it wider, narrower, taller or shorter, take it to the next or the
+previous page, or remove it, and TalkBack says how many columns it takes and on which page; an
+app in a list can be moved to another list, or to a new one.
 
 Two things need sight: the deck's trackpad, and pairing by the QR. Pairing can go without the
 camera, by pasting the computer's invitation ([the deck](deck.md)).

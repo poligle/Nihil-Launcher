@@ -5,6 +5,33 @@
     <string name="alarm_next">Alarma %1$s</string>
     <string name="favorites_empty">Sin favoritos</string>
     <string name="home_page">Página %1$d de %2$d</string>
+    <string name="home_arrange">Colocar</string>
+    <string name="home_add_widget">Añadir un widget</string>
+    <string name="home_widgets">Widgets</string>
+    <string name="home_done">Listo</string>
+    <string name="home_remove">Quitar</string>
+    <string name="home_delete">borrar</string>
+    <string name="home_no_room">No queda sitio en el inicio</string>
+    <string name="home_move_left">Mover a la izquierda</string>
+    <string name="home_move_right">Mover a la derecha</string>
+    <string name="home_move_up">Mover arriba</string>
+    <string name="home_move_down">Mover abajo</string>
+    <string name="home_wider">Más ancho</string>
+    <string name="home_narrower">Más estrecho</string>
+    <string name="home_taller">Más alto</string>
+    <string name="home_shorter">Más bajo</string>
+    <string name="home_next_page">A la página siguiente</string>
+    <string name="home_previous_page">A la página anterior</string>
+    <string name="home_move_to">Mover a…</string>
+    <string name="home_new_list">Lista nueva</string>
+    <string name="home_on_page">%1$s, página %2$d</string>
+    <plurals name="home_columns">
+        <item quantity="one">%d columna</item>
+        <item quantity="many">%d columnas</item>
+        <item quantity="other">%d columnas</item>
+    </plurals>
+    <string name="widget_clock">Reloj</string>
+    <string name="widget_apps">Apps</string>
 
     <string name="drawer_open">Todas las apps</string>
     <string name="search_hint">Buscar</string>

@@ -6,6 +6,8 @@ import android.graphics.ComposeShader
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.PorterDuff
+import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Shader
 import android.view.View
 import android.view.ViewGroup
@@ -29,6 +31,11 @@ class HomePage(context: Context, private val home: Pages) : ViewGroup(context) {
         fun widget(name: String): Widget?
         val edges: IntArray
         val shaded: Boolean
+
+        /** Being arranged: borders, corners, and the one the keyboard has; the one in the finger isn't drawn. */
+        val arranging: Boolean
+        val lifted: String?
+        val chosen: String?
         /** The places and sizes [placed] found for [names], where they had none in this class, to keep. */
         fun settle(names: Collection<String>, placed: Home.State)
     }
@@ -138,12 +145,67 @@ class HomePage(context: Context, private val home: Pages) : ViewGroup(context) {
     /** The box a widget was laid in, in this page's pixels: left, top, right, bottom. */
     fun boxOf(name: String): IntArray? = boxes[name]
 
+    /** The class of this window, "4" to "8w". */
+    val cls: Int get() = desk?.let { Home.classOf(it, wide) } ?: 4
+
+    /** The edge [name] is kept by here: its corner is the one facing the middle, and it grows away from that edge. */
+    fun edgeOf(name: String): HomeGrid.Edge = home.state.at[name]?.get(cls)?.edge ?: HomeGrid.Edge.TOP
+
+    /** How tall one that follows its content is at [w] columns here, in dp. */
+    fun tall(name: String, w: Int): Int = needs.tall(name, w)
+
+    /** Where the corner that resizes [name] is, in this page's pixels: its 48 dp square. */
+    fun corner(widget: Widget, out: Rect) {
+        widget.outline(out)
+        out.offset(widget.view.left, widget.view.top)
+        val touch = context.dp(Nihil.TOUCH)
+        if (edgeOf(widget.name) == HomeGrid.Edge.BOTTOM) out.set(out.right - touch, out.top, out.right, out.top + touch) else out.set(out.right - touch, out.bottom - touch, out.right, out.bottom)
+    }
+
     private val scrim = Paint()
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Nihil.INK
+    }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Nihil.INK }
+    private val box = Rect()
+    private val oval = RectF()
 
     // Behind each list, the scrim from its first row down, fading in above it and, beside a card, from the side.
     override fun dispatchDraw(canvas: Canvas) {
         if (home.shaded) for (widget in shown) if (widget is AppsWidget) shade(canvas, widget)
         super.dispatchDraw(canvas)
+        if (home.arranging) for (widget in shown) if (widget.name != home.lifted) marks(canvas, widget)
+    }
+
+    // Arranged, as the desktop's: a border of ink round each, the three dots of its corner, the keyboard's ring.
+    private fun marks(canvas: Canvas, widget: Widget) {
+        if (widget.view.visibility != View.VISIBLE || widget.view.width == 0) return
+        widget.outline(box)
+        box.offset(widget.view.left, widget.view.top)
+        val radius = context.dp(Nihil.Radius.DRAWER)
+        val stroke = context.dp(1f)
+        line.strokeWidth = stroke
+        oval.set(box)
+        oval.inset(stroke / 2, stroke / 2)
+        canvas.drawRoundRect(oval, radius, radius, line)
+        val dotR = context.dp(1.5f)
+        val near = context.dp(9.5f)
+        val far = context.dp(15.5f)
+        val x = box.right - near
+        val bottom = edgeOf(widget.name) == HomeGrid.Edge.BOTTOM
+        val y = if (bottom) box.top + near else box.bottom - near
+        val y2 = if (bottom) box.top + far else box.bottom - far
+        canvas.drawCircle(x, y, dotR, dot)
+        canvas.drawCircle(box.right - far, y, dotR, dot)
+        canvas.drawCircle(x, y2, dotR, dot)
+        if (widget.name == home.chosen) {
+            val gap = context.dp(4f)
+            line.strokeWidth = context.dp(2f)
+            oval.set(box)
+            oval.inset(-gap, -gap)
+            canvas.drawRoundRect(oval, radius + gap, radius + gap, line)
+        }
     }
 
     private fun shade(canvas: Canvas, list: AppsWidget) {

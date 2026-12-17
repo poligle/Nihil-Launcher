@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.VelocityTracker
+import android.view.View
 import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import kotlin.math.abs
@@ -19,6 +20,9 @@ class RootLayout(context: Context, private val listener: Listener) : FrameLayout
         fun onSwipeDown()
         fun onDoubleTap()
         fun onLongPress(x: Float, y: Float)
+
+        /** A long press on a widget of the home: [name], at the raw point. */
+        fun onHold(name: String, rawX: Float, rawY: Float)
     }
 
     private val config = ViewConfiguration.get(context)
@@ -36,27 +40,68 @@ class RootLayout(context: Context, private val listener: Listener) : FrameLayout
         override fun onDown(e: MotionEvent) = true
 
         override fun onDoubleTap(e: MotionEvent): Boolean {
-            listener.onDoubleTap()
+            if (ground) listener.onDoubleTap()
             return true
         }
 
         override fun onLongPress(e: MotionEvent) {
-            if (!dragging && !spent) listener.onLongPress(e.x, e.y)
+            if (dragging || spent) return
+            val name = held
+            if (name != null) listener.onHold(name, e.rawX, e.rawY) else listener.onLongPress(e.x, e.y)
         }
     })
 
     val flingVelocity: Float get() = fling
 
     var backgroundAt: ((Float, Float) -> Boolean)? = null
+
+    /** The widget a long press at the raw point would lift, if any. */
+    var widgetAt: ((Float, Float) -> String?)? = null
     private var ground = false
+    private var held: String? = null
+
+    /** While the home is arranged: no drawer, no shade, no menu; what's over it takes every touch. */
+    var holding = false
+        set(value) {
+            field = value
+            if (value) dragging = false
+        }
+
+    private var capture: View? = null
+    private var handing = false
+
+    /** The rest of the touch going on now goes to [to], as if it had begun there; what had it is cancelled. */
+    fun handOver(to: View) {
+        capture = to
+        handing = true
+    }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        if (ev.actionMasked == MotionEvent.ACTION_DOWN) ground = backgroundAt?.invoke(ev.rawX, ev.rawY) == true
-        if (ground && listener.progress <= 0.001f && !dragging && !spent) detector.onTouchEvent(ev)
+        capture?.let { to ->
+            if (handing) {
+                handing = false
+                val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
+                detector.onTouchEvent(cancel)
+                super.dispatchTouchEvent(cancel)
+                cancel.recycle()
+            }
+            val local = MotionEvent.obtain(ev)
+            local.offsetLocation(-to.left.toFloat(), -to.top.toFloat())
+            to.dispatchTouchEvent(local)
+            local.recycle()
+            if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) capture = null
+            return true
+        }
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            ground = backgroundAt?.invoke(ev.rawX, ev.rawY) == true
+            held = if (ground) null else widgetAt?.invoke(ev.rawX, ev.rawY)
+        }
+        if ((ground || held != null) && !holding && listener.progress <= 0.001f && !dragging && !spent) detector.onTouchEvent(ev)
         return super.dispatchTouchEvent(ev)
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        if (holding) return false
         track(ev)
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -73,6 +118,7 @@ class RootLayout(context: Context, private val listener: Listener) : FrameLayout
     }
 
     override fun onTouchEvent(ev: MotionEvent): Boolean {
+        if (holding) return false
         track(ev)
         val onHome = listener.progress <= 0.001f
         if (onHome && !dragging && !spent && backgroundAt == null) detector.onTouchEvent(ev)

@@ -31,7 +31,9 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── Widget.kt          one thing on the home screen, and the kinds there are
 │   ├── HomePage.kt        a page: each thing in the box the grid gives it, scrolling if they don't fit
 │   ├── ClockWidget.kt     the card
-│   └── AppsWidget.kt      a list of apps and sites, the favourites
+│   ├── AppsWidget.kt      a list of apps and sites, the favourites
+│   ├── Arrange.kt         arranging, as the desktop's widgets: drag, corner, cross, sides, keys, TalkBack
+│   └── Catalog.kt         what + can put on the home
 ├── core/
 │   ├── Apps.kt            every launchable app, in every profile; icons off the main thread
 │   ├── Webs.kt            the sites kept on the phone, opened in Chrome

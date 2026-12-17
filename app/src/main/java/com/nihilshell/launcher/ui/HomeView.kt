@@ -44,7 +44,27 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context),
     override var state: Home.State = Home.State()
         private set
     override val edges = IntArray(4)
-    override val shaded: Boolean get() = !dim
+    override val shaded: Boolean get() = !dim && !arranging
+    override var arranging = false
+        private set
+    override var lifted: String? = null
+        set(value) {
+            if (field == value) return
+            field?.let { made[it]?.view?.visibility = View.VISIBLE }
+            field = value
+            value?.let { made[it]?.view?.visibility = View.INVISIBLE }
+            for (p in pages) p.page.invalidate()
+        }
+    override var chosen: String? = null
+        set(value) {
+            field = value
+            for (p in pages) p.page.invalidate()
+        }
+
+    /** While arranging, what TalkBack can do with each one; outside, Arrange takes it there. */
+    var editActions: ((Widget) -> AccessibilityDelegate)? = null
+    var onArrange: (() -> Unit)? = null
+    private var extra = false
 
     private var entries: (String) -> Entry? = { null }
     private var icons = true
@@ -70,6 +90,17 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context),
 
     fun show(index: Int, animate: Boolean = moving) = pager.show(index, animate)
 
+    /** The page [index], laid out, if it is there. */
+    fun pageAt(index: Int): HomePage? = pages.getOrNull(index)?.page
+
+    val current: HomePage? get() = pageAt(pager.page)
+
+    /** The pages slid by the finger while arranging, where the pager can't see it. */
+    val slider: Workspaces get() = pager
+
+    /** The page [index] scrolled by the finger while arranging. */
+    fun scrollOf(index: Int): HomePage.Scroll? = pages.getOrNull(index)
+
     override fun widget(name: String): Widget? {
         made[name]?.let { return it }
         return Kinds.make(context, name, host)?.also { w ->
@@ -78,23 +109,91 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context),
                 is ClockWidget -> clocked(w)
                 is AppsWidget -> w.set(Home.keys(state, name).mapNotNull(entries), icons, style)
             }
+            w.arranging(arranging)
+            decorate(w)
         }
+    }
+
+    // What TalkBack can do with it: arrange the home, or, arranging, move it, size it and take it away.
+    private fun decorate(w: Widget) {
+        val edit = editActions
+        w.node.accessibilityDelegate = when {
+            arranging && edit != null -> edit(w)
+            w is ClockWidget -> Reach(null, reachActions)
+            else -> Reach(null, listOf(R.string.home_arrange to { onArrange?.invoke() ?: Unit }))
+        }
+    }
+
+    /** Arranging begins or ends: the scrim over the wallpaper, the borders, each widget still under the finger. */
+    fun arranging(on: Boolean) {
+        if (arranging == on) return
+        arranging = on
+        if (!on) {
+            lifted = null
+            chosen = null
+        }
+        for (w in made.values) {
+            w.arranging(on)
+            decorate(w)
+        }
+        invalidate()
+        for (p in pages) p.page.invalidate()
+    }
+
+    /** While arranging, the dots stand in the middle of the row of keys, [fromFoot] pixels over the bottom. */
+    fun dotsAt(fromFoot: Int?) {
+        val lp = bar.layoutParams as LayoutParams
+        lp.bottomMargin = (fromFoot ?: (edges[3] + context.dp(FOOT / 2))) - context.dp(Nihil.TOUCH) / 2
+        bar.layoutParams = lp
+    }
+
+    /** The dots give way to the cross while something is in the finger. */
+    fun dotsShown(on: Boolean) {
+        bar.alpha = if (on) 1f else 0f
+        bar.isEnabled = on
+    }
+
+    /** The page whose dot is at the raw point, if the dots are there. */
+    fun dotAt(rawX: Float, rawY: Float): Int? {
+        if (!bar.isShown || bar.alpha == 0f) return null
+        val row = bar.getChildAt(0) as? android.view.ViewGroup ?: return null
+        for (i in 0 until row.childCount) if (local(row.getChildAt(i), rawX, rawY) != null) return i
+        return null
+    }
+
+    /** The widget on the page in sight a long press at the raw point lifts, if any. */
+    fun liftAt(rawX: Float, rawY: Float): String? {
+        val scroll = pages.getOrNull(pager.page) ?: return null
+        for (w in scroll.page.widgets) {
+            val at = local(w.view, rawX, rawY) ?: continue
+            if (w.holds(at[0], at[1])) return w.name
+        }
+        return null
     }
 
     override fun settle(names: Collection<String>, placed: Home.State) = host.settle(names, placed)
 
     /** What the home holds now, with how to find each key's app or site, and how its lists draw them. */
-    fun setHome(state: Home.State, entries: (String) -> Entry?, icons: Boolean, style: IconStyle) {
+    fun setHome(state: Home.State, entries: (String) -> Entry?, icons: Boolean, style: IconStyle, extra: Boolean = false) {
         this.state = state
+        this.extra = extra
         this.entries = entries
         this.icons = icons
         this.style = style
         // Gone from the home: its widget goes, and is made again if it comes back.
-        for (name in made.keys.toList()) if (name !in state.on) made.remove(name)?.let { it.onHidden() }
+        for (name in made.keys.toList()) {
+            if (name !in state.on) {
+                made.remove(name)?.let {
+                    it.onHidden()
+                    it.view.visibility = View.VISIBLE
+                }
+            }
+        }
         for (name in state.on) widget(name)
         for ((name, w) in made) if (w is AppsWidget) w.set(Home.keys(state, name).mapNotNull(entries), icons, style)
         val shown = state.copy(on = state.on.filter { made.containsKey(it) })
-        val n = Home.pages(shown)
+        // While arranging, a page past the last, made when something waits at the edge to go there.
+        val n = Home.pages(shown) + if (extra) 1 else 0
         while (pages.size < n) {
             val page = HomePage.Scroll(context, HomePage(context, this))
             pages += page
@@ -106,7 +205,7 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context),
             scroll.page.show(shown.on.filter { (shown.page[it] ?: 0) == i }.mapNotNull { made[it] })
             scroll.accessibilityPaneTitle = if (n > 1) context.getString(R.string.home_page, i + 1, n) else null
         }
-        bar.pages(n, pager.page.coerceAtMost(n - 1))
+        bar.pages(n, pager.page.coerceAtMost(n - 1), extra)
         if (pager.page > n - 1) pager.show(n - 1, animate = false)
         paged(pager.page)
         pager.requestLayout()
@@ -148,12 +247,12 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context),
     fun reach(openDrawer: () -> Unit, actions: List<Pair<Int, () -> Unit>>) {
         reachActions = actions
         opener.accessibilityDelegate = Reach(openDrawer, actions)
-        for (w in made.values) if (w is ClockWidget) clocked(w)
+        for (w in made.values) decorate(w)
     }
 
     private fun clocked(w: ClockWidget) {
         w.card.isScreenReaderFocusable = true
-        w.card.accessibilityDelegate = Reach(null, reachActions)
+        decorate(w)
         if (time) w.updateClock(animate = false)
         battery?.let { (level, charging) -> w.updateBattery(level, charging) }
         w.updateAlarm(alarm)
@@ -245,7 +344,7 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context),
     }
 
     override fun onDraw(canvas: Canvas) {
-        if (dim) canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), scrim)
+        if (dim || arranging) canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), scrim)
     }
 
     /** The pages' dots on a capsule of the frame's black, so they show over any wallpaper. */
@@ -259,7 +358,7 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context),
             visibility = View.GONE
         }
 
-        fun pages(count: Int, current: Int) {
+        fun pages(count: Int, current: Int, extra: Boolean) {
             if (count != n) {
                 n = count
                 dots?.let { removeView(it) }
@@ -269,6 +368,7 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context),
                     vertical = false,
                 ) { pick(it) }.also { addView(it, lp(WRAP, MATCH)) }
             }
+            dots?.hollow(extra)
             visibility = if (count < 2) View.GONE else View.VISIBLE
             select(current)
         }

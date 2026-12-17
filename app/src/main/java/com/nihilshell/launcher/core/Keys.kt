@@ -23,6 +23,40 @@ object Keys {
         else -> Does.NOTHING
     }
 
+    /** What a key does while the home is arranged, as Enter and Esc do on the desktop. */
+    enum class Edit { NOTHING, NEXT, PREVIOUS, LEFT, RIGHT, UP, DOWN, WIDER, NARROWER, TALLER, SHORTER, PAGE_PREVIOUS, PAGE_NEXT, REMOVE, APPLY, DISCARD }
+
+    /**
+     * Arranging: Tab goes through what's on the page, and so do the arrows until one is chosen; then the
+     * arrows move it, with Shift they size it, with Ctrl they take it to the page beside. Delete takes it
+     * away, Enter keeps all of it and Esc puts back what was.
+     */
+    fun onArranging(keyCode: Int, shift: Boolean, ctrl: Boolean, chosen: Boolean): Edit = when (keyCode) {
+        KeyEvent.KEYCODE_TAB -> if (shift) Edit.PREVIOUS else Edit.NEXT
+        KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> Edit.APPLY
+        KeyEvent.KEYCODE_ESCAPE -> Edit.DISCARD
+        KeyEvent.KEYCODE_DEL, KeyEvent.KEYCODE_FORWARD_DEL -> if (chosen) Edit.REMOVE else Edit.NOTHING
+        KeyEvent.KEYCODE_PAGE_UP -> Edit.PAGE_PREVIOUS
+        KeyEvent.KEYCODE_PAGE_DOWN -> Edit.PAGE_NEXT
+        KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
+            val forward = keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || keyCode == KeyEvent.KEYCODE_DPAD_DOWN
+            val across = keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+            when {
+                ctrl && across -> if (forward) Edit.PAGE_NEXT else Edit.PAGE_PREVIOUS
+                !chosen -> if (forward) Edit.NEXT else Edit.PREVIOUS
+                shift && across -> if (forward) Edit.WIDER else Edit.NARROWER
+                shift -> if (forward) Edit.TALLER else Edit.SHORTER
+                else -> when (keyCode) {
+                    KeyEvent.KEYCODE_DPAD_LEFT -> Edit.LEFT
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> Edit.RIGHT
+                    KeyEvent.KEYCODE_DPAD_UP -> Edit.UP
+                    else -> Edit.DOWN
+                }
+            }
+        }
+        else -> Edit.NOTHING
+    }
+
     fun printable(char: Int): Boolean =
         char > 0 && !Character.isWhitespace(char) && !Character.isISOControl(char) && Character.getType(char) != Character.PRIVATE_USE.toInt()
 }

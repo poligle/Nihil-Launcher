@@ -13,6 +13,11 @@
   always were, laid out on the grid of the desktop's widgets; the other pages slide in from
   the side, as the deck's. Under them, with two or more, a dot for each on a piece of the
   frame, the one in sight drawn long, as the desktop's workspaces.
+- **Arranged as the desktop's widgets.** Hold the card, or an app and move it, or choose
+  Arrange: everything takes a border of ink, goes where you drag it, grows from its corner and
+  goes on the cross, and an app goes from one list to another or makes a list of its own. Hold
+  it at a side for the next page, or a new one. Nothing is kept until ✓, and back puts it all
+  back. [More](reference.md#arranging-the-home).
 - **The light on the edge.** With notification access, the desktop's light runs once round the
   frame for every notification, twice and in red for a call or an alarm, and climbs from the
   bottom when the charger goes in. With the accessibility service, round the screen's own

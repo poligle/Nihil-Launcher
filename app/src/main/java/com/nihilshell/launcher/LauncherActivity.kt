@@ -51,7 +51,11 @@ import com.nihilshell.launcher.core.Torch
 import com.nihilshell.launcher.core.WebEntry
 import com.nihilshell.launcher.core.Webs
 import com.nihilshell.launcher.deck.Vector
+import com.nihilshell.launcher.home.AppsWidget
+import com.nihilshell.launcher.home.Arrange
+import com.nihilshell.launcher.home.Catalog
 import com.nihilshell.launcher.home.HomeStore
+import com.nihilshell.launcher.home.Kinds
 import com.nihilshell.launcher.system.Access
 import com.nihilshell.launcher.privileged.Commands
 import com.nihilshell.launcher.privileged.Privileged
@@ -89,11 +93,13 @@ class LauncherActivity :
     DrawerView.Host,
     RootLayout.Listener,
     ActionHost,
+    Arrange.Host,
     Glyph.Listener {
     private lateinit var prefs: Prefs
     private lateinit var store: HomeStore
     private lateinit var root: RootLayout
     private lateinit var home: HomeView
+    private lateinit var arrange: Arrange
     private lateinit var frame: FrameView
     private lateinit var drawer: DrawerView
     private lateinit var noticeView: Notice
@@ -126,12 +132,14 @@ class LauncherActivity :
 
         popup = AppMenu(this)
         home = HomeView(this, this)
+        arrange = Arrange(this, home, this)
         frame = FrameView(this)
         drawer = DrawerView(this, this)
         noticeView = Notice(this)
         root = RootLayout(this, this).apply {
             addView(home, lp(MATCH, MATCH))
             addView(frame, lp(MATCH, MATCH))
+            addView(arrange, lp(MATCH, MATCH))
             addView(drawer, lp(MATCH, MATCH))
             addView(noticeView, lp(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         }
@@ -141,6 +149,8 @@ class LauncherActivity :
         home.reach(
             openDrawer = { openDrawer("") },
             actions = listOf(
+                R.string.home_arrange to { arrange.begin() },
+                R.string.home_add_widget to { addWidget() },
                 R.string.drawer_open to { openDrawer("") },
                 R.string.search_hint to { openDrawer("", keyboard = true) },
                 R.string.deck_title to { openDeck() },
@@ -152,6 +162,7 @@ class LauncherActivity :
         )
         root.scrollableAt = { x, y, dy -> home.scrollableAt(x, y, dy) }
         root.backgroundAt = { x, y -> home.backgroundAt(x, y) }
+        root.widgetAt = { x, y -> home.liftAt(x, y) }
         root.setOnApplyWindowInsetsListener { _, insets ->
             applyInsets(insets)
             insets
@@ -233,6 +244,7 @@ class LauncherActivity :
     }
 
     override fun onStop() {
+        arrange.stop()
         super.onStop()
         home.started(false)
         unregister()
@@ -261,8 +273,8 @@ class LauncherActivity :
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
             popup.dismiss()
             if (drawerProgress > 0f) animateDrawer(open = false)
-            // Home, on the home screen already: the first page.
-            if (resumed) home.show(0)
+            // Home, on the home screen already: what's being arranged is kept, or else the first page.
+            if (arrange.active) arrange.apply() else if (resumed) home.show(0)
         }
     }
 
@@ -274,11 +286,13 @@ class LauncherActivity :
     private fun back() {
         when {
             popup.showing -> popup.dismiss()
+            arrange.active -> arrange.discard()
             drawerProgress > 0f -> animateDrawer(open = false)
         }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (arrange.active && !popup.showing) return arrange.key(event) || super.onKeyDown(keyCode, event)
         if (escape(event) { back() }) return true
         val shortcut = event.isCtrlPressed || event.isMetaPressed
         when (Keys.onHome(keyCode, event.unicodeChar, shortcut, drawerProgress > 0f)) {
@@ -301,6 +315,7 @@ class LauncherActivity :
 
     /** The drawer without a swipe: from a key, typing into its search, or from TalkBack's actions. */
     private fun openDrawer(typed: String, keyboard: Boolean = false) {
+        if (arrange.active) return
         popup.dismiss()
         if (typed.isNotEmpty()) drawer.type(typed)
         if (drawerProgress >= 1f) {
@@ -325,11 +340,23 @@ class LauncherActivity :
 
         frame.setFrame(left, bandTop, right, bandBottom, radius)
         home.setCard(left, bandTop, right, bandBottom)
+        // The keys of arranging stand over the bottom the system keeps for its gestures.
+        val gestures = insets.getInsets(WindowInsets.Type.systemGestures() or WindowInsets.Type.navigationBars()).bottom
+        arrange.insets(left, right, bandBottom, gestures)
         val bottom = max(bandBottom, imeBottom)
         drawer.setInsets(bars.left, bandTop, bars.right, bottom)
-        (noticeView.layoutParams as android.widget.FrameLayout.LayoutParams).bottomMargin = bottom + dp(28)
-        noticeView.requestLayout()
+        noticeBottom = bottom + dp(28)
+        placeNotice()
         setProgress(drawerProgress)
+    }
+
+    private var noticeBottom = 0
+
+    // Over the row of keys while arranging, else where it always was.
+    private fun placeNotice() {
+        (noticeView.layoutParams as android.widget.FrameLayout.LayoutParams).bottomMargin =
+            if (arrange.active) arrange.row + dp(Nihil.TOUCH) / 2 + dp(16) else noticeBottom
+        noticeView.requestLayout()
     }
 
     private fun setProgress(value: Float) {
@@ -429,6 +456,8 @@ class LauncherActivity :
             title = getString(R.string.app_name),
             point = x.toInt() to y.toInt(),
             items = listOf(
+                AppMenu.Item(LineIcon.Shape.PENCIL, getString(R.string.home_arrange)) { arrange.begin() },
+                AppMenu.Item(LineIcon.Shape.PLUS, getString(R.string.home_add_widget)) { addWidget() },
                 AppMenu.Item(LineIcon.Shape.IMAGE, getString(R.string.act_wallpaper)) { openStudio() },
                 AppMenu.Item(LineIcon.Shape.WEB, getString(R.string.web_add)) { addWeb() },
                 AppMenu.Item(LineIcon.Shape.SETTINGS, getString(R.string.act_nihil)) { openSettings() },
@@ -475,7 +504,7 @@ class LauncherActivity :
             return
         }
         val webs = prefs.webs
-        home.setHome(store.state, { key -> Apps.find(key) ?: webs.firstOrNull { it.key == key } }, prefs.favoriteIcons, prefs.iconStyle)
+        home.setHome(arrange.now ?: store.state, { key -> Apps.find(key) ?: webs.firstOrNull { it.key == key } }, prefs.favoriteIcons, prefs.iconStyle, arrange.extra)
         drawer.setContent(entries(webs), prefs.hidden, actions, prefs.iconStyle)
     }
 
@@ -689,8 +718,71 @@ class LauncherActivity :
     }
 
     override fun settle(names: Collection<String>, placed: Home.State) {
-        store.update { Home.settle(it, names, placed) }
+        if (arrange.active) arrange.settle(names, placed) else store.update { Home.settle(it, names, placed) }
     }
+
+    override fun lift(list: String, key: String, row: View, rawX: Float, rawY: Float): Boolean {
+        val widget = home.widget(list) as? AppsWidget ?: return false
+        popup.dismiss()
+        if (!arrange.liftApp(widget, key, row, rawX, rawY)) return false
+        root.handOver(arrange)
+        return true
+    }
+
+    override fun onHold(name: String, rawX: Float, rawY: Float) {
+        popup.dismiss()
+        arrange.lift(name, rawX, rawY)
+        if (arrange.active) root.handOver(arrange)
+    }
+
+    // Move to…, while arranging: each list with its page, and a new one on the page in sight.
+    override fun moveTo(list: String, key: String, row: View) {
+        val now = arrange.now ?: return
+        val items = Home.instances(now.on, "apps").filter { it != list }.map { to ->
+            val label = getString(R.string.home_on_page, Kinds.label(this, to), (now.page[to] ?: 0) + 1)
+            AppMenu.Item(LineIcon.Shape.HOME, label) { arrange.moveApp(list, key, to) }
+        } + AppMenu.Item(LineIcon.Shape.PLUS, getString(R.string.home_new_list)) { arrange.moveApp(list, key, null) }
+        popup.show(anchor = row, title = getString(R.string.home_move_to), items = items)
+    }
+
+    // Add a widget, from the home's menu or TalkBack: arranging, with the catalog open over its +.
+    private fun addWidget() {
+        arrange.begin()
+        root.post { arrange.catalog() }
+    }
+
+    override val kept: Home.State get() = store.state
+
+    override fun keep(state: Home.State) = store.set(state)
+
+    override fun files(remove: List<String>, move: List<String>) = store.files(remove, move)
+
+    override fun release(ids: List<Int>) = Unit
+
+    override fun refresh() = refreshApps()
+
+    override fun hold(on: Boolean) {
+        root.holding = on
+        if (on) {
+            popup.dismiss()
+            if (drawerProgress > 0f) animateDrawer(open = false)
+        }
+        placeNotice()
+    }
+
+    override fun catalog(anchor: View) {
+        val now = arrange.now ?: return
+        popup.show(
+            anchor = anchor,
+            title = getString(R.string.home_widgets),
+            items = Catalog.NIHIL.map { offer ->
+                val on = offer.kind !in Home.SEVERAL && offer.kind in now.on
+                AppMenu.Item(if (on) LineIcon.Shape.CHEVRON else offer.icon, Kinds.label(this, offer.kind)) { arrange.add(offer.kind) }
+            },
+        )
+    }
+
+    override fun notice(text: CharSequence, hold: Long) = noticeView.show(text, hold = hold)
 
     override fun closeMenu() = popup.dismiss()
 

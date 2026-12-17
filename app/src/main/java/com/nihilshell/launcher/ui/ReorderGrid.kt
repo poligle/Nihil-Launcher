@@ -28,6 +28,9 @@ class ReorderGrid(context: Context, columns: Int, minCell: Int) : ViewGroup(cont
     var fixedTail = 0
     var onReorder: ((from: Int, to: Int) -> Unit)? = null
 
+    /** One held and moved, taken elsewhere instead of put in order here: true if it was. */
+    var onLift: ((child: View, rawX: Float, rawY: Float) -> Boolean)? = null
+
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private var armed: View? = null
     private var onStart: (() -> Unit)? = null
@@ -100,7 +103,15 @@ class ReorderGrid(context: Context, columns: Int, minCell: Int) : ViewGroup(cont
         if (armed == null && dragged == null) return false
         when (ev.actionMasked) {
             MotionEvent.ACTION_MOVE ->
-                if (dragged == null && hypot(ev.x - downX, ev.y - downY) > slop) begin()
+                if (dragged == null && hypot(ev.x - downX, ev.y - downY) > slop) {
+                    val child = armed
+                    if (child != null && onLift?.invoke(child, ev.rawX, ev.rawY) == true) {
+                        armed = null
+                        onStart = null
+                    } else {
+                        begin()
+                    }
+                }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (dragged == null) armed = null
         }
         return dragged != null

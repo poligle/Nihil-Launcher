@@ -14,6 +14,9 @@ import java.util.concurrent.Executors
  */
 class HomeStore private constructor(context: Context) {
     private val file = File(context.filesDir, FILE)
+
+    /** The home's own files, as its photos: files/home. */
+    val dir = File(context.filesDir, "home")
     private val atomic = AtomicFile(file)
     private val writer = Executors.newSingleThreadExecutor { Thread(it, "home.json").apply { isDaemon = true } }
     private val listeners = LinkedHashSet<() -> Unit>()
@@ -51,6 +54,15 @@ class HomeStore private constructor(context: Context) {
 
     fun unlisten(listener: () -> Unit) {
         listeners -= listener
+    }
+
+    /** What arranging left: files of the home to take away, and those put in meanwhile ("name.staged") to move into place. */
+    fun files(remove: List<String>, move: List<String>) {
+        if (remove.isEmpty() && move.isEmpty()) return
+        writer.execute {
+            for (name in remove) runCatching { File(dir, name).delete() }
+            for (name in move) runCatching { File(dir, "$name.staged").renameTo(File(dir, name)) }
+        }
     }
 
     private fun write(s: Home.State) {
