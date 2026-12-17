@@ -133,6 +133,8 @@ class DeckActivity : Activity() {
     private var fullKey: ImageView? = null
     private var full = false
     private var asking = false
+    private var said: String? = null
+    private var unanswered = 0
     private var notifying = false
     private var showing: Computer? = null
     private val poll = object : Runnable {
@@ -220,6 +222,8 @@ class DeckActivity : Activity() {
     private fun build() {
         content.removeAllViews()
         status = null
+        said = null
+        unanswered = 0
         workspaces = null
         trackpad = null
         trackpadStatus = null
@@ -423,10 +427,27 @@ class DeckActivity : Activity() {
                 asking = false
                 if (isDestroyed || computer == null) return@post
                 if (forgotten) lost(computer.name)
-                if (state?.stranger == true) status?.wrong(getString(R.string.deck_stranger, computer.name))
-                if (state?.status == 200) state.json?.let { showState(it, computer) }
+                when {
+                    state == null -> if (++unanswered >= UNANSWERED) say(getString(R.string.deck_unreachable_status, computer.name), wrong = true)
+                    state.stranger -> say(getString(R.string.deck_stranger, computer.name), wrong = true)
+                    state.status == 200 -> {
+                        unanswered = 0
+                        say(connected(computer, state.air), wrong = false)
+                        state.json?.let { showState(it, computer) }
+                    }
+                }
             }
         }
+    }
+
+    private fun connected(computer: Computer, air: Boolean): String =
+        getString(R.string.deck_connected, if (air) getString(R.string.deck_bluetooth) else computer.last.orEmpty())
+
+    /** The header's state, said again only when it changes: what the last call heard, the poll's too. */
+    private fun say(text: String, wrong: Boolean) {
+        if (text == said) return
+        said = text
+        if (wrong) status?.wrong(text) else status?.note(text)
     }
 
     private fun trackpadOn() {
@@ -703,7 +724,8 @@ class DeckActivity : Activity() {
             main.post {
                 if (isDestroyed) return@post
                 if (apps == null) {
-                    status?.wrong(getString(R.string.deck_unreachable_status, computer.name))
+                    unanswered = UNANSWERED
+                    say(getString(R.string.deck_unreachable_status, computer.name), wrong = true)
                     return@post
                 }
                 if (apps.status == 401) {
@@ -711,10 +733,11 @@ class DeckActivity : Activity() {
                     return@post
                 }
                 if (apps.stranger) {
-                    status?.wrong(getString(R.string.deck_stranger, computer.name))
+                    say(getString(R.string.deck_stranger, computer.name), wrong = true)
                     return@post
                 }
-                status?.note(getString(R.string.deck_connected, if (apps.air) getString(R.string.deck_bluetooth) else computer.last.orEmpty()))
+                unanswered = 0
+                say(connected(computer, apps.air), wrong = false)
                 apps.json?.optJSONArray("apps")?.let { list ->
                     val named = (0 until list.length()).mapNotNull { i ->
                         list.optJSONObject(i)?.let { o -> o.optString("id").takeIf(String::isNotEmpty)?.let { it to o.optString("name") } }
@@ -1131,6 +1154,7 @@ class DeckActivity : Activity() {
         const val EXTRA_PAIRED = "paired"
         private const val TRACKPAD = 2
         private const val POLL = 2500L
+        private const val UNANSWERED = 2      // polls in a row without an answer before the header says so
         private const val ICON = 46
         private const val PANEL = 16      // a panel's sides, where its cells keep 4 of their own
         private const val REQUEST_BLUETOOTH = 13

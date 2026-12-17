@@ -1,5 +1,9 @@
 # Changelog
 
+- Under the computer's name the deck says how it reaches it as it goes: when the computer stops
+  answering with the deck open, two polls later it says so, and when it answers again, it
+  says it is connected and how. It used to say what it heard when the deck opened until it
+  was opened again.
 - Upright on a tablet, as Android 16 lets the deck be, its cards go one above the other where
   they stood side by side, two tall columns mostly empty: the music over the volume, which is a
   strip with its figure, sixteen LEDs and its keys, with the cover as wide as its card, up to

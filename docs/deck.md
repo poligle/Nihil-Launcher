@@ -34,7 +34,8 @@ second; the trackpad in the third. Swipe the header or tap the dots to go from o
 another; on the first two, a swipe anywhere does it too. The dots are the desktop's
 workspaces, the page shown drawn long: in landscape they stand on a rail at the side, as on
 the desktop's bar, and leave the pages the height a row of them took. Over them, the
-computer's name, and how the deck reaches it. Hold an app
+computer's name, and how the deck reaches it, as the last few seconds heard: it says when the
+computer stops answering, and when it answers again. Hold an app
 or a site and move it to put them in order, or choose **Move up** or **Move down** in the menu
 that holding it opens. In the header, the computer's caffeine, night
 light and lock, with the desktop's own icons and lit while on, and Focus, Do not disturb on
