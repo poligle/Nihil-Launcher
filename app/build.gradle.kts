@@ -7,8 +7,8 @@ plugins {
 
 val releaseKeystore = System.getenv("NIHIL_KEYSTORE")?.let { file(it) }?.takeIf { it.isFile }
 
-val nihilVersion = "0.4.4"
-val nihilVersionCode = 40499
+val nihilVersion = "0.5.0"
+val nihilVersionCode = 50099
 
 fun versionCodeOf(name: String): Int {
     val match = Regex("""(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?""").matchEntire(name)
