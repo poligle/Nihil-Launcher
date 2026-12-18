@@ -32,24 +32,26 @@ only from tags `v*` (Deployment branches and tags). Only the release job reads i
 
 ## Every release
 
-1. In `app/build.gradle.kts`, set `nihilVersion`, and `nihilVersionCode` with it: when the
-   two disagree, the build stops and says which number goes there.
+1. Nothing to edit for the version: it is the tag's. A build between two tags is the last
+   tag's version with the commits after it (`0.5.0-3-gabc1234`) and the same versionCode,
+   so it installs over that release, and the next tag installs over it.
 2. Add the changes to `CHANGELOG.md`, and, for F-Droid, what's new in at most 500
-   characters in `fastlane/metadata/android/en-US/changelogs/<nihilVersionCode>.txt` (and
-   `es-ES`). Commit.
-3. Tag with the same version, on a commit that is already in `main`, and push the tag:
+   characters in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (and
+   `es-ES`), where the versionCode is major × 1000000 + minor × 10000 + patch × 100 + 99
+   (`rc.N` instead of 99 for a release candidate): 50199 for 0.5.1. Commit.
+3. Tag the version on a commit that is already in `main`, and push the tag:
 
    ```sh
    git tag v0.2.0
    git push origin v0.2.0
    ```
 
-The workflow runs only for a tag pushed by `poligle`. It checks that the tag is on `main`, is
-`nihilVersion` and is above the last tag, runs the tests, builds the release APK with the key
+The workflow runs only for a tag pushed by `poligle`. It checks that the tag is on `main` and is
+above the last tag, runs the tests, builds the release APK with the key
 and publishes `nihil-launcher-v0.2.0.apk` with its SHA-256. Every push and pull request
 builds the release APK too, signed with the debug key, so a failure of R8 shows there,
 before the tag.
-A tag with a dash, like `v0.2.0-rc.1` (and `nihilVersion = "0.2.0-rc.1"`), comes out
+A tag with a dash, like `v0.2.0-rc.1`, comes out
 as a pre-release: signed with the same key, so it installs over the last release to
 be tried before the real one.
 
@@ -99,7 +101,7 @@ Once, to get into F-Droid:
 
 3. Fork [fdroiddata](https://gitlab.com/fdroid/fdroiddata), copy
    `docs/fdroid/com.nihilshell.launcher.yml` to its `metadata/` and fill in the version,
-   `nihilVersionCode` and the pin. Check it with fdroidserver (F-Droid's buildserver image,
+   its versionCode and the pin. Check it with fdroidserver (F-Droid's buildserver image,
    `registry.gitlab.com/fdroid/fdroidserver:buildserver`): `fdroid readmeta`,
    `fdroid rewritemeta com.nihilshell.launcher`, `fdroid lint com.nihilshell.launcher` and
    `fdroid build -v -l com.nihilshell.launcher`.

@@ -36,14 +36,6 @@ jobs:
             exit 1
           fi
 
-      - name: The tag must be the version
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          if ! grep -q "^val nihilVersion = \"$version\"" app/build.gradle.kts; then
-            echo "::error::tag $GITHUB_REF_NAME, but nihilVersion in app/build.gradle.kts is not \"$version\""
-            exit 1
-          fi
-
       # versionCode is major*1e6 + minor*1e4 + patch*100 + rc (99 for a release): minor
       # and patch below 100 and rc below 99, or two versions would share one.
       - name: The version must be above the last tag's
@@ -114,7 +106,7 @@ jobs:
           fi
           unset KEYSTORE_BASE64
           export NIHIL_KEYSTORE
-          $GRADLE --no-daemon --no-build-cache assembleRelease
+          $GRADLE --no-daemon --no-build-cache assembleRelease -PnihilVersion="${GITHUB_REF_NAME#v}"
 
       - name: Name the APK
         run: |

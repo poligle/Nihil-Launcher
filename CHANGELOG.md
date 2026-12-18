@@ -1,5 +1,8 @@
 # Changelog
 
+- The version comes from the tag, with nothing to edit for a release: a tag builds that version,
+  and a build between two tags is the last one's with the commits after it (0.5.0-3-gabc1234)
+  and its versionCode, so it installs over that release.
 - NIHIL targets Android 16. Back closes the drawer, the menus, the sheets and the deck's full
   screen as before, and Android 16 shows where it goes as the gesture is made. The studio and
   the pairing camera turn with the phone: turned, the photo is on one side and its choices on

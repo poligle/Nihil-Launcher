@@ -7,22 +7,31 @@ plugins {
 
 val releaseKeystore = System.getenv("NIHIL_KEYSTORE")?.let { file(it) }?.takeIf { it.isFile }
 
-val nihilVersion = "0.5.0"
-val nihilVersionCode = 50099
+// The version is the last tag's, vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-rc.N: at the tag it is
+// that, and after it the same with how many commits and which one (0.5.0-3-gabc1234), so a build
+// says where it comes from. -PnihilVersion=… says it where there is no git.
+val nihilVersion: String = providers.gradleProperty("nihilVersion").orNull
+    ?: runCatching {
+        providers.exec {
+            commandLine("git", "describe", "--tags", "--match", "v[0-9]*", "--dirty")
+            isIgnoreExitValue = true
+        }.standardOutput.asText.get().trim().removePrefix("v")
+    }.getOrDefault("").ifEmpty { "0.0.0" }
 
 fun versionCodeOf(name: String): Int {
     val match = Regex("""(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?""").matchEntire(name)
-        ?: error("nihilVersion must be MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rc.N, not $name")
+        ?: error("the version must be MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rc.N, not $name")
     val (major, minor, patch, rc) = match.destructured
     check(minor.toInt() < 100 && patch.toInt() < 100 && (rc.toIntOrNull() ?: 0) < 99) {
-        "nihilVersion needs minor and patch below 100 and rc below 99, not $name"
+        "the version needs minor and patch below 100 and rc below 99, not $name"
     }
     return major.toInt() * 1_000_000 + minor.toInt() * 10_000 + patch.toInt() * 100 + (rc.toIntOrNull() ?: 99)
 }
 
-check(nihilVersionCode == versionCodeOf(nihilVersion)) {
-    "nihilVersionCode is $nihilVersionCode, but nihilVersion $nihilVersion is ${versionCodeOf(nihilVersion)}"
-}
+// The versionCode is the tag's: a build after it installs over it, and the next tag over both.
+val nihilRelease: String = Regex("""^\d+\.\d+\.\d+(?:-rc\.\d+)?""").find(nihilVersion)?.value
+    ?: error("the version must start MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rc.N, not $nihilVersion")
+val nihilVersionCode = versionCodeOf(nihilRelease)
 
 android {
     namespace = "com.nihilshell.launcher"

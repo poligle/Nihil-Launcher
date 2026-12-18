@@ -20,7 +20,7 @@ Binaries: https://github.com/poligle/Nihil-Launcher/releases/download/v%v/nihil-
 
 Builds:
   - versionName: <X.Y.Z>
-    versionCode: <nihilVersionCode>
+    versionCode: <major*1000000 + minor*10000 + patch*100 + 99>
     commit: v<X.Y.Z>
     subdir: app
     # Unsigned: without NIHIL_KEYSTORE the build would sign with a debug key.
@@ -32,9 +32,10 @@ Builds:
 # SHA-256 digest", in lowercase.
 AllowedAPKSigningKeys: <sha-256 of the signing certificate>
 
-AutoUpdateMode: Version
+# The version comes from the tag, so there is no line in the source to read it from:
+# a new tag is seen, and its build is added by hand.
+AutoUpdateMode: None
 # Releases only: a v0.4.0-rc.1 is a pre-release on GitHub and nothing here.
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
-UpdateCheckData: app/build.gradle.kts|val nihilVersionCode = (\d+)|app/build.gradle.kts|val nihilVersion = "(.+)"
 CurrentVersion: <X.Y.Z>
-CurrentVersionCode: <nihilVersionCode>
+CurrentVersionCode: <major*1000000 + minor*10000 + patch*100 + 99>
