@@ -86,7 +86,7 @@ class CalculatorTest {
 
     @Test
     fun lcmThatOverflowsGivesNothing() {
-        assertNull(Calculator.calculate("lcm(1099511627776; 205891132094649)"))
+        assertTrue(Calculator.calculate("lcm(1099511627776; 205891132094649)")?.failed == true)
         assertEquals(205891132094649.0 * 4, eval("lcm(4; 205891132094649)"), 0.0)
     }
 

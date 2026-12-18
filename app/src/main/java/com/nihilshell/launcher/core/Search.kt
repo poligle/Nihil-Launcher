@@ -53,10 +53,10 @@ object Search {
 
     private fun calculator(expression: String, calculate: (String) -> Calculator.Answer?): Result {
         val answer = if (expression.isBlank()) null else calculate(expression)
-        return if (answer != null) {
-            Result(Mode.CALCULATOR, listOf(Row.Calc(expression, answer.value, answer.text)), 1)
-        } else {
-            Result(Mode.CALCULATOR, listOf(Row.Message(R.string.calc_type)), 0)
+        return when {
+            answer == null -> Result(Mode.CALCULATOR, listOf(Row.Message(R.string.calc_type)), 0)
+            answer.failed -> Result(Mode.CALCULATOR, listOf(Row.Message(R.string.calc_error)), 0)
+            else -> Result(Mode.CALCULATOR, listOf(Row.Calc(expression, answer.value, answer.text)), 1)
         }
     }
 
@@ -88,7 +88,9 @@ object Search {
         scored.sortByDescending { it.second }
 
         val rows = ArrayList<Row>()
-        if (isMath(raw) || Calculator.isConversion(raw)) calculate(raw)?.let { rows += Row.Calc(raw, it.value, it.text) }
+        if (isMath(raw) || Calculator.isConversion(raw)) calculate(raw)?.let {
+            rows += if (it.failed) Row.Message(R.string.calc_error) else Row.Calc(raw, it.value, it.text)
+        }
         scored.asSequence().take(LIMIT).mapTo(rows) { it.first }
         if (rows.isEmpty() || raw.length >= 2) rows += Row.Web(raw)
         return Result(Mode.SEARCH, rows, scored.size)

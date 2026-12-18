@@ -10,7 +10,9 @@ import kotlin.math.exp
 import kotlin.math.sqrt
 
 class CalculusTest {
-    private fun text(expression: String): String? = Calculator.calculate(expression)?.text
+    private fun text(expression: String): String? = Calculator.calculate(expression)?.takeUnless { it.failed }?.text
+
+    private fun failed(expression: String): Boolean = Calculator.calculate(expression)?.failed == true
 
     private fun value(expression: String): Double = Calculator.calculate(expression)?.value ?: error("null for $expression")
 
@@ -49,8 +51,8 @@ class CalculusTest {
 
     @Test
     fun oscillatingImproperIntegralsGiveNoFalseNumber() {
-        Calculator.calculate("integrate(sin(x)/x; 0; inf)")?.let { assertEquals(PI / 2, it.value, 1e-6) }
-        Calculator.calculate("integrate(sin(x^2); 0; inf)")?.let { assertEquals(sqrt(PI / 8), it.value, 1e-6) }
+        Calculator.calculate("integrate(sin(x)/x; 0; inf)")?.takeUnless { it.failed }?.let { assertEquals(PI / 2, it.value, 1e-6) }
+        Calculator.calculate("integrate(sin(x^2); 0; inf)")?.takeUnless { it.failed }?.let { assertEquals(sqrt(PI / 8), it.value, 1e-6) }
         assertNull(text("integrate(cos(x); 0; inf)"))
     }
 
@@ -151,10 +153,10 @@ class CalculusTest {
     }
 
     @Test
-    fun limitsShowTwelveRightDigits() {
-        assertEquals("2.71828182846", text("limit((1+1/n)^n; n; inf)"))
-        assertEquals("2.71828182846", text("limit((1+x)^(1/x); x; 0)"))
-        assertEquals("0.69314718056", text("limit((2^x-1)/x; x; 0)"))
+    fun limitsShowNineRightDigits() {
+        assertEquals("2.71828183", text("limit((1+1/n)^n; n; inf)"))
+        assertEquals("2.71828183", text("limit((1+x)^(1/x); x; 0)"))
+        assertEquals("0.693147181", text("limit((2^x-1)/x; x; 0)"))
         assertEquals("0.5", text("limit(sqrt(x^2+x)-x; x; inf)"))
         assertEquals("0", text("limit(x*sin(1/x); x; 0)"))
         assertNull(text("limit(abs(x)/x; x; 0)"))
@@ -163,12 +165,12 @@ class CalculusTest {
 
     @Test
     fun limitsWhereFloatingPointRunsOutNearThePoint() {
-        assertEquals("0.166666666667", text("limit((x-sin(x))/x^3; x; 0)"))
-        assertEquals("0.333333333333", text("limit((tan(x)-x)/x^3; x; 0)"))
+        assertEquals("0.166666667", text("limit((x-sin(x))/x^3; x; 0)"))
+        assertEquals("0.333333333", text("limit((tan(x)-x)/x^3; x; 0)"))
         assertEquals("0.5", text("limit((1-cos(x))/x^2; x; 0)"))
-        assertEquals(exp(-0.5), value("limit(cos(x)^(1/x^2); x; 0)"), 1e-10)
-        assertEquals(exp(-0.5), value("limit(cos(1/n)^(n^2); n; inf)"), 1e-10)
-        assertEquals(Math.E, value("limit((1+sin(x)^2)^(1/x^2); x; 0)"), 1e-10)
+        assertEquals(exp(-0.5), value("limit(cos(x)^(1/x^2); x; 0)"), 1e-8)
+        assertEquals(exp(-0.5), value("limit(cos(1/n)^(n^2); n; inf)"), 1e-8)
+        assertEquals(Math.E, value("limit((1+sin(x)^2)^(1/x^2); x; 0)"), 1e-8)
         assertNull(text("limit((1-cos(x))/x^4; x; 0)"))
         assertNull(text("limit(1/x^2; x; 0)"))
     }
@@ -190,5 +192,34 @@ class CalculusTest {
         assertEquals(4.0, value("2+2"), 0.0)
         assertEquals("0xff", text("255 to hex"))
         assertNull(text("diff(x*y)"))
+    }
+
+    @Test
+    fun limitsSayErrorRatherThanAWrongNumber() {
+        assertEquals("0", text("limit(abs(x)^0.5; x; 0)"))
+        assertEquals("0", text("limit(sqrt(abs(x)); x; 0)"))
+        assertTrue(failed("limit(cos(pi/x); x; 0)"))
+        assertTrue(failed("limit(sin(pi/x); x; 0)"))
+        assertTrue(failed("limit(e^x; x; inf)"))
+        assertTrue(failed("limit(1/x; x; 0)"))
+        assertEquals("9", text("limit(x^2; x; 3)"))
+        assertEquals("-1000000", text("limit(1/(x-1e-6); x; 0)"))
+    }
+
+    @Test
+    fun derivativesOnlyWhereThereIsOne() {
+        assertTrue(failed("diff((-1)^x)"))
+        assertTrue(failed("diff(abs(x); x; 0)"))
+        assertEquals("1", text("diff(abs(x); x; 2)"))
+        assertEquals("0.0833333333333", text("diff(x^(1/3); x; -8)"))
+    }
+
+    @Test
+    fun equationsSayWhatTheyFound() {
+        assertTrue(failed("solve(x^2 = -1)"))
+        assertEquals("x = 1, x = 1.0000001", text("solve((x-1)*(x-1.0000001))"))
+        val sines = text("solve(sin(x))") ?: error("no roots for sin(x)")
+        assertTrue(sines.endsWith(", …"))
+        assertEquals("x = 2, x = 3", text("solve(x^2 - 5x + 6)"))
     }
 }

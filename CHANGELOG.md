@@ -1,5 +1,10 @@
 # Changelog
 
+- The calculator says Error rather than show a number that could be wrong: a limit that only
+  seems to settle (sin(pi/x) at 0 was 0, abs(x)^0.5 at 0 was 0.000316), a derivative where there
+  is none ((-1)^x, abs(x) at 0), an equation with no root found, or a sum that overflows. A
+  limit worked out from nearby values shows the nine digits it is sure of, two roots very close
+  together are both shown, and … says an equation has more roots past the eight shown.
 - The version comes from the tag, with nothing to edit for a release: a tag builds that version,
   and a build between two tags is the last one's with the commits after it (0.5.0-3-gabc1234)
   and its versionCode, so it installs over that release.

@@ -54,6 +54,9 @@ object Symbolic {
 
     class Error(message: String) : Exception(message)
 
+    /** Written right, but not something it can work out for certain: the drawer says Error instead of a number that could be wrong. */
+    class Unsure(message: String) : Exception(message)
+
     fun parse(text: String): Node = TreeParser(normalize(text)).parse()
 
     private fun normalize(text: String) = text.lowercase()
@@ -629,7 +632,7 @@ object Symbolic {
     }
 
     // The eight real roots nearest to 0, in order: sign changes, and minima rounding can't tell from 0.
-    fun roots(f: Node, v: String): List<Double> {
+    fun roots(f: Node, v: String): Pair<List<Double>, Boolean> {
         val budget = 300_000
         var calls = 0
         fun at(x: Double): Double {
@@ -652,8 +655,14 @@ object Symbolic {
             return x
         }
         val found = ArrayList<Double>()
+        fun apart(a: Double, b: Double): Boolean {
+            val m = (a + b) / 2
+            return abs(at(m)) > 4 * level(m, EPS * abs(m))
+        }
+        // A root that close to one found is the same one, unless f between them is clearly off 0: two roots.
         fun add(x: Double): Boolean {
-            if (found.any { it == x || abs(it - x) < 1e-7 * max(abs(it), abs(x)) }) return false
+            if (found.any { it == x }) return false
+            if (found.any { abs(it - x) < 1e-7 * max(abs(it), abs(x)) && !apart(it, x) }) return false
             found += x
             return true
         }
@@ -753,7 +762,7 @@ object Symbolic {
             scan(2000) { k -> 10.0.pow(decade + k / 2000.0) }
             scan(2000) { k -> -(10.0.pow(decade + k / 2000.0)) }
         }
-        return found.sortedBy { abs(it) }.take(8).sorted()
+        return found.sortedBy { abs(it) }.take(8).sorted() to (found.size < 8 && calls <= budget)
     }
 
     private val CALL = Regex("^\\s*([a-záéíóú]+)\\s*\\((.*)\\)\\s*$")
@@ -829,22 +838,39 @@ object Symbolic {
         val f = parse(args[0])
         val named = args.getOrNull(1)?.takeIf { isName(it) }
         val v = variableOf(f, named)
-        val at = args.drop(if (named != null) 2 else 1).firstOrNull()
-        val symbolic = runCatching { derivative(f, v) }.getOrNull()
+        val at = args.drop(if (named != null) 2 else 1).firstOrNull()?.let { number(it) }
+        val symbolic = runCatching { derivative(f, v) }.getOrNull() ?: throw Unsure("no derivative")
         if (at == null) {
-            symbolic ?: throw Error("no derivative")
-            val text = print(symbolic)
+            // Checked against the slope of f where f has a value: (-1)^x has none, and no derivative either.
+            val checked = SAMPLES.count { x -> slopeAgrees(f, symbolic, v, x) ?: return@count false }
+            if (checked < 2 || SAMPLES.any { x -> slopeAgrees(f, symbolic, v, x) == false }) throw Unsure("no derivative")
             val value = runCatching { eval(symbolic, emptyMap()) }.getOrDefault(Double.NaN)
-            return Calculator.Answer(value, text)
+            return Calculator.Answer(value, print(symbolic))
         }
-        val x = number(at)
-        val value = symbolic?.let { runCatching { eval(it, mapOf(v to x)) }.getOrNull() }
-            ?: run {
-                val g = function(f, v)
-                val h = 1e-3 * max(1.0, abs(x))
-                (-g(x + 2 * h) + 8 * g(x + h) - 8 * g(x - h) + g(x - 2 * h)) / (12 * h)
-            }
+        if (slopeAgrees(f, symbolic, v, at) != true) throw Unsure("no derivative there")
+        val value = eval(symbolic, mapOf(v to at))
         return Calculator.Answer(value, Calculator.format(value))
+    }
+
+    // Where to check a derivative or an antiderivative written without a point.
+    private val SAMPLES = doubleArrayOf(0.5, 1.3, 2.7, 5.3, -0.7, -1.9, 0.11)
+
+    // Whether f's slope on each side of x is the symbolic derivative's value there: true or false, or null
+    // where f or the derivative have no value. A kink (abs(x) at 0) has two slopes, and no derivative.
+    private fun slopeAgrees(f: Node, d: Node, v: String, x: Double): Boolean? {
+        val g = function(f, v)
+        val h = 1e-6 * max(1.0, abs(x))
+        val y = g(x)
+        val left = g(x - h)
+        val right = g(x + h)
+        val slope = runCatching { eval(d, mapOf(v to x)) }.getOrNull()
+        if (!y.isFinite() || !left.isFinite() || !right.isFinite() || slope == null || !slope.isFinite()) return null
+        val size = max(1.0, abs(slope))
+        val backward = (y - left) / h
+        val forward = (right - y) / h
+        val rounding = 1e-13 * abs(y) / h
+        return abs(forward - backward) <= 1e-3 * size + rounding &&
+            abs((right - left) / (2 * h) - slope) <= 1e-4 * size + rounding
     }
 
     private fun integrate(args: List<String>): Calculator.Answer {
@@ -853,14 +879,24 @@ object Symbolic {
         val v = variableOf(f, named)
         val bounds = args.drop(if (named != null) 2 else 1)
         if (bounds.isEmpty()) {
-            val F = antiderivative(f, v) ?: throw Error("no antiderivative by the rules: give it bounds")
+            val F = antiderivative(f, v) ?: throw Unsure("no antiderivative by the rules: give it bounds")
+            // F's derivative must give f back where f has a value.
+            val dF = runCatching { derivative(F, v) }.getOrNull() ?: throw Unsure("no antiderivative")
+            var checked = 0
+            for (x in SAMPLES) {
+                val want = runCatching { eval(f, mapOf(v to x)) }.getOrNull()?.takeIf { it.isFinite() } ?: continue
+                val got = runCatching { eval(dF, mapOf(v to x)) }.getOrNull()
+                if (got == null || !(abs(got - want) <= 1e-9 * max(1.0, abs(want)))) throw Unsure("no antiderivative")
+                checked++
+            }
+            if (checked < 2) throw Unsure("no antiderivative")
             return Calculator.Answer(Double.NaN, print(F) + " + C")
         }
         if (bounds.size != 2) throw Error("two bounds")
         val a = number(bounds[0])
         val b = number(bounds[1])
         val (value, err) = definite(function(f, v), a, b)
-        if (!value.isFinite() || !(err <= 1e-6 * max(1.0, abs(value)))) throw Error("it doesn't converge")
+        if (!value.isFinite() || !(err <= 1e-6 * max(1.0, abs(value)))) throw Unsure("it doesn't converge")
         val exact = if (abs(value - Math.rint(value)) < max(1e-9, 10 * err)) Math.rint(value) else trusted(value, 10 * err)
         return Calculator.Answer(exact, Calculator.format(exact))
     }
@@ -871,9 +907,12 @@ object Symbolic {
         if (sides.size > 2) throw Error("one =")
         val f = if (sides.size == 2) Node.Sub(parse(sides[0]), parse(sides[1])) else parse(sides[0])
         val v = variableOf(f, args.getOrNull(1)?.takeIf { isName(it) })
-        val roots = roots(f, v)
-        if (roots.isEmpty()) throw Error("no real solutions")
-        return Calculator.Answer(roots.first(), roots.joinToString(", ") { "$v = " + Calculator.format(it) })
+        val (roots, all) = roots(f, v)
+        // None found isn't none there: the scan only looks so far.
+        if (roots.isEmpty()) throw Unsure("no roots found")
+        // Eight found: there may be more past them, and … says so.
+        val shown = roots.map { Calculator.format(it) }.distinct()
+        return Calculator.Answer(roots.first(), shown.joinToString(", ") { "$v = $it" } + if (all) "" else ", …")
     }
 
     private fun series(args: List<String>, sum: Boolean): Calculator.Answer {
@@ -901,31 +940,58 @@ object Symbolic {
         val at = args.drop(if (named != null) 2 else 1).firstOrNull() ?: throw Error("where to")
         val g = function(f, v)
         val a = number(at)
-        val precise = settled(g, a)
-        val value = precise?.first ?: rough(g, a)
-        val near = precise?.let { (x, err) -> max(16 * err, 1e-12 * max(1.0, abs(x))) } ?: 1e-6
-        val clean = when {
-            abs(value - Math.rint(value)) < near -> Math.rint(value)
-            precise != null -> fraction(value, near) ?: trusted(value, precise.second)
-            else -> value
+        val value = continuous(g, a) ?: vanishes(f, v, g, a) ?: run {
+            val (x, err) = settled(g, a) ?: throw Unsure("it doesn't settle")
+            if (!holds(f, v, a, x)) throw Unsure("it doesn't settle")
+            // Extrapolated from rounded values: nine digits at most, so the last one shown is right.
+            if (abs(x - Math.rint(x)) < max(16 * err, 1e-9 * max(1.0, abs(x)))) Math.rint(x) else trusted(x, max(err, 5e-9 * abs(x)))
         }
-        return Calculator.Answer(clean, Calculator.format(clean))
+        return Calculator.Answer(value, Calculator.format(value))
     }
 
-    private fun rough(g: (Double) -> Double, a: Double): Double = if (a.isInfinite()) {
-        val near = g(if (a > 0) 1e8 else -1e8)
-        val far = g(if (a > 0) 1e10 else -1e10)
-        if (abs(near - far) > 1e-6 * max(1.0, abs(far))) throw Error("it doesn't settle")
-        far
-    } else {
-        val h = 1e-7 * max(1.0, abs(a))
-        val left = g(a - h)
-        val right = g(a + h)
-        if (!left.isFinite() || !right.isFinite() || abs(left - right) > 1e-4 * max(1.0, abs(left))) throw Error("no limit")
-        // Still moving a hundred times further out: it grows without bound, or never settles.
-        val wide = (g(a - 100 * h) + g(a + 100 * h)) / 2
-        if (!(abs(wide - (left + right) / 2) <= 1e-2 * max(1.0, abs(left)))) throw Error("no limit")
-        (left + right) / 2
+    // f(a) itself, when f has a value at a and comes to it from both sides (sqrt(abs(x)) at 0); null otherwise.
+    private fun continuous(g: (Double) -> Double, a: Double): Double? {
+        if (a.isInfinite()) return null
+        val y = g(a)
+        if (!y.isFinite()) return null
+        val s = max(1.0, abs(a))
+        val off = doubleArrayOf(1e-6, 1e-8, 1e-10, 1e-12).map { t ->
+            val left = g(a - 0.7310585786300049 * t * s)
+            val right = g(a + 0.7310585786300049 * t * s)
+            if (!left.isFinite() || !right.isFinite()) return null
+            max(abs(left - y), abs(right - y))
+        }
+        return if (off.last() <= 1e-6 * max(1.0, abs(y)) && off.last() <= off.first()) y else null
+    }
+
+    // 0 at infinity when f is 0 far out and comes down to it (x^2*e^(-x), which underflows to 0 too soon to extrapolate).
+    private fun vanishes(f: Node, v: String, g: (Double) -> Double, a: Double): Double? {
+        if (!a.isInfinite()) return null
+        val far = (6..9).map { m -> g((if (a > 0) 1.0 else -1.0) * 0.7310585786300049 * 10.0.pow(m)) }
+        if (far.any { !it.isFinite() || abs(it) > 1e-15 }) return null
+        return if (holds(f, v, a, 0.0)) 0.0 else null
+    }
+
+    // The limit found on powers of two, checked at points between them: sin(pi/x) is 0 on every power of two and
+    // nowhere near it in between. Points where rounding says nothing (too close to the point) don't count.
+    private fun holds(f: Node, v: String, a: Double, limit: Double): Boolean {
+        val tolerance = 1e-3 * max(1.0, abs(limit))
+        val gaps = ArrayList<Double>()
+        for (m in 2..8) {
+            var worst = -1.0
+            for (j in doubleArrayOf(0.7310585786300049, 0.6180339887498949, 0.8775825618903728)) {
+                val t = j * 10.0.pow(-m)
+                val xs = if (a.isInfinite()) listOf(if (a > 0) 1 / t else -1 / t) else listOf(a - t * max(1.0, abs(a)), a + t * max(1.0, abs(a)))
+                for (x in xs) {
+                    alive()
+                    val (y, e) = runCatching { noisy(f, v, x, EPS * abs(x)) }.getOrNull() ?: continue
+                    if (!y.isFinite() || e > tolerance / 1000) continue
+                    worst = max(worst, abs(y - limit))
+                }
+            }
+            if (worst >= 0) gaps += worst
+        }
+        return gaps.size >= 2 && gaps.last() <= tolerance && (gaps.last() <= gaps.first() || gaps.last() <= tolerance / 100)
     }
 
     // Extrapolated to the point from both sides, with how far it can be off; null if it doesn't settle.
@@ -939,7 +1005,7 @@ object Symbolic {
         val (right, errRight) = towardsZero { t -> g(a + t * s) } ?: return null
         val err = max(errLeft, errRight)
         if (err > 1e-8 * max(1.0, max(abs(left), abs(right)))) return null
-        if (abs(left - right) > 64 * err + 1e-9 * max(1.0, abs(left))) throw Error("no limit")
+        if (abs(left - right) > 64 * err + 1e-9 * max(1.0, abs(left))) throw Unsure("no limit")
         return (left + right) / 2 to max(err, abs(left - right) / 2)
     }
 
@@ -971,10 +1037,6 @@ object Symbolic {
         }
         return best
     }
-
-    // A fraction with a small denominator it can't be told from, as 1/2 or 1/6.
-    private fun fraction(value: Double, near: Double): Double? =
-        (2..12).firstOrNull { q -> abs(value * q - Math.rint(value * q)) < near * q }?.let { q -> Math.rint(value * q) / q }
 
     private fun trusted(value: Double, err: Double): Double {
         if (err <= 0.0 || value == 0.0) return value

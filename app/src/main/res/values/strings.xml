@@ -17,6 +17,7 @@
     <string name="mode_actions">Actions</string>
     <string name="mode_calculator">Calculator</string>
     <string name="calc_type">Type an expression</string>
+    <string name="calc_error">Error</string>
     <string name="calc_copied">Copied</string>
     <string name="no_results">No results</string>
 

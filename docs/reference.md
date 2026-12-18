@@ -95,11 +95,16 @@ As near the desktop's (qalc) as one Kotlin file gets, comma or point for decimal
 | `0xff`, `255 to hex`         | Hex, binary and octal, both ways                       |
 | `diff(x^2)`, `diff(x^3; 2)`  | 2x, and its value at 2: 12                             |
 | `integrate(x^2)`, `integrate(x^2; 0; 3)` | x^3/3 + C, and 9; bounds may be `inf`      |
-| `solve(x^2 = 4)`             | x = -2, x = 2 (real solutions)                        |
+| `solve(x^2 = 4)`             | x = -2, x = 2 (real solutions; `…` when there are more past eight) |
 | `sum(i^2; i; 1; 10)`, `limit(sin(x)/x; x; 0)` | 385 and 1; `product` too          |
 
 Spanish names work too: `deriva`, `integra`, `resuelve`, `suma`, `producto`, `límite`. No
 currencies: they would need the internet.
+
+What it can't work out for certain says **Error** instead of a number that could be wrong: a
+limit that doesn't settle or only seems to (`limit(sin(pi/x); x; 0)`), an integral that doesn't
+converge, a derivative where there is none (`diff(abs(x); x; 0)`), an equation with no root found.
+A limit worked out from values near the point shows nine digits, the ones it is sure of.
 
 ### Sites
 

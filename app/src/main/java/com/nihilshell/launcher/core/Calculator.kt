@@ -34,20 +34,26 @@ import kotlin.math.truncate
 object Calculator {
     class Error(message: String) : Exception(message)
 
-    class Answer(val value: Double, val text: String)
+    /** A result, or, with [failed], a sum written right that has no answer it can be sure of. */
+    class Answer(val value: Double, val text: String, val failed: Boolean = false)
 
-    fun evaluate(expression: String): Double? = calculate(expression)?.value
+    private val FAILED = Answer(Double.NaN, "", failed = true)
 
+    fun evaluate(expression: String): Double? = calculate(expression)?.takeUnless { it.failed }?.value
+
+    /** Null when the text isn't a sum (yet); [Answer.failed] when it is one, but has no certain answer. */
     fun calculate(expression: String): Answer? = if (expression.length > 1000) null else try {
         Symbolic.calculate(expression)
             ?: convert(expression)
-            ?: Parser(expression).parse().takeIf { !it.isNaN() }?.let { Answer(it, format(it)) }
+            ?: Parser(expression).parse().let { if (it.isNaN()) FAILED else Answer(it, format(it)) }
+    } catch (e: Symbolic.Unsure) {
+        FAILED
     } catch (e: Error) {
         null
     } catch (e: Symbolic.Error) {
         null
     } catch (e: ArithmeticException) {
-        null
+        FAILED
     } catch (e: NumberFormatException) {
         null
     } catch (e: StackOverflowError) {
