@@ -866,6 +866,8 @@ class LauncherActivity :
 
     override fun notice(text: CharSequence, hold: Long) = noticeView.show(text, hold = hold)
 
+    override fun say(text: CharSequence, wrong: Boolean) = noticeView.show(text, wrong = wrong)
+
     override fun closeMenu() = popup.dismiss()
 
     override fun openTasks() {

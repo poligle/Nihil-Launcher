@@ -102,6 +102,12 @@ a while, each side goes on, and the next sync keeps what both did: for each card
 written last and the place chosen last, its column and where in it, and a deletion over
 anything older (`core/TaskBoard.kt`, as `Tasks.qml` and `TaskMerge.js` on the desktop).
 
+On the home, the tasks widget shows a column of the board, chosen while arranging, and opens
+Tasks with a tap; in sight, it sends the board when it last went more than 5 minutes ago. The
+computer widget shows what plays there, its volume and the keys for caffeine, night light,
+lock and Focus, asked every 10 seconds while in sight. From the home both reach the computer
+by the network only, never by Bluetooth.
+
 <br clear="right">
 
 ## Vector

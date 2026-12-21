@@ -36,6 +36,7 @@ import com.nihilshell.launcher.core.TaskBoard
 import com.nihilshell.launcher.deck.DeckClient
 import com.nihilshell.launcher.deck.DeckStore
 import com.nihilshell.launcher.deck.TasksStore
+import com.nihilshell.launcher.deck.TasksSync
 import com.nihilshell.launcher.deck.Vector
 import com.nihilshell.launcher.deck.VectorAction
 import com.nihilshell.launcher.ui.AppMenu
@@ -67,9 +68,6 @@ import com.nihilshell.launcher.ui.rounded
 import com.nihilshell.launcher.ui.ripple
 import com.nihilshell.launcher.ui.text
 import java.util.concurrent.Executors
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.ThreadPoolExecutor
-import java.util.concurrent.TimeUnit
 
 class TasksActivity : Activity() {
     private lateinit var tasks: TasksStore
@@ -728,7 +726,7 @@ class TasksActivity : Activity() {
         status.busy(getString(R.string.tasks_syncing))
         val body = tasks.json()
         val app = applicationContext
-        SENDER.execute {
+        TasksSync.SENDER.execute {
             val client = DeckClient(computer, store.token())
             val reply = client.call("POST", "/v1/tasks", body, app)
             store.save(computer)
@@ -736,7 +734,10 @@ class TasksActivity : Activity() {
             main.post {
                 val json = reply?.json
                 val took = reply?.status == 200 && json != null
-                if (took) tasks.received(json)
+                if (took) {
+                    tasks.received(json)
+                    TasksSync.took()
+                }
                 val again = gate.done(took)
                 if (took && !isDestroyed) refresh()
                 // What changed while it went goes now, with Tasks closed too.
@@ -764,8 +765,6 @@ class TasksActivity : Activity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean = escape(event) { finish() } || super.onKeyDown(keyCode, event)
 
     private companion object {
-        // Its own thread, for the whole app: a send begun as Tasks closes still ends, and one for what changed meanwhile follows it.
-        val SENDER = ThreadPoolExecutor(0, 1, 30, TimeUnit.SECONDS, LinkedBlockingQueue())
         const val REQUEST_PICK = 11
         const val LEAVE = 300L
         const val STATE_COLUMN = "column"

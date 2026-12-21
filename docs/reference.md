@@ -34,7 +34,7 @@ border of ink and, in the corner that faces the middle, three dots.
 | Drag the three dots | Makes it bigger or smaller: lists any shape, the card only wider or narrower; pulled as far as it goes, a list reaches to the next thing |
 | Hold at a side     | The page beside, and past the last a new one               |
 | Let go on the cross | The card goes until it's added again, in its place; a list or a note goes for good |
-| +                  | The widgets: the card, a list, a note, a photo or the music goes where the page has room, or on a new page; the card or the music, if it's on already, is grey and leads to its page |
+| +                  | The widgets: the card, a list, a note, a photo, the music, the system, the tasks or the computer goes where the page has room, or on a new page; the card or the music, if it's on already, is grey and leads to its page |
 | ✓, a tap on a gap, Home | Keeps it all; empty pages go                          |
 | Back               | Puts it all back as it was                                 |
 

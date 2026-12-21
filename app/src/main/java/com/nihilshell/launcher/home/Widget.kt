@@ -42,6 +42,13 @@ abstract class Widget(val context: Context, val name: String) {
 
         /** Android's photo picker for [name]: the one chosen is copied into the home and drawn there. */
         fun pickPhoto(name: String)
+
+        fun openTasks()
+
+        fun openDeck()
+
+        /** What a widget has to say, as a notice at the foot of the home; [wrong] for what went wrong. */
+        fun say(text: CharSequence, wrong: Boolean)
     }
 
     val kind: String get() = Home.kindOf(name)
@@ -104,6 +111,9 @@ object Kinds {
         "note" -> NoteWidget(context, name, host)
         "media" -> MediaWidget(context, name, host)
         "photo" -> PhotoWidget(context, name, host)
+        "system" -> SystemWidget(context, name)
+        "tasks" -> TasksWidget(context, name, host)
+        "deck" -> DeckWidget(context, name, host)
         else -> null
     }
 
@@ -113,6 +123,9 @@ object Kinds {
         "note" to R.string.widget_note,
         "media" to R.string.widget_media,
         "photo" to R.string.widget_photo,
+        "system" to R.string.widget_system,
+        "tasks" to R.string.widget_tasks,
+        "deck" to R.string.widget_deck,
     )
 
     /** Clock, Apps; the second list Apps 2, as the desktop numbers its photos. */

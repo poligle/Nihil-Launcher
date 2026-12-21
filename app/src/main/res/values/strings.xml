@@ -40,6 +40,15 @@
     <string name="widget_photo">Photos</string>
     <string name="photo_choose">Choose a photo</string>
     <string name="photo_failed">Couldn\'t set the photo</string>
+    <string name="widget_system">System</string>
+    <string name="widget_tasks">Tasks</string>
+    <string name="widget_deck">Computer</string>
+    <string name="system_battery">Battery</string>
+    <string name="system_temp">Temp</string>
+    <string name="system_ram">RAM</string>
+    <string name="system_storage">Storage</string>
+    <string name="system_degrees">%1$d°</string>
+    <string name="deck_widget_away">Not answering</string>
     <string name="note_write">Write</string>
     <string name="note_another">Another note</string>
     <string name="note_placeholder">Write something</string>

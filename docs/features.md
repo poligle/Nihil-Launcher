@@ -24,6 +24,10 @@
   want. [More](reference.md#notes).
 - **Photos in dots.** A photo you choose, drawn in dots as big as its box, as many as you want;
   NIHIL keeps a copy and asks for no permission to your photos.
+- **The phone, the board and the computer.** A system card with the battery, its temperature,
+  the memory and the storage in rows of dots; a column of the board, as many cards as fit, that
+  opens Tasks; and the computer the deck is paired with, what plays there, its volume and the
+  deck's keys, asked every 10 s by the network only while in sight.
 - **What plays on the phone.** The music widget shows the cover in dots, the app, the title and
   the artist, how far it has gone, and previous, play and next, from any player; it reads them
   with the notification access the light has, and asks for it with a key where it's missing.

@@ -1,5 +1,13 @@
 # Changelog
 
+- Three more widgets for the home. System: the battery, its temperature (its dots red from
+  45 °C), the memory and the storage, each a row of the desktop's dots with its figure. Tasks:
+  a column of the board, chosen while arranging, with its count and as many cards as its box
+  holds whole; a tap opens Tasks, and in sight it sends the board when it last went more than
+  5 minutes ago. Computer: the deck's computer, what plays there with its cover in dots, the
+  volume and the keys for caffeine, night light, lock and Focus, asked every 10 seconds while
+  in sight; one that doesn't answer is off, not wrong, and its keys go faint. From the home,
+  NIHIL reaches the computer by the network only, never by Bluetooth.
 - Photos in dots on the home, as many as you want: Android's photo picker, with no permission
   asked, hands over the one you choose, NIHIL keeps a copy of 2048 px at most and draws it in
   4 dp dots the size of its box, 12 dp in from its frame. Chosen while arranging, it stays beside

@@ -268,10 +268,10 @@ object Home {
         "weather" to Spec(Size(372, 0), Size(2, 0)),
         "calendar" to Spec(Size(372, 376), Size(3, 280)),
         "github" to Spec(Size(372, 0), Size(2, 0)),
-        "system" to Spec(Size(372, 0), Size(2, 0)),
+        "system" to Spec(Size(372, 0), Size(3, 0)),
         "usage" to Spec(Size(372, 0), Size(3, 0)),
         "tasks" to Spec(Size(372, 224), Size(2, 120)),
-        "deck" to Spec(Size(372, 0), Size(2, 0)),
+        "deck" to Spec(Size(372, 0), Size(3, 0)),
         "android" to Spec(Size(372, 160), Size(1, 48)),
     )
 

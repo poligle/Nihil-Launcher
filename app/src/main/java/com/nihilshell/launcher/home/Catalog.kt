@@ -48,6 +48,9 @@ object Catalog {
         Offer("note", LineIcon.Shape.NOTE, Sketches.NOTE),
         Offer("media", LineIcon.Shape.PLAY, Sketches.MEDIA, tall = 182),
         Offer("photo", LineIcon.Shape.IMAGE, Sketches.PHOTO),
+        Offer("system", LineIcon.Shape.BATTERY, Sketches.SYSTEM, tall = 132),
+        Offer("tasks", LineIcon.Shape.TASKS, Sketches.TASKS, tall = 224),
+        Offer("deck", LineIcon.Shape.LAPTOP, Sketches.DECK, tall = 226),
     )
 
     /** One choice in the sheet: its [preview], its [label], grey when it's [on] already; [pick] when it's chosen. */
@@ -252,6 +255,67 @@ private object Sketches {
             }
             val shape = when (i) { 0 -> LineIcon.Shape.PREVIOUS; 1 -> LineIcon.Shape.PAUSE; else -> LineIcon.Shape.NEXT }
             icon(canvas, shape, if (i == 1) Nihil.VOID else Nihil.DIM, cx, 140f, 10f)
+        }
+    }
+
+    /** Four rows of dots, each with its name and its figure; the second's dots red. */
+    val SYSTEM = Catalog.Sketch { canvas, w, _, paint, _ ->
+        val fill = floatArrayOf(0.8f, 0.46f, 0.35f, 0.6f)
+        for (row in 0 until 4) {
+            val y = 26f + row * 26f
+            bar(canvas, paint, 20f, y - 4f, 40f, 8f, Nihil.MUTED)
+            bar(canvas, paint, w - 52f, y - 4f, 32f, 8f, Nihil.DIM)
+            paint.style = Paint.Style.FILL
+            val count = ((w - 142f + 3f) / 7f).toInt()
+            for (i in 0 until count) {
+                paint.color = when {
+                    i >= (count * fill[row]).toInt() -> Nihil.OFF
+                    row == 1 -> Nihil.SIGNAL
+                    else -> Nihil.INK
+                }
+                canvas.drawCircle(72f + i * 7f, y, 2f, paint)
+            }
+        }
+    }
+
+    /** A column's name and count, and four cards, one line each. */
+    val TASKS = Catalog.Sketch { canvas, w, _, paint, _ ->
+        bar(canvas, paint, 20f, 22f, 64f, 8f, Nihil.MUTED)
+        bar(canvas, paint, w - 32f, 22f, 12f, 8f, Nihil.DIM)
+        val widths = floatArrayOf(0.7f, 0.5f, 0.82f, 0.4f)
+        for (i in 0 until 4) bar(canvas, paint, 20f, 54f + i * 30f, (w - 40f) * widths[i], 12f, Nihil.INK)
+    }
+
+    /** The computer's name, what plays there with its cover in dots, the volume and four keys, one lit. */
+    val DECK = Catalog.Sketch { canvas, w, _, paint, _ ->
+        bar(canvas, paint, 20f, 20f, 110f, 14f, Nihil.INK)
+        paint.style = Paint.Style.FILL
+        for (y in 0 until 12) for (x in 0 until 12) {
+            val lit = (x - 6) * (x - 6) + (y - 5) * (y - 5) < 10
+            paint.color = if (lit) Nihil.DIM else Nihil.OFF
+            canvas.drawCircle(22f + x * 4, 58f + y * 4, if (lit) 1.6f else 1f, paint)
+        }
+        bar(canvas, paint, 82f, 64f, 48f, 8f, Nihil.MUTED)
+        bar(canvas, paint, 82f, 82f, minOf(140f, w - 102f), 12f, Nihil.INK)
+        bar(canvas, paint, 20f, 136f, 56f, 8f, Nihil.MUTED)
+        for (i in 0 until 10) {
+            paint.color = if (i < 4) Nihil.INK else Nihil.OFF
+            canvas.drawCircle(w - 96f - (9 - i) * 11f, 140f, 3f, paint)
+        }
+        bar(canvas, paint, w - 48f, 130f, 28f, 20f, Nihil.INK)
+        val shapes = listOf(LineIcon.Shape.COFFEE, LineIcon.Shape.MOON, LineIcon.Shape.LOCK, LineIcon.Shape.FOCUS)
+        for ((i, shape) in shapes.withIndex()) {
+            val cx = 20f + 24f + i * 52f
+            paint.style = Paint.Style.FILL
+            paint.color = if (i == 0) Nihil.INK else Nihil.VOID
+            canvas.drawCircle(cx, 184f, 20f, paint)
+            if (i != 0) {
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 1f
+                paint.color = Nihil.LINE
+                canvas.drawCircle(cx, 184f, 19.5f, paint)
+            }
+            icon(canvas, shape, if (i == 0) Nihil.VOID else Nihil.DIM, cx, 184f, 10f)
         }
     }
 

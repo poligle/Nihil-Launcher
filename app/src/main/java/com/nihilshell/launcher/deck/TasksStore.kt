@@ -13,6 +13,21 @@ class TasksStore private constructor(context: Context) {
     var board: Board = read()
         private set
 
+    private val listeners = LinkedHashSet<() -> Unit>()
+
+    /** Told on the main thread whenever the board changes, here or from the computer. */
+    fun listen(listener: () -> Unit) {
+        listeners += listener
+    }
+
+    fun unlisten(listener: () -> Unit) {
+        listeners -= listener
+    }
+
+    private fun told() {
+        for (listener in listeners.toList()) listener()
+    }
+
     private var last = sp.getLong(CLOCK, 0L)
     private var offset = sp.getLong(OFFSET, 0L)
 
@@ -61,6 +76,7 @@ class TasksStore private constructor(context: Context) {
     private fun change(next: Board) {
         board = TaskBoard.merge(next, Board(), now())
         save()
+        told()
     }
 
     fun received(reply: JSONObject) {
@@ -70,6 +86,7 @@ class TasksStore private constructor(context: Context) {
         board = TaskBoard.merge(board, theirs, now())
         last = maxOf(last, TaskBoard.latest(board))
         save()
+        told()
     }
 
     fun json(): JSONObject {

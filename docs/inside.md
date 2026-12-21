@@ -35,6 +35,9 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── NoteWidget.kt      a note: Markdown, its tasks ticked, written in a sheet over the keyboard
 │   ├── MediaWidget.kt     what plays on the phone, from Android's media sessions
 │   ├── PhotoWidget.kt     a photo in dots, from the copy kept in files/home
+│   ├── SystemWidget.kt    the battery, its temperature, the memory and the storage in dots
+│   ├── TasksWidget.kt     a column of the board, that opens Tasks
+│   ├── DeckWidget.kt      the paired computer: what plays, the volume and the deck's keys
 │   ├── Arrange.kt         arranging, as the desktop's widgets: drag, corner, cross, sides, keys, TalkBack
 │   └── Catalog.kt         what + can put on the home: the sheet, each drawn small
 ├── core/
