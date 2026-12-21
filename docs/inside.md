@@ -39,6 +39,7 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── TasksWidget.kt     a column of the board, that opens Tasks
 │   ├── DeckWidget.kt      the paired computer: what plays, the volume and the deck's keys
 │   ├── CalendarWidget.kt  the phone's calendar: the month and what comes next (core/Agenda.kt)
+│   ├── AndroidWidget.kt   another app's widget, through Android's AppWidgetHost, in NIHIL's greys
 │   ├── Arrange.kt         arranging, as the desktop's widgets: drag, corner, cross, sides, keys, TalkBack
 │   └── Catalog.kt         what + can put on the home: the sheet, each drawn small
 ├── core/

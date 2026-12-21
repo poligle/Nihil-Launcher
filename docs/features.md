@@ -31,6 +31,8 @@
 - **The phone's calendar.** The month with a dot under the days that have something and today in
   a circle, and what comes next, from the calendars the phone shows; read on the phone, with the
   calendar permission asked for by its key, and opened at today with a tap.
+- **Other apps' widgets.** Under NIHIL's own in the catalog, by app; drawn by their app at the
+  size of their box, in NIHIL's greys, moved and taken away as NIHIL's are.
 - **What plays on the phone.** The music widget shows the cover in dots, the app, the title and
   the artist, how far it has gone, and previous, play and next, from any player; it reads them
   with the notification access the light has, and asks for it with a key where it's missing.

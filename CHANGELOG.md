@@ -1,5 +1,11 @@
 # Changelog
 
+- Other apps' widgets on the home: the catalog offers them under NIHIL's own, by app, with
+  their previews; Android asks once before NIHIL may hold one, and its app sets it up where it
+  needs to. They are drawn by their app at the size of their box, with Android's colours as
+  NIHIL's greys and grey all over where the icons are, and arranged as NIHIL's own: a long press
+  takes one, the cross lets it go, a tap opens its settings where its app offers them again.
+  After a restore on another phone they follow their new ids, or say they couldn't be loaded.
 - The phone's calendar on the home, as the desktop's: the month with a dot under the days that
   have something and today in an ink circle, and what comes next, Now, Today, Tomorrow or the
   day with its time, as many rows as its box holds whole. It reads the calendars Android shows,

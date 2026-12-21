@@ -57,6 +57,9 @@
     <string name="cal_tomorrow_at">Mañana, %1$s</string>
     <string name="cal_nothing">Nada a la vista</string>
     <string name="cal_untitled">Sin título</string>
+    <string name="widget_android">Widget de Android</string>
+    <string name="android_again">Añadirlo otra vez</string>
+    <string name="android_failed">No se ha podido añadir el widget</string>
     <string name="note_write">Escribir</string>
     <string name="note_another">Otra nota</string>
     <string name="note_placeholder">Escribe algo</string>

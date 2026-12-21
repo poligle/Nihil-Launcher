@@ -57,6 +57,7 @@ import com.nihilshell.launcher.deck.Vector
 import com.nihilshell.launcher.home.AppsWidget
 import com.nihilshell.launcher.home.Arrange
 import com.nihilshell.launcher.home.CalendarWidget
+import com.nihilshell.launcher.home.AndroidWidgets
 import com.nihilshell.launcher.home.Catalog
 import com.nihilshell.launcher.home.HomeStore
 import com.nihilshell.launcher.home.Kinds
@@ -208,6 +209,7 @@ class LauncherActivity :
 
     override fun onStart() {
         super.onStart()
+        runCatching { AndroidWidgets.host(this).startListening() }
         home.started(true)
         Vector.start(this)
         register()
@@ -254,6 +256,7 @@ class LauncherActivity :
 
     override fun onStop() {
         arrange.stop()
+        runCatching { AndroidWidgets.host(this).stopListening() }
         super.onStop()
         home.started(false)
         unregister()
@@ -755,7 +758,7 @@ class LauncherActivity :
     }
 
     // Add a widget, from the home's menu or TalkBack: arranging, with the catalog open over its +.
-    private fun addWidget() {
+    override fun addWidget() {
         arrange.begin()
         root.post { arrange.catalog() }
     }
@@ -766,7 +769,10 @@ class LauncherActivity :
 
     override fun files(remove: List<String>, move: List<String>) = store.files(remove, move)
 
-    override fun release(ids: List<Int>) = Unit
+    override fun release(ids: List<Int>) {
+        val host = AndroidWidgets.host(this)
+        for (id in ids) runCatching { host.deleteAppWidgetId(id) }
+    }
 
     override fun refresh() = refreshApps()
 
@@ -782,9 +788,9 @@ class LauncherActivity :
     override fun catalog() {
         val now = arrange.now ?: return
         popup.dismiss()
-        Catalog.Shelf(this)
-            .section(null, Catalog.nihil(this, now) { kind -> arrange.add(kind) })
-            .show()
+        val shelf = Catalog.Shelf(this).section(null, Catalog.nihil(this, now) { kind -> arrange.add(kind) })
+        for ((app, tiles) in AndroidWidgets.tiles(this) { info -> addAndroid(info) }) shelf.section(app, tiles)
+        shelf.show()
     }
 
     override fun option(name: String, key: String, value: Any?) {
@@ -811,6 +817,79 @@ class LauncherActivity :
         return true
     }
 
+    // ---- Android's widgets: bound, set up by their app if they ask, and put where the page has room ----
+
+    private var widgetPending = -1
+
+    private fun addAndroid(info: android.appwidget.AppWidgetProviderInfo) {
+        val host = AndroidWidgets.host(this)
+        val id = host.allocateAppWidgetId()
+        widgetPending = id
+        val manager = android.appwidget.AppWidgetManager.getInstance(this)
+        if (runCatching { manager.bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null) }.getOrDefault(false)) {
+            setUp(id)
+            return
+        }
+        val ask = Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_BIND)
+            .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+            .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile)
+        @Suppress("DEPRECATION")
+        runCatching { startActivityForResult(ask, REQUEST_BIND) }.onFailure { letGo(id) }
+    }
+
+    // Its app's settings first where it asks for them, unless they can wait.
+    private fun setUp(id: Int) {
+        val info = android.appwidget.AppWidgetManager.getInstance(this).getAppWidgetInfo(id) ?: return letGo(id)
+        val optional = (info.widgetFeatures and android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL) != 0
+        if (info.configure != null && !optional) {
+            widgetPending = id
+            runCatching { AndroidWidgets.host(this).startAppWidgetConfigureActivityForResult(this, id, 0, REQUEST_CONFIGURE, null) }
+                .onFailure { letGo(id) }
+            return
+        }
+        place(id, info)
+    }
+
+    override fun configureWidget(id: Int) {
+        widgetPending = -1
+        runCatching { AndroidWidgets.host(this).startAppWidgetConfigureActivityForResult(this, id, 0, REQUEST_RECONFIGURE, null) }
+    }
+
+    private fun letGo(id: Int) {
+        widgetPending = -1
+        runCatching { AndroidWidgets.host(this).deleteAppWidgetId(id) }
+        notice(getString(R.string.android_failed), Nihil.DISARM)
+    }
+
+    // While arranging, as NIHIL's own are added; otherwise where the page in sight has room, or on a new one.
+    private fun place(id: Int, info: android.appwidget.AppWidgetProviderInfo) {
+        widgetPending = -1
+        val opts = mapOf<String, Any>("id" to id.toLong(), "provider" to info.provider.flattenToString())
+        if (arrange.active) {
+            arrange.add("android", opts)
+            arrange.bound(id)
+            return
+        }
+        val s = store.state
+        val index = home.page
+        val page = home.pageAt(index)
+        val desk = page?.desk
+        if (page == null || desk == null) return letGo(id)
+        val density = resources.displayMetrics.density
+        val w = HomeGrid.span(info.minWidth / density, desk)
+        val h = maxOf((info.minHeight / density).toInt(), 48)
+        val others = page.layout?.laid.orEmpty().values.map { it.box }
+        val at = HomeGrid.column(w, h, others, desk)
+        val (next, _) = if (at != null) {
+            Home.added(s, "android", index, page.cls, at, desk.height, Home.Size(at.w, at.h), opts)
+        } else {
+            val box = HomeGrid.column(w, h.coerceAtMost(desk.height), emptyList(), desk) ?: return letGo(id)
+            Home.added(s, "android", Home.pages(s), page.cls, box, desk.height, Home.Size(box.w, box.h), opts)
+        }
+        store.set(next)
+    }
+
     // ---- Photos ----
 
     private var photoFor: String? = null
@@ -832,6 +911,19 @@ class LauncherActivity :
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        val widget = widgetPending
+        when (requestCode) {
+            REQUEST_BIND -> if (widget >= 0) {
+                if (resultCode == RESULT_OK) setUp(widget) else letGo(widget)
+                return
+            }
+            REQUEST_CONFIGURE -> if (widget >= 0) {
+                val info = android.appwidget.AppWidgetManager.getInstance(this).getAppWidgetInfo(widget)
+                if (resultCode == RESULT_OK && info != null) place(widget, info) else letGo(widget)
+                return
+            }
+            REQUEST_RECONFIGURE -> return
+        }
         if (requestCode != REQUEST_PHOTO) return
         val name = photoFor ?: return
         photoFor = null
@@ -997,11 +1089,13 @@ class LauncherActivity :
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         photoFor?.let { outState.putString(PHOTO_FOR, it) }
+        if (widgetPending >= 0) outState.putInt(WIDGET_PENDING, widgetPending)
     }
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
         super.onRestoreInstanceState(savedInstanceState)
         photoFor = savedInstanceState.getString(PHOTO_FOR)
+        widgetPending = savedInstanceState.getInt(WIDGET_PENDING, -1)
     }
 
     private companion object {
@@ -1009,6 +1103,10 @@ class LauncherActivity :
         const val DEFAULT_WALLPAPER = "wallpapers/night.jpg"
         const val REQUEST_PHOTO = 21
         const val REQUEST_CALENDAR = 22
+        const val REQUEST_BIND = 23
+        const val REQUEST_CONFIGURE = 24
+        const val REQUEST_RECONFIGURE = 25
+        const val WIDGET_PENDING = "widget.pending"
         const val PHOTO_FOR = "photo.for"
     }
 }

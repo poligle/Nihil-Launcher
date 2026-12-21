@@ -205,6 +205,11 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
         host.refresh()
     }
 
+    /** An Android widget's id bound while arranging: let go if the arranging is undone. */
+    fun bound(id: Int) {
+        arranging?.bind(id)
+    }
+
     /** A photo put in while arranging, beside it as name.staged until it's kept. */
     fun picture(name: String) {
         val a = arranging ?: return
@@ -973,7 +978,7 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
     }
 
     /** The catalog's choice: on the page in sight where there's room, or on a new page at the end; one of a kind already on, its page. */
-    fun add(kind: String) {
+    fun add(kind: String, given: Map<String, Any> = emptyMap()) {
         val a = arranging ?: return
         if (kind !in Home.SEVERAL && kind in a.now.on) {
             home.show(a.now.page[kind] ?: 0)
@@ -996,7 +1001,7 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
             pageIndex = Home.pages(a.now)
             box = HomeGrid.column(w, h.coerceAtMost(d.height), emptyList(), d) ?: return
         }
-        val opts: Map<String, Any> = if (kind == "apps") mapOf("keys" to emptyList<String>()) else emptyMap()
+        val opts: Map<String, Any> = if (kind == "apps") mapOf("keys" to emptyList<String>()) else given
         val name = a.add(kind, pageIndex, cls, box, d.height, Home.Size(w, if (fitted) 0 else h), opts)
         extra = false
         host.refresh()

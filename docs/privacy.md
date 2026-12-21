@@ -31,6 +31,9 @@ Disturb holds back stay dark. With the music widget, NIHIL also reads what plays
 Android's media sessions (the app, the title, the artist, the cover and how far it has gone)
 to show it, and sends its keys back there; that never leaves the phone.
 
+Another app's widget on the home is drawn by that app, with what it decides to show; Android
+asks you before NIHIL may hold it, and NIHIL listens to it only while it's in front.
+
 A photo widget keeps a copy of the photo you choose inside NIHIL (2048 pixels at most on its
 long side), and takes it away with the widget. Android's photo picker hands over only that one
 photo, so NIHIL asks for no permission to your photos. The copies go from phone to phone with
