@@ -64,6 +64,7 @@ class Sheet(private val context: Context, title: CharSequence) {
                 view.background = rounded(Nihil.SURFACE, radius, context.dp(1), if (focused) Nihil.MUTED else Nihil.LINE)
             }
         }
+        Emoji.follow(field)
         panel.addView(field, llp(MATCH, context.dp(Nihil.TOUCH)).apply { topMargin = context.dp(if (fields.isEmpty()) 16 else 8) })
         fields += field
         return field

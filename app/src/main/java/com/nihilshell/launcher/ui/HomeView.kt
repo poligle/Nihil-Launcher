@@ -105,12 +105,11 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context) 
             bottomMargin = context.dp(12)
         })
 
-        val status = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(gauge, llp(WRAP, WRAP))
-            addView(battery, llp(0, WRAP, 1f).apply { marginStart = context.dp(10) })
-            addView(alarm, llp(WRAP, WRAP).apply { marginStart = context.dp(10) })
+        // The alarm at the end of the battery's line, or under it when the card is too narrow for both.
+        val status = EndRow(context).apply {
+            addView(gauge)
+            addView(battery)
+            addView(alarm)
         }
         card.addView(status, llp(MATCH, WRAP))
 

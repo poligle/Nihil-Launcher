@@ -59,7 +59,7 @@ object IconRenderer {
             paint.typeface = face
             paint.textSize = size * 0.42f
             paint.textAlign = Paint.Align.CENTER
-            val letter = label.trim().take(1).uppercase()
+            val letter = com.nihilshell.launcher.ui.Emoji.initial(label)
             canvas.drawText(letter, size / 2f, size / 2f - (paint.descent() + paint.ascent()) / 2, paint)
         }
         return bitmap

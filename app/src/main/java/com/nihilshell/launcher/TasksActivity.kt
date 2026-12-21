@@ -41,6 +41,7 @@ import com.nihilshell.launcher.ui.AppMenu
 import com.nihilshell.launcher.ui.BUTTON
 import com.nihilshell.launcher.ui.Arming
 import com.nihilshell.launcher.ui.Choice
+import com.nihilshell.launcher.ui.Emoji
 import com.nihilshell.launcher.ui.EASE
 import com.nihilshell.launcher.ui.IN_CUBIC
 import com.nihilshell.launcher.ui.LineIcon
@@ -146,6 +147,7 @@ class TasksActivity : Activity() {
                 true
             }
         }
+        Emoji.follow(field)
         column.addView(field, llp(MATCH, dp(Nihil.TOUCH)).apply { topMargin = dp(10) })
 
         notice = Notice(this)

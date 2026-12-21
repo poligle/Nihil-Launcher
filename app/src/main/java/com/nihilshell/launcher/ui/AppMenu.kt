@@ -45,7 +45,10 @@ class AppMenu(private val context: Context) {
         onShortcut: (ShortcutInfo, View) -> Unit = { _, _ -> },
     ) {
         dismiss()
-        val width = context.dp(248)
+        val root = anchor.rootView
+        val margin = context.dp(12)
+        val width = width(root, margin, shortcuts.map { it.shortLabel?.toString().orEmpty() } +
+            items.flatMap { listOfNotNull(it.label, if (it.confirm) context.againTo(it.label) else null) })
         val panel = object : LinearLayout(context) {
             override fun dispatchKeyEvent(event: KeyEvent): Boolean = escape(event) { dismiss() } || super.dispatchKeyEvent(event)
         }.apply {
@@ -122,9 +125,7 @@ class AppMenu(private val context: Context) {
         )
         val height = panel.measuredHeight
 
-        val root = anchor.rootView
         val frame = Rect().also { root.getWindowVisibleDisplayFrame(it) }
-        val margin = context.dp(12)
         val x: Int
         val y: Int
         if (point != null) {
@@ -154,6 +155,15 @@ class AppMenu(private val context: Context) {
         panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(Nihil.FAST).setInterpolator(EASE).start()
     }
 
+    /** As wide as its longest line, the armed "Again to…" ones too: from 248 up to the screen less its margins. */
+    private fun width(root: View, margin: Int, labels: List<String>): Int {
+        val probe = context.text("", Nihil.Text.BODY, Nihil.INK, fonts.sans)
+        val longest = labels.maxOfOrNull { probe.paint.measureText(it) }?.let { kotlin.math.ceil(it).toInt() } ?: 0
+        val around = 2 * context.dp(6) + 2 * context.dp(14) + context.dp(20) + context.dp(14)
+        val screen = (root.width.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels) - 2 * margin
+        return (longest + around).coerceIn(minOf(context.dp(248), screen), screen)
+    }
+
     private fun row(label: String, color: Int): LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -162,7 +172,7 @@ class AppMenu(private val context: Context) {
         background = ripple(context.dp(Nihil.Radius.CONTROL))
         addView(ImageView(context), llp(context.dp(20), context.dp(20)).apply { marginEnd = context.dp(14) })
         addView(context.text(label, Nihil.Text.BODY, color, fonts.sans).apply {
-            maxLines = 1
+            maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
         }, llp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     }

@@ -41,7 +41,7 @@ fun Context.text(
     color: Int = Nihil.INK,
     face: Typeface = Nihil.fonts(this).sans,
     spacing: Float = 0f,
-): TextView = TextView(this).apply {
+): TextView = Words(this).apply {
     text = value
     typeface = face
     setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
@@ -52,6 +52,13 @@ fun Context.text(
 
 fun Context.mono(value: CharSequence = "", size: Float = Nihil.Text.LABEL, color: Int = Nihil.MUTED): TextView =
     text(value, size, color, Nihil.fonts(this).mono)
+
+/** NIHIL's text: what comes from elsewhere (an app's name, a task, a song) has its emoji at the height of its words. */
+class Words(context: Context) : TextView(context) {
+    override fun setText(text: CharSequence?, type: BufferType?) {
+        super.setText(text?.let(Emoji::fit), type)
+    }
+}
 
 fun rounded(color: Int, radius: Float, strokeWidth: Int = 0, strokeColor: Int = 0): GradientDrawable =
     GlassDrawable().apply {
@@ -148,7 +155,8 @@ fun llp(width: Int, height: Int, weight: Float = 0f) = LinearLayout.LayoutParams
 const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
 const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
-// Drawn as the desktop's, 36 high, in 48 to the touch. Armed, a second tap does it: ringed in red then, never at rest.
+// Drawn as the desktop's, 36 high, in 48 to the touch, and taller with its text when that takes two lines: the ring
+// always keeps 6 dp around the words. Armed, a second tap does it: ringed in red then, never at rest.
 class KeyButton(context: Context, label: CharSequence, private val accent: Boolean = false) : TextView(context) {
     private val ready = true
     private val radius = context.dp(Nihil.Radius.CONTROL)
@@ -168,7 +176,7 @@ class KeyButton(context: Context, label: CharSequence, private val accent: Boole
         gravity = Gravity.CENTER
         minHeight = context.dp(Nihil.TOUCH)
         minWidth = context.dp(Nihil.TOUCH)
-        setPadding(context.dp(14), 0, context.dp(14), 0)
+        setPadding(context.dp(14), inset + context.dp(6), context.dp(14), inset + context.dp(6))
         isClickable = true
         isFocusable = true
         paint()
@@ -278,19 +286,20 @@ class Toggle(context: Context) : View(context) {
     }
 }
 
+/** Options side by side, 20 apart; those that don't fit on the line go on to the next, as words do. */
 class Choice(
     context: Context,
     options: List<String>,
     selected: Int,
     private val onSelect: (Int) -> Unit,
-) : LinearLayout(context) {
+) : ViewGroup(context) {
     private val items = ArrayList<TextView>()
+    private val gap = context.dp(20)
 
     var selected = selected
         private set
 
     init {
-        orientation = HORIZONTAL
         options.forEachIndexed { index, label ->
             val item = context.text(label, Nihil.Text.BODY, Nihil.MUTED).apply {
                 gravity = Gravity.CENTER
@@ -300,9 +309,56 @@ class Choice(
                 role(android.widget.RadioButton::class.java.name) { this@Choice.selected == index }
             }
             items += item
-            addView(item, llp(WRAP, WRAP).apply { if (index > 0) marginStart = context.dp(20) })
+            addView(item)
         }
         select(selected, notify = false)
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val room = if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) Int.MAX_VALUE
+        else MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
+        val each = if (room == Int.MAX_VALUE) MeasureSpec.UNSPECIFIED else MeasureSpec.AT_MOST
+        var x = 0
+        var top = 0
+        var line = 0
+        var widest = 0
+        for (item in items) {
+            item.measure(MeasureSpec.makeMeasureSpec(if (room == Int.MAX_VALUE) 0 else room, each), MeasureSpec.UNSPECIFIED)
+            if (x > 0 && x + gap + item.measuredWidth > room) {
+                top += line
+                x = 0
+                line = 0
+            }
+            if (x > 0) x += gap
+            x += item.measuredWidth
+            line = maxOf(line, item.measuredHeight)
+            widest = maxOf(widest, x)
+        }
+        setMeasuredDimension(
+            resolveSize(widest + paddingLeft + paddingRight, widthMeasureSpec),
+            resolveSize(top + line + paddingTop + paddingBottom, heightMeasureSpec),
+        )
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val room = r - l - paddingLeft - paddingRight
+        val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
+        var x = 0
+        var top = paddingTop
+        var line = 0
+        for (item in items) {
+            val w = item.measuredWidth
+            if (x > 0 && x + gap + w > room) {
+                top += line
+                x = 0
+                line = 0
+            }
+            if (x > 0) x += gap
+            val left = if (rtl) r - l - paddingRight - x - w else paddingLeft + x
+            item.layout(left, top, left + w, top + item.measuredHeight)
+            x += w
+            line = maxOf(line, item.measuredHeight)
+        }
     }
 
     fun select(index: Int, notify: Boolean) {
@@ -337,6 +393,71 @@ class Choice(
         override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) = Unit
         @Deprecated("Deprecated in Java")
         override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+    }
+}
+
+/**
+ * A line with its last child at the far end, as the clock card's battery and alarm; when the line is too narrow
+ * for all of them, the last goes under the rest, at the start, and the rest share the line.
+ */
+class EndRow(context: Context) : ViewGroup(context) {
+    private val gap = context.dp(10)
+    private val under = context.dp(6)
+    private var split = false
+
+    private fun shown(): List<View> = (0 until childCount).map(::getChildAt).filter { it.visibility != View.GONE }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val unbounded = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED
+        val room = if (unbounded) Int.MAX_VALUE / 2 else MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
+        val views = shown()
+        val free = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        views.forEach { it.measure(free, free) }
+        split = views.size > 1 && views.sumOf { it.measuredWidth } + gap * (views.size - 1) > room
+        var height: Int
+        var width: Int
+        if (!split) {
+            height = views.maxOfOrNull { it.measuredHeight } ?: 0
+            width = views.sumOf { it.measuredWidth } + gap * (views.size - 1).coerceAtLeast(0)
+        } else {
+            var left = room
+            var line = 0
+            for (view in views.dropLast(1)) {
+                view.measure(MeasureSpec.makeMeasureSpec(left.coerceAtLeast(0), MeasureSpec.AT_MOST), free)
+                left -= view.measuredWidth + gap
+                line = maxOf(line, view.measuredHeight)
+            }
+            val last = views.last()
+            last.measure(MeasureSpec.makeMeasureSpec(room, MeasureSpec.AT_MOST), free)
+            height = line + under + last.measuredHeight
+            width = room
+        }
+        setMeasuredDimension(
+            resolveSize(width + paddingLeft + paddingRight, widthMeasureSpec),
+            resolveSize(height + paddingTop + paddingBottom, heightMeasureSpec),
+        )
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val views = shown()
+        if (views.isEmpty()) return
+        val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
+        val inner = r - l - paddingLeft - paddingRight
+        fun place(view: View, x: Int, top: Int, line: Int) {
+            val left = if (rtl) r - l - paddingRight - x - view.measuredWidth else paddingLeft + x
+            val y = top + (line - view.measuredHeight) / 2
+            view.layout(left, y, left + view.measuredWidth, y + view.measuredHeight)
+        }
+        val first = views.dropLast(1)
+        val line = (if (split) first else views).maxOfOrNull { it.measuredHeight } ?: 0
+        var x = 0
+        for (view in first) {
+            place(view, x, paddingTop, line)
+            x += view.measuredWidth + gap
+        }
+        val last = views.last()
+        if (split) place(last, 0, paddingTop + line + under, last.measuredHeight)
+        else place(last, inner - last.measuredWidth, paddingTop, line)
     }
 }
 
@@ -428,7 +549,7 @@ class Status(
     fun wrong(text: CharSequence) = show(text, wrong = true, working = false)
 
     private fun show(text: CharSequence, wrong: Boolean, working: Boolean) {
-        this.text = text
+        this.text = Emoji.fit(text)
         typeface = if (wrong) Nihil.fonts(context).sans else face
         setTextSize(TypedValue.COMPLEX_UNIT_SP, if (wrong) Nihil.Text.SMALL else size)
         setTextColor(if (wrong) Nihil.INK else color)

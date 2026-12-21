@@ -61,6 +61,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
     private val search = EditText(context)
     private val count = context.mono()
     private val clear = ImageView(context)
+    private val hintWords = ArrayList<Pair<TextView, TextView>>()
     private val adapter = Rows()
 
     private var apps: List<Entry> = emptyList()
@@ -153,6 +154,7 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
                 override fun afterTextChanged(s: Editable?) = refresh()
             })
         }
+        Emoji.follow(search)
         field.addView(search, llp(0, MATCH, 1f))
         field.addView(count, llp(WRAP, WRAP).apply { marginStart = context.dp(10) })
         clear.apply {
@@ -173,7 +175,13 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
             rightMargin = context.dp(SIDE)
         })
 
-        val keys = LinearLayout(context).apply {
+        // On a narrow screen, or with large text, the hints keep their keys and lose their words.
+        val keys = object : LinearLayout(context) {
+            override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+                super.onSizeChanged(w, h, oldw, oldh)
+                if (w != oldw) post { words(wanted(this) <= width - paddingLeft - paddingRight) }
+            }
+        }.apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
@@ -221,14 +229,40 @@ class DrawerView(context: Context, private val host: Host) : FrameLayout(context
         refresh()
     }
 
+    private fun words(shown: Boolean) {
+        val visibility = if (shown) View.VISIBLE else View.GONE
+        for ((_, word) in hintWords) if (word.visibility != visibility) word.visibility = visibility
+    }
+
+    /** What [row] takes side by side with the hints' words shown: its keys, its hints whole, its spacer nothing. */
+    private fun wanted(row: LinearLayout): Int = (0 until row.childCount).sumOf { i ->
+        val child = row.getChildAt(i)
+        val params = child.layoutParams as LinearLayout.LayoutParams
+        val hint = hintWords.firstOrNull { it.first.parent === child }
+        val own = when {
+            params.weight > 0f -> 0
+            hint != null -> natural(hint.first) + context.dp(Nihil.Space.GRID_GAP) + natural(hint.second) + child.paddingEnd
+            params.width > 0 -> params.width
+            else -> child.measuredWidth
+        }
+        own + params.marginStart + params.marginEnd
+    }
+
+    private fun natural(view: TextView): Int =
+        maxOf(view.minWidth, view.paddingLeft + view.paddingRight + kotlin.math.ceil(view.paint.measureText(view.text.toString())).toInt())
+
     private fun hint(key: String, word: Int, onTap: () -> Unit): View = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = context.dp(Nihil.TOUCH)
+        minimumWidth = context.dp(Nihil.TOUCH)
         setPadding(0, 0, context.dp(6), 0)
         background = ripple(context.dp(Nihil.Radius.CONTROL))
-        addView(context.keycap(key))
-        addView(context.text(context.getString(word), Nihil.Text.CAPTION, Nihil.MUTED), llp(WRAP, WRAP).apply { marginStart = context.dp(Nihil.Space.GRID_GAP) })
+        val cap = context.keycap(key)
+        val label = context.text(context.getString(word), Nihil.Text.CAPTION, Nihil.MUTED)
+        hintWords += cap to label
+        addView(cap)
+        addView(label, llp(WRAP, WRAP).apply { marginStart = context.dp(Nihil.Space.GRID_GAP) })
         contentDescription = context.getString(word)
         role(BUTTON)
         setOnClickListener { onTap() }

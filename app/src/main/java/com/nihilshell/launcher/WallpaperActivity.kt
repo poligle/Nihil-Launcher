@@ -185,7 +185,7 @@ class WallpaperActivity : Activity() {
     private fun labelled(label: Int, control: View): View = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        addView(mono(getString(label)), llp(dp(92), WRAP))
+        addView(mono(getString(label)).apply { minWidth = dp(92) }, llp(WRAP, WRAP).apply { marginEnd = dp(12) })
         addView(control, llp(WRAP, WRAP))
     }
 

@@ -62,6 +62,7 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── Trackpad.kt        the deck's trackpad, its LEDs under the fingers
 │   ├── VectorBox.kt       Vector's box, its LEDs running round when something goes or comes
 │   ├── LineIcon.kt        the desktop's glyphs, drawn from their paths by SvgPath.kt
+│   ├── Emoji.kt           emoji brought to the height of the words around them
 │   ├── LedGauge.kt, AppMenu.kt, Sheet.kt, WebDialog.kt, EntryIcon.kt, Widgets.kt
 │   └── Nihil.kt           tokens, fonts, motion
 ├── system/

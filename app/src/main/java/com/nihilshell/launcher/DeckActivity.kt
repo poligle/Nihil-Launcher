@@ -46,6 +46,7 @@ import com.nihilshell.launcher.deck.DeckStore
 import com.nihilshell.launcher.deck.TrackpadLink
 import com.nihilshell.launcher.deck.Vector
 import com.nihilshell.launcher.deck.Web
+import com.nihilshell.launcher.ui.Emoji
 import com.nihilshell.launcher.ui.KeyButton
 import com.nihilshell.launcher.ui.LineIcon
 import com.nihilshell.launcher.ui.MATCH
@@ -706,7 +707,7 @@ class DeckActivity : Activity() {
         }
         val size = dp(ICON)
         val holder = FrameLayout(this)
-        val letter = text(letterOf.trim().take(1).uppercase(), Nihil.Text.HEADING, Nihil.DIM).apply {
+        val letter = text(Emoji.initial(letterOf), Nihil.Text.HEADING, Nihil.DIM).apply {
             gravity = Gravity.CENTER
             background = rounded(Nihil.SURFACE, dp(Nihil.Radius.CARD), dp(1), Nihil.LINE)
         }

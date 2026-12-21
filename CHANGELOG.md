@@ -1,5 +1,13 @@
 # Changelog
 
+- Emoji, in a task, an app's or a shortcut's name or a song, are drawn at the height of the
+  words around them, where Android's own font made them half as tall again as NIHIL's capitals;
+  so are those typed in the search, a task or a sheet. Nothing runs past its frame any more: a
+  key grows with words on two lines and keeps them inside its ring, the app menu is as wide as
+  its longest line (Otra vez para forzar detención included) up to the screen, options go on to
+  a second line when the first is full, and on a narrow phone the drawer's hints keep their keys
+  without their words, the alarm goes under the battery on the clock's card, and the studio's
+  labels take the room they need. A tile without a picture takes its first letter whole.
 - The calculator says Error rather than show a number that could be wrong: a limit that only
   seems to settle (sin(pi/x) at 0 was 0, abs(x)^0.5 at 0 was 0.000316), a derivative where there
   is none ((-1)^x, abs(x) at 0), an equation with no root found, or a sum that overflows. A
