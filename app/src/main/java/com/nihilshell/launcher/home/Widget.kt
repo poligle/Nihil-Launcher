@@ -125,6 +125,7 @@ object Kinds {
         "deck" -> DeckWidget(context, name, host)
         "calendar" -> CalendarWidget(context, name, host)
         "android" -> AndroidWidget(context, name, host)
+        "usage" -> UsageWidget(context, name)
         else -> null
     }
 
@@ -139,6 +140,7 @@ object Kinds {
         "deck" to R.string.widget_deck,
         "calendar" to R.string.widget_calendar,
         "android" to R.string.widget_android,
+        "usage" to R.string.widget_usage,
     )
 
     /** Clock, Apps; the second list Apps 2, as the desktop numbers its photos. */

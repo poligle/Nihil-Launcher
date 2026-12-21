@@ -61,6 +61,11 @@
     <string name="widget_android">Android widget</string>
     <string name="android_again">Add it again</string>
     <string name="android_failed">Couldn\'t add the widget</string>
+    <string name="widget_usage">Screen time</string>
+    <string name="usage_allow">Allow usage access</string>
+    <string name="usage_today">Today</string>
+    <string name="usage_hours">%1$d h %2$d min</string>
+    <string name="usage_minutes">%1$d min</string>
     <string name="note_write">Write</string>
     <string name="note_another">Another note</string>
     <string name="note_placeholder">Write something</string>

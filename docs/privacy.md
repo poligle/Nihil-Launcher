@@ -8,6 +8,7 @@
 | `INTERNET`                     | The deck, only ever to the computer it was paired with            |
 | `POST_NOTIFICATIONS`           | What came over Vector, and that something was or wasn't sent      |
 | `READ_CALENDAR`, optional      | The calendar widget: the phone's own calendars, read on the phone, asked for by its key |
+| `PACKAGE_USAGE_STATS`, optional | The screen time widget: when the screen was on, hour by hour, read on the phone; given in Android's Usage access, by Shizuku or by `tools/phone grant` |
 | `CAMERA`                       | The deck, to read the computer's pairing QR                       |
 | `BLUETOOTH_SCAN`               | The deck, to find the paired computer when no network reaches it  |
 | `BLUETOOTH_CONNECT`            | The deck, to open a channel to that computer                      |
@@ -43,7 +44,7 @@ touch, and is there only while the light runs.
 
 Shizuku, if it is installed and you give NIHIL access in its own dialog, runs as the shell
 only what you tap: a switch in the actions, pause, resume or force stop in an app's menu, or
-granting write secure settings and notification access, or hiding the status bar everywhere
+granting write secure settings, notification access and usage access, or hiding the status bar everywhere
 if you choose it, which it sends again after a restart and clears when you choose another
 option. Each command
 goes as its words, never through a shell, and NIHIL asks Android for nothing hidden. Its

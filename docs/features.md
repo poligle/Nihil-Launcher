@@ -31,6 +31,8 @@
 - **The phone's calendar.** The month with a dot under the days that have something and today in
   a circle, and what comes next, from the calendars the phone shows; read on the phone, with the
   calendar permission asked for by its key, and opened at today with a tap.
+- **Screen time in dots.** A week of 7 × 24 dots, lighter the longer the screen was on in that
+  hour, and today's total, read on the phone with usage access.
 - **Other apps' widgets.** Under NIHIL's own in the catalog, by app; drawn by their app at the
   size of their box, in NIHIL's greys, moved and taken away as NIHIL's are.
 - **What plays on the phone.** The music widget shows the cover in dots, the app, the title and
@@ -73,7 +75,8 @@
   starts Shizuku again or what the phone needs to stay a phone.
 - **What only adb can grant, granted once.** `tools/phone grant` from the computer, or
   [Shizuku](https://shizuku.rikka.app) on the phone with one tap on **Grant**, gives NIHIL
-  write secure settings and notification access, with no restricted setting in the way; the
+  write secure settings and notification access, and usage access for the screen time widget,
+  with no restricted setting in the way; the
   secure settings stay until NIHIL is uninstalled, with or without Shizuku. With them,
   NIHIL's Accessibility switch turns its own service on and off, beside any others that
   are on, with no trip to Android's Accessibility. Preferences says

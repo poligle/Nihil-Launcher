@@ -32,7 +32,17 @@ object Privileged {
         if (Prefs.get(context).glyph && !Access.hasNotificationAccess(context)) {
             wanted += Commands.allowListener(Access.glyphComponent(context).flattenToString())
         }
+        if (usageWanted(context)) wanted += Commands.allowUsage(context.packageName)
         return wanted
+    }
+
+    // The screen time widget is on the home and Android hasn't given its access.
+    @Suppress("DEPRECATION")
+    private fun usageWanted(context: Context): Boolean {
+        val on = runCatching { com.nihilshell.launcher.home.HomeStore.get(context).state.on.contains("usage") }.getOrDefault(false)
+        if (!on) return false
+        val ops = context.getSystemService(android.app.AppOpsManager::class.java) ?: return false
+        return ops.unsafeCheckOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), context.packageName) != android.app.AppOpsManager.MODE_ALLOWED
     }
 
     /** Shizuku can grant what NIHIL is still missing. */

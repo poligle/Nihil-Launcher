@@ -40,6 +40,7 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── DeckWidget.kt      the paired computer: what plays, the volume and the deck's keys
 │   ├── CalendarWidget.kt  the phone's calendar: the month and what comes next (core/Agenda.kt)
 │   ├── AndroidWidget.kt   another app's widget, through Android's AppWidgetHost, in NIHIL's greys
+│   ├── UsageWidget.kt     screen time, a week of 7 × 24 dots (core/Usage.kt)
 │   ├── Arrange.kt         arranging, as the desktop's widgets: drag, corner, cross, sides, keys, TalkBack
 │   └── Catalog.kt         what + can put on the home: the sheet, each drawn small
 ├── core/

@@ -32,6 +32,9 @@ object Commands {
 
     fun grantSecure(pkg: String) = arrayOf("pm", "grant", checked(pkg), SECURE)
 
+    /** Usage access, for the screen time widget: an app op, not a permission pm can grant. */
+    fun allowUsage(pkg: String) = arrayOf("appops", "set", checked(pkg), "GET_USAGE_STATS", "allow")
+
     fun allowListener(component: String) =
         arrayOf("cmd", "notification", "allow_listener", component.also { require(COMPONENT.matches(it)) { "not a component: $it" } })
 

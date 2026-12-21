@@ -1,5 +1,9 @@
 # Changelog
 
+- Screen time on the home: a week of 7 × 24 dots, lighter the longer the screen was on in that
+  hour, and today's total, read on the phone from when Android says the screen went on and off,
+  every 5 minutes at most while in sight. Its key opens Android's Usage access; Shizuku's Grant
+  and `tools/phone grant` give it too.
 - Other apps' widgets on the home: the catalog offers them under NIHIL's own, by app, with
   their previews; Android asks once before NIHIL may hold one, and its app sets it up where it
   needs to. They are drawn by their app at the size of their box, with Android's colours as

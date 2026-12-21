@@ -70,7 +70,8 @@ command_grant() {
     adb -s "$serial" shell -n pm path "$package" > /dev/null 2>&1 || fail "NIHIL isn't installed on $serial."
     adb -s "$serial" shell -n pm grant "$package" android.permission.WRITE_SECURE_SETTINGS
     adb -s "$serial" shell -n cmd notification allow_listener "$package/$package.system.GlyphListener"
-    echo "Granted: NIHIL has write secure settings and notification access."
+    adb -s "$serial" shell -n appops set "$package" GET_USAGE_STATS allow
+    echo "Granted: NIHIL has write secure settings, notification access and usage access."
 }
 
 # What the phone has now, to put back: a value, or "-" for none.

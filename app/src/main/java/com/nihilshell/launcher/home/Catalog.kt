@@ -52,6 +52,7 @@ object Catalog {
         Offer("tasks", LineIcon.Shape.TASKS, Sketches.TASKS, tall = 224),
         Offer("deck", LineIcon.Shape.LAPTOP, Sketches.DECK, tall = 226),
         Offer("calendar", LineIcon.Shape.ALARM, Sketches.CALENDAR, tall = 376),
+        Offer("usage", LineIcon.Shape.DATA, Sketches.USAGE, tall = 162),
     )
 
     /** One choice in the sheet: its [preview], its [label], grey when it's [on] already; [pick] when it's chosen. */
@@ -256,6 +257,22 @@ private object Sketches {
             }
             val shape = when (i) { 0 -> LineIcon.Shape.PREVIOUS; 1 -> LineIcon.Shape.PAUSE; else -> LineIcon.Shape.NEXT }
             icon(canvas, shape, if (i == 1) Nihil.VOID else Nihil.DIM, cx, 140f, 10f)
+        }
+    }
+
+    /** Today's total, and a week of 7 × 24 dots, lighter where the screen was on longer. */
+    val USAGE = Catalog.Sketch { canvas, w, _, paint, _ ->
+        bar(canvas, paint, 20f, 24f, 40f, 8f, Nihil.MUTED)
+        bar(canvas, paint, w - 92f, 18f, 72f, 20f, Nihil.INK)
+        val pitch = (w - 62f) / 24f
+        paint.style = Paint.Style.FILL
+        for (d in 0 until 7) {
+            bar(canvas, paint, 20f, 54f + d * 14f + 3f, 8f, 8f, Nihil.MUTED)
+            for (h in 0 until 24) {
+                val on = (h in 8..10 || h in 19..22) && (d + h) % 3 != 0
+                paint.color = if (on) (if ((d * h) % 2 == 0) Nihil.INK else Nihil.DIM) else Nihil.OFF
+                canvas.drawCircle(42f + pitch * h + pitch / 2, 54f + d * 14f + 7f, if (on) minOf(pitch, 14f) * 0.3f else minOf(pitch, 14f) * 0.18f, paint)
+            }
         }
     }
 

@@ -63,6 +63,11 @@ class PrivilegedTest {
         )
         assertTrue(runCatching { Commands.allowListener("a.b/.C; reboot") }.isFailure)
         assertTrue(runCatching { Commands.grantSecure("--user") }.isFailure)
+        assertArrayEquals(
+            arrayOf("appops", "set", "com.nihilshell.launcher", "GET_USAGE_STATS", "allow"),
+            Commands.allowUsage("com.nihilshell.launcher"),
+        )
+        assertTrue(runCatching { Commands.allowUsage("x; reboot") }.isFailure)
     }
 
     @Test
