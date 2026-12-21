@@ -1,5 +1,8 @@
 # Changelog
 
+- Arranging the home, nothing is drawn across a frame: the three dots of a corner stand 16 dp
+  inside it, where they sat on its rounded line, and the pages end 12 dp above the + and the ✓,
+  what was under them scrolling into sight, where the keys covered the edge of the last widget.
 - A catalog of widgets: + while arranging, or Add a widget in the home's menu, opens a sheet
   with NIHIL's own, each drawn small as it comes, where a popup listed their names. One there
   can be only one of that is on already shows in grey and leads to its page. The first new one

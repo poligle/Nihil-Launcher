@@ -79,8 +79,8 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
 
     private val density = resources.displayMetrics.density
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
-    private val plus = RoundKey(context, LineIcon.Shape.PLUS, 40)
-    private val done = RoundKey(context, LineIcon.Shape.CHECK, 40)
+    private val plus = RoundKey(context, LineIcon.Shape.PLUS, DRAWN)
+    private val done = RoundKey(context, LineIcon.Shape.CHECK, DRAWN)
     private val cross = RoundKey(context, LineIcon.Shape.CLOSE, 56)
     private val arming = Arming(done) { armed -> paintDone(armed) }
     private val spot = IntArray(2)
@@ -122,6 +122,7 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
         place(plus, android.view.Gravity.LEFT, left + side - touch / 2, touch)
         place(done, android.view.Gravity.RIGHT, right + side - touch / 2, touch)
         place(cross, android.view.Gravity.CENTER_HORIZONTAL, 0, context.dp(CROSS))
+        home.keysRoom(row + context.dp(DRAWN / 2 + CLEAR))
         if (active) home.dotsAt(row)
     }
 
@@ -1000,6 +1001,9 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
         const val FOOT = 22
         const val SIDE = 38
         const val CROSS = 56
+        // The + and the ✓ are drawn 40 across in their 48, and kept 12 from the pages over them.
+        const val DRAWN = 40
+        const val CLEAR = 12
         const val EDGE = 32
         const val FIRST_FLIP = 500L
         const val NEXT_FLIP = 700L

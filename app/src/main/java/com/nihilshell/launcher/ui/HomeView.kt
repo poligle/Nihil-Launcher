@@ -125,10 +125,29 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context),
         }
     }
 
+    private var keysRoom = 0
+
+    /**
+     * While arranging, the + and the ✓ take [room] pixels over the bottom: the pages end above them, with a gap,
+     * and what was under them scrolls into sight, so nothing is drawn across a key.
+     */
+    fun keysRoom(room: Int) {
+        keysRoom = room
+        for (p in pages) room(p)
+    }
+
+    private fun room(scroll: HomePage.Scroll) {
+        val bottom = if (arranging) keysRoom else 0
+        if (scroll.paddingBottom != bottom) scroll.setPadding(0, 0, 0, bottom)
+        scroll.isVerticalFadingEdgeEnabled = arranging
+        scroll.setFadingEdgeLength(context.dp(24))
+    }
+
     /** Arranging begins or ends: the scrim over the wallpaper, the borders, each widget still under the finger. */
     fun arranging(on: Boolean) {
         if (arranging == on) return
         arranging = on
+        for (p in pages) room(p)
         if (!on) {
             lifted = null
             chosen = null
@@ -201,6 +220,7 @@ class HomeView(context: Context, private val host: Host) : FrameLayout(context),
         while (pages.size < n) {
             val page = HomePage.Scroll(context, HomePage(context, this))
             pages += page
+            room(page)
             pager.addView(page)
         }
         while (pages.size > n) pager.removeView(pages.removeAt(pages.size - 1))

@@ -189,9 +189,10 @@ class HomePage(context: Context, private val home: Pages) : ViewGroup(context) {
         oval.set(box)
         oval.inset(stroke / 2, stroke / 2)
         canvas.drawRoundRect(oval, radius, radius, line)
+        // Well inside the rounded corner: 16 dp from both edges, never on the line.
         val dotR = context.dp(1.5f)
-        val near = context.dp(9.5f)
-        val far = context.dp(15.5f)
+        val near = context.dp(16f)
+        val far = context.dp(22f)
         val x = box.right - near
         val bottom = edgeOf(widget.name) == HomeGrid.Edge.BOTTOM
         val y = if (bottom) box.top + near else box.bottom - near
