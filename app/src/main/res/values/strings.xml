@@ -34,6 +34,9 @@
     <string name="widget_clock">Clock</string>
     <string name="widget_apps">Apps</string>
     <string name="widget_note">Notes</string>
+    <string name="widget_media">Music</string>
+    <string name="media_allow">Allow notification access</string>
+    <string name="media_time">%1$s / %2$s</string>
     <string name="note_write">Write</string>
     <string name="note_another">Another note</string>
     <string name="note_placeholder">Write something</string>

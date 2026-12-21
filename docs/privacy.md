@@ -25,7 +25,9 @@ only for the UUIDs its key makes, a key it gives paired devices alone and the ph
 encrypted as the token, never for where it is (`neverForLocation`), and on the channel goes
 the same HTTPS, pinned to its key. Of a notification, NIHIL looks at which app posted it,
 its flags and its category, never its text; silent notifications and anything Do Not
-Disturb holds back stay dark. The accessibility service reads no content and only
+Disturb holds back stay dark. With the music widget, NIHIL also reads what plays from
+Android's media sessions (the app, the title, the artist, the cover and how far it has gone)
+to show it, and sends its keys back there; that never leaves the phone. The accessibility service reads no content and only
 listens to NIHIL's own windows; the light it draws is a window of its own that takes no
 touch, and is there only while the light runs.
 

@@ -262,7 +262,7 @@ object Home {
     val SPECS = mapOf(
         "clock" to Spec(Size(372, 0), Size(2, 0)),
         "apps" to Spec(Size(372, 224), Size(1, 120)),
-        "media" to Spec(Size(372, 0), Size(2, 0)),
+        "media" to Spec(Size(372, 0), Size(3, 0)),
         "note" to Spec(Size(178, 176), Size(1, 120)),
         "photo" to Spec(Size(178, 176), Size(1, 120)),
         "weather" to Spec(Size(372, 0), Size(2, 0)),

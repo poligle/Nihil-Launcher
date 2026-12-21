@@ -1,5 +1,12 @@
 # Changelog
 
+- A music widget for the home: what plays on the phone, from any player, as the desktop's, with
+  its cover in dots, the app, the title and the artist, how far it has gone in dots and the
+  time, and previous, play and next. It reads Android's media sessions with the notification
+  access the light already has, and where that's missing it has a key that asks for it. Its keys
+  are 16 dp apart and 22 dp from the card's edge, and the time leaves them alone when the card
+  is too narrow for both: nothing touches its frame at any width it can take, three columns at
+  least.
 - The deck's round keys stand apart: 16 dp between previous, play and next and between the
   volume's, 20 when the cards stand one over the other, and 12 between the header's rings, where
   some were 8 and seemed to touch.

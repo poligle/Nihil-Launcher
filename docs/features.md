@@ -22,6 +22,9 @@
   widgets, each drawn small as it comes. Notes are the desktop's: Markdown, with tasks that
   tick with a touch and links of the web, written in a sheet over the keyboard, as many as you
   want. [More](reference.md#notes).
+- **What plays on the phone.** The music widget shows the cover in dots, the app, the title and
+  the artist, how far it has gone, and previous, play and next, from any player; it reads them
+  with the notification access the light has, and asks for it with a key where it's missing.
 - **The light on the edge.** With notification access, the desktop's light runs once round the
   frame for every notification, twice and in red for a call or an alarm, and climbs from the
   bottom when the charger goes in. With the accessibility service, round the screen's own

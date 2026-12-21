@@ -46,6 +46,7 @@ object Catalog {
         Offer("clock", LineIcon.Shape.ALARM, Sketches.CLOCK, tall = 196),
         Offer("apps", LineIcon.Shape.HOME, Sketches.APPS, card = false),
         Offer("note", LineIcon.Shape.NOTE, Sketches.NOTE),
+        Offer("media", LineIcon.Shape.PLAY, Sketches.MEDIA, tall = 182),
     )
 
     /** One choice in the sheet: its [preview], its [label], grey when it's [on] already; [pick] when it's chosen. */
@@ -217,6 +218,39 @@ private object Sketches {
             val y = h - 38f - i * 52f
             bar(canvas, paint, 10f, y - 12f, 24f, 24f, Nihil.DIM)
             bar(canvas, paint, 50f, y - 8f, names[i], 16f, Nihil.INK)
+        }
+    }
+
+    /** The phone's music: the cover in dots, the app, title and artist, the progress, and the three keys 16 apart. */
+    val MEDIA = Catalog.Sketch { canvas, w, _, paint, _ ->
+        paint.style = Paint.Style.FILL
+        for (y in 0 until 16) for (x in 0 until 16) {
+            val lit = (x - 9) * (x - 9) + (y - 6) * (y - 6) < 14
+            paint.color = if (lit) Nihil.DIM else Nihil.OFF
+            canvas.drawCircle(22f + x * 4, 20f + y * 4, if (lit) 1.6f else 1f, paint)
+        }
+        bar(canvas, paint, 100f, 26f, 48f, 8f, Nihil.MUTED)
+        bar(canvas, paint, 100f, 44f, minOf(132f, w - 120f), 14f, Nihil.INK)
+        bar(canvas, paint, 100f, 66f, minOf(96f, w - 120f), 10f, Nihil.DIM)
+        val count = ((w - 45f) / 8f).toInt() + 1
+        for (i in 0 until count) {
+            paint.color = if (i < count / 3) Nihil.INK else Nihil.OFF
+            canvas.drawCircle(22.5f + i * 8, 101f, if (i < count / 3) 2.5f else 1.5f, paint)
+        }
+        bar(canvas, paint, 20f, 136f, 64f, 8f, Nihil.MUTED)
+        for (i in 0 until 3) {
+            val cx = w - 20f - 24f - (2 - i) * 56f
+            paint.style = Paint.Style.FILL
+            paint.color = if (i == 1) Nihil.INK else Nihil.VOID
+            canvas.drawCircle(cx, 140f, 20f, paint)
+            if (i != 1) {
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 1f
+                paint.color = Nihil.LINE
+                canvas.drawCircle(cx, 140f, 19.5f, paint)
+            }
+            val shape = when (i) { 0 -> LineIcon.Shape.PREVIOUS; 1 -> LineIcon.Shape.PAUSE; else -> LineIcon.Shape.NEXT }
+            icon(canvas, shape, if (i == 1) Nihil.VOID else Nihil.DIM, cx, 140f, 10f)
         }
     }
 

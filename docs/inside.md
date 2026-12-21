@@ -33,6 +33,7 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── ClockWidget.kt     the card
 │   ├── AppsWidget.kt      a list of apps and sites, the favourites
 │   ├── NoteWidget.kt      a note: Markdown, its tasks ticked, written in a sheet over the keyboard
+│   ├── MediaWidget.kt     what plays on the phone, from Android's media sessions
 │   ├── Arrange.kt         arranging, as the desktop's widgets: drag, corner, cross, sides, keys, TalkBack
 │   └── Catalog.kt         what + can put on the home: the sheet, each drawn small
 ├── core/

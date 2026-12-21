@@ -99,6 +99,7 @@ object Kinds {
         "clock" -> ClockWidget(context, name, host)
         "apps" -> AppsWidget(context, name, host)
         "note" -> NoteWidget(context, name, host)
+        "media" -> MediaWidget(context, name, host)
         else -> null
     }
 
@@ -106,6 +107,7 @@ object Kinds {
         "clock" to R.string.widget_clock,
         "apps" to R.string.widget_apps,
         "note" to R.string.widget_note,
+        "media" to R.string.widget_media,
     )
 
     /** Clock, Apps; the second list Apps 2, as the desktop numbers its photos. */
