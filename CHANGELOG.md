@@ -1,5 +1,10 @@
 # Changelog
 
+- Photos in dots on the home, as many as you want: Android's photo picker, with no permission
+  asked, hands over the one you choose, NIHIL keeps a copy of 2048 px at most and draws it in
+  4 dp dots the size of its box, 12 dp in from its frame. Chosen while arranging, it stays beside
+  the old one until the arranging is kept, and Back puts the old one back. Too narrow for the
+  words, the key to choose one is round. The copies go from phone to phone, not to the cloud.
 - `tools/phone screens` takes screenshots of NIHIL from the computer over adb, at the
   phone's own size and at a small phone, a small tablet and a tablet, each upright and on its
   side, and with the font at 1.3 and 2.0. For each configuration it sets the size, density,

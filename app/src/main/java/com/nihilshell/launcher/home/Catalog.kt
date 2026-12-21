@@ -47,6 +47,7 @@ object Catalog {
         Offer("apps", LineIcon.Shape.HOME, Sketches.APPS, card = false),
         Offer("note", LineIcon.Shape.NOTE, Sketches.NOTE),
         Offer("media", LineIcon.Shape.PLAY, Sketches.MEDIA, tall = 182),
+        Offer("photo", LineIcon.Shape.IMAGE, Sketches.PHOTO),
     )
 
     /** One choice in the sheet: its [preview], its [label], grey when it's [on] already; [pick] when it's chosen. */
@@ -251,6 +252,26 @@ private object Sketches {
             }
             val shape = when (i) { 0 -> LineIcon.Shape.PREVIOUS; 1 -> LineIcon.Shape.PAUSE; else -> LineIcon.Shape.NEXT }
             icon(canvas, shape, if (i == 1) Nihil.VOID else Nihil.DIM, cx, 140f, 10f)
+        }
+    }
+
+    /** A photo in dots, 12 in from its frame: a hill under a moon. */
+    val PHOTO = Catalog.Sketch { canvas, w, h, paint, _ ->
+        paint.style = Paint.Style.FILL
+        val cols = ((w - 24f) / 4f).toInt()
+        val rows = ((h - 24f) / 4f).toInt()
+        for (y in 0 until rows) for (x in 0 until cols) {
+            val fx = x / cols.toFloat()
+            val fy = y / rows.toFloat()
+            val hill = fy > 0.62f - 0.18f * kotlin.math.sin(fx * 3.1f)
+            val moon = (fx - 0.72f) * (fx - 0.72f) * 4f + (fy - 0.28f) * (fy - 0.28f) * 9f < 0.07f
+            val grey = when {
+                moon -> Nihil.INK
+                hill -> Nihil.DIM
+                else -> Nihil.OFF
+            }
+            paint.color = grey
+            canvas.drawCircle(14f + x * 4, 14f + y * 4, if (grey == Nihil.OFF) 1f else 1.6f, paint)
         }
     }
 

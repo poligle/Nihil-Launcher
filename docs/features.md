@@ -22,6 +22,8 @@
   widgets, each drawn small as it comes. Notes are the desktop's: Markdown, with tasks that
   tick with a touch and links of the web, written in a sheet over the keyboard, as many as you
   want. [More](reference.md#notes).
+- **Photos in dots.** A photo you choose, drawn in dots as big as its box, as many as you want;
+  NIHIL keeps a copy and asks for no permission to your photos.
 - **What plays on the phone.** The music widget shows the cover in dots, the app, the title and
   the artist, how far it has gone, and previous, play and next, from any player; it reads them
   with the notification access the light has, and asks for it with a key where it's missing.

@@ -28,7 +28,12 @@ the same HTTPS, pinned to its key. Of a notification, NIHIL looks at which app p
 its flags and its category, never its text; silent notifications and anything Do Not
 Disturb holds back stay dark. With the music widget, NIHIL also reads what plays from
 Android's media sessions (the app, the title, the artist, the cover and how far it has gone)
-to show it, and sends its keys back there; that never leaves the phone. The accessibility service reads no content and only
+to show it, and sends its keys back there; that never leaves the phone.
+
+A photo widget keeps a copy of the photo you choose inside NIHIL (2048 pixels at most on its
+long side), and takes it away with the widget. Android's photo picker hands over only that one
+photo, so NIHIL asks for no permission to your photos. The copies go from phone to phone with
+Android's transfer, never to its cloud backup. The accessibility service reads no content and only
 listens to NIHIL's own windows; the light it draws is a window of its own that takes no
 touch, and is there only while the light runs.
 

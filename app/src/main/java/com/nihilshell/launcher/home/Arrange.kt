@@ -205,6 +205,13 @@ class Arrange(context: Context, private val home: HomeView, private val host: Ho
         host.refresh()
     }
 
+    /** A photo put in while arranging, beside it as name.staged until it's kept. */
+    fun picture(name: String) {
+        val a = arranging ?: return
+        a.picture(name)
+        host.refresh()
+    }
+
     /** What a page found for those with no place in its class, kept with the rest while arranging. */
     fun settle(names: Collection<String>, placed: Home.State) {
         val a = arranging ?: return

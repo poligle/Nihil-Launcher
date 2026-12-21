@@ -59,6 +59,7 @@ import com.nihilshell.launcher.home.Arrange
 import com.nihilshell.launcher.home.Catalog
 import com.nihilshell.launcher.home.HomeStore
 import com.nihilshell.launcher.home.Kinds
+import com.nihilshell.launcher.home.PhotoWidget
 import com.nihilshell.launcher.system.Access
 import com.nihilshell.launcher.privileged.Commands
 import com.nihilshell.launcher.privileged.Privileged
@@ -107,6 +108,8 @@ class LauncherActivity :
     private lateinit var drawer: DrawerView
     private lateinit var noticeView: Notice
     private lateinit var popup: AppMenu
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val photos = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "photo").apply { isDaemon = true } }
     private var actions: List<Action> = emptyList()
 
     private var drawerProgress = 0f
@@ -807,6 +810,55 @@ class LauncherActivity :
         return true
     }
 
+    // ---- Photos ----
+
+    private var photoFor: String? = null
+
+    @Suppress("DEPRECATION")
+    override fun pickPhoto(name: String) {
+        photoFor = name
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Intent(MediaStore.ACTION_PICK_IMAGES)
+        } else {
+            Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+        }
+        runCatching { startActivityForResult(intent, REQUEST_PHOTO) }.onFailure {
+            photoFor = null
+            notice(getString(R.string.photo_failed), Nihil.DISARM)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_PHOTO) return
+        val name = photoFor ?: return
+        photoFor = null
+        val uri = data?.data
+        if (resultCode == RESULT_OK && uri != null) setPhoto(name, uri)
+    }
+
+    // Copied on a thread: beside it as name.staged while the home is arranged, in its place otherwise.
+    private fun setPhoto(name: String, uri: Uri) {
+        val staged = arrange.active
+        val dir = store.dir
+        val to = java.io.File(dir, if (staged) "$name.staged" else name)
+        val resolver = contentResolver
+        photos.execute {
+            val ok = runCatching { PhotoWidget.copy(resolver, uri, to) }.isSuccess
+            main.post {
+                when {
+                    !ok -> notice(getString(R.string.photo_failed), Nihil.DISARM)
+                    staged && arrange.active -> arrange.picture(name)
+                    else -> {
+                        if (staged) to.renameTo(java.io.File(dir, name))
+                        store.update { Home.option(it, name, "v", ((it.opts[name]?.get("v") as? Long) ?: 0L) + 1) }
+                    }
+                }
+            }
+        }
+    }
+
     override fun browse(url: String) {
         if (Markdown.host(url).isEmpty()) return
         start(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
@@ -930,8 +982,20 @@ class LauncherActivity :
         home.updateAlarm(nextAlarmText()?.let { getString(R.string.alarm_next, it) })
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        photoFor?.let { outState.putString(PHOTO_FOR, it) }
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        photoFor = savedInstanceState.getString(PHOTO_FOR)
+    }
+
     private companion object {
         const val DAY = 24L * 60 * 60 * 1000
         const val DEFAULT_WALLPAPER = "wallpapers/night.jpg"
+        const val REQUEST_PHOTO = 21
+        const val PHOTO_FOR = "photo.for"
     }
 }

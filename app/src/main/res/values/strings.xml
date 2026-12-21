@@ -37,6 +37,9 @@
     <string name="widget_media">Music</string>
     <string name="media_allow">Allow notification access</string>
     <string name="media_time">%1$s / %2$s</string>
+    <string name="widget_photo">Photos</string>
+    <string name="photo_choose">Choose a photo</string>
+    <string name="photo_failed">Couldn\'t set the photo</string>
     <string name="note_write">Write</string>
     <string name="note_another">Another note</string>
     <string name="note_placeholder">Write something</string>

@@ -39,6 +39,9 @@ abstract class Widget(val context: Context, val name: String) {
 
         /** An address of the web, opened by the browser; nothing else is. */
         fun browse(url: String)
+
+        /** Android's photo picker for [name]: the one chosen is copied into the home and drawn there. */
+        fun pickPhoto(name: String)
     }
 
     val kind: String get() = Home.kindOf(name)
@@ -100,6 +103,7 @@ object Kinds {
         "apps" -> AppsWidget(context, name, host)
         "note" -> NoteWidget(context, name, host)
         "media" -> MediaWidget(context, name, host)
+        "photo" -> PhotoWidget(context, name, host)
         else -> null
     }
 
@@ -108,6 +112,7 @@ object Kinds {
         "apps" to R.string.widget_apps,
         "note" to R.string.widget_note,
         "media" to R.string.widget_media,
+        "photo" to R.string.widget_photo,
     )
 
     /** Clock, Apps; the second list Apps 2, as the desktop numbers its photos. */

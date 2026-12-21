@@ -2,6 +2,8 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="deck.xml" />
+        <!-- The home's photos are too big for the cloud; they go from phone to phone. -->
+        <exclude domain="file" path="home/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="deck.xml" />
