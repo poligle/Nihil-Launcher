@@ -1,5 +1,8 @@
 # Changelog
 
+- The deck's round keys stand apart: 16 dp between previous, play and next and between the
+  volume's, 20 when the cards stand one over the other, and 12 between the header's rings, where
+  some were 8 and seemed to touch.
 - Arranging the home, nothing is drawn across a frame: the three dots of a corner stand 16 dp
   inside it, where they sat on its rounded line, and the pages end 12 dp above the + and the ✓,
   what was under them scrolling into sight, where the keys covered the edge of the last widget.

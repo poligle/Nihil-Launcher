@@ -52,8 +52,9 @@ object DeckFit {
         val width: Int get() = 2 * skip + play + 2 * gap
     }
 
-    val BESIDE = Keys(48, 56, 8)
-    val STACKED = Keys(52, 64, 16)
+    // Round keys stand 16 apart, 20 when there is room: never so close they seem to touch.
+    val BESIDE = Keys(48, 56, 16)
+    val STACKED = Keys(52, 64, 20)
 
     /** The music's card: its [cover], the lines of its [title], and how tall the [block] of all of it is. */
     class Music(val stacked: Boolean, val cover: Int, val titleLines: Int, val block: Float, val keys: Keys)

@@ -404,13 +404,13 @@ class DeckActivity : Activity() {
         caffeineKey = key(R.drawable.mdi_coffee, R.string.deck_caffeine, toggles = true) {
             toggle("caffeine", caffeineKey, R.string.deck_caffeine_on, R.string.deck_caffeine_off)
         }
-        header.addView(caffeineKey, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)))
+        header.addView(caffeineKey, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply { marginEnd = dp(KEY_APART) })
         nightKey = key(R.drawable.mdi_night, R.string.deck_night, toggles = true) {
             toggle("night", nightKey, R.string.deck_night_on, R.string.deck_night_off)
         }
-        header.addView(nightKey, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)))
+        header.addView(nightKey, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply { marginEnd = dp(KEY_APART) })
         focusKey = if (Focus.available(this)) key(R.drawable.mdi_bullseye, R.string.act_focus) { focus() } else null
-        focusKey?.let { header.addView(it, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH))) }
+        focusKey?.let { header.addView(it, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply { marginEnd = dp(KEY_APART) }) }
         header.addView(key(R.drawable.mdi_lock, R.string.deck_lock) { lock() }, llp(dp(Nihil.TOUCH), dp(Nihil.TOUCH)).apply {
             marginEnd = dp(Nihil.Space.ROW_PADDING)
         })
@@ -1292,5 +1292,6 @@ class DeckActivity : Activity() {
         private const val ICON = 46
         private const val PANEL = 16      // a panel's sides, where its cells keep 4 of their own
         private const val REQUEST_BLUETOOTH = 13
+        private const val KEY_APART = 4   // the header's keys drawn 40 in 48: 12 between their rings
     }
 }

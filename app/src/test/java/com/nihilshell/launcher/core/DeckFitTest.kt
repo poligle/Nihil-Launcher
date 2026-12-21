@@ -73,8 +73,8 @@ class DeckFitTest {
         val small = cards(screens[0], 1f)
         val music = DeckFit.music(small.music, small.height, sp(1f))
         assertFalse(music.stacked)
-        // Where it was 104, and now as big as the card lets it be.
-        assertEquals(144, music.cover)
+        // Where it was 104, and now as big as the card lets it be beside keys 16 apart.
+        assertEquals(128, music.cover)
         assertTrue(DeckFit.music(cards(screens[1], 1f).music, cards(screens[1], 1f).height, sp(1f)).cover >= 220)
     }
 
