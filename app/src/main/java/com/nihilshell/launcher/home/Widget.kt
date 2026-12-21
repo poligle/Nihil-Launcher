@@ -47,6 +47,9 @@ abstract class Widget(val context: Context, val name: String) {
 
         fun openDeck()
 
+        /** Android's question for the calendar; the calendar widgets read again with its answer. */
+        fun askCalendar()
+
         /** What a widget has to say, as a notice at the foot of the home; [wrong] for what went wrong. */
         fun say(text: CharSequence, wrong: Boolean)
     }
@@ -114,6 +117,7 @@ object Kinds {
         "system" -> SystemWidget(context, name)
         "tasks" -> TasksWidget(context, name, host)
         "deck" -> DeckWidget(context, name, host)
+        "calendar" -> CalendarWidget(context, name, host)
         else -> null
     }
 
@@ -126,6 +130,7 @@ object Kinds {
         "system" to R.string.widget_system,
         "tasks" to R.string.widget_tasks,
         "deck" to R.string.widget_deck,
+        "calendar" to R.string.widget_calendar,
     )
 
     /** Clock, Apps; the second list Apps 2, as the desktop numbers its photos. */

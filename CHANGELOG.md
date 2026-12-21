@@ -1,5 +1,10 @@
 # Changelog
 
+- The phone's calendar on the home, as the desktop's: the month with a dot under the days that
+  have something and today in an ink circle, and what comes next, Now, Today, Tomorrow or the
+  day with its time, as many rows as its box holds whole. It reads the calendars Android shows,
+  all-day ones on their own days, with the calendar permission asked for by its key; while in
+  sight it reads again when they change and each minute, and a tap opens the phone's calendar.
 - Three more widgets for the home. System: the battery, its temperature (its dots red from
   45 °C), the memory and the storage, each a row of the desktop's dots with its figure. Tasks:
   a column of the board, chosen while arranging, with its count and as many cards as its box

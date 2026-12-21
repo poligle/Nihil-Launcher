@@ -266,7 +266,7 @@ object Home {
         "note" to Spec(Size(178, 176), Size(1, 120)),
         "photo" to Spec(Size(178, 176), Size(1, 120)),
         "weather" to Spec(Size(372, 0), Size(2, 0)),
-        "calendar" to Spec(Size(372, 376), Size(3, 280)),
+        "calendar" to Spec(Size(372, 376), Size(3, 312)),
         "github" to Spec(Size(372, 0), Size(2, 0)),
         "system" to Spec(Size(372, 0), Size(3, 0)),
         "usage" to Spec(Size(372, 0), Size(3, 0)),

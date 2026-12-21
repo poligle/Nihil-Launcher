@@ -51,6 +51,7 @@ object Catalog {
         Offer("system", LineIcon.Shape.BATTERY, Sketches.SYSTEM, tall = 132),
         Offer("tasks", LineIcon.Shape.TASKS, Sketches.TASKS, tall = 224),
         Offer("deck", LineIcon.Shape.LAPTOP, Sketches.DECK, tall = 226),
+        Offer("calendar", LineIcon.Shape.ALARM, Sketches.CALENDAR, tall = 376),
     )
 
     /** One choice in the sheet: its [preview], its [label], grey when it's [on] already; [pick] when it's chosen. */
@@ -255,6 +256,32 @@ private object Sketches {
             }
             val shape = when (i) { 0 -> LineIcon.Shape.PREVIOUS; 1 -> LineIcon.Shape.PAUSE; else -> LineIcon.Shape.NEXT }
             icon(canvas, shape, if (i == 1) Nihil.VOID else Nihil.DIM, cx, 140f, 10f)
+        }
+    }
+
+    /** The month, today in an ink circle and dots under three days, and three rows of what comes next. */
+    val CALENDAR = Catalog.Sketch { canvas, w, _, paint, _ ->
+        bar(canvas, paint, 20f, 20f, 92f, 8f, Nihil.MUTED)
+        val cell = (w - 40f) / 7f
+        paint.style = Paint.Style.FILL
+        for (i in 0 until 7) bar(canvas, paint, 20f + cell * i + cell / 2 - 3f, 38f, 6f, 6f, Nihil.MUTED)
+        for (i in 0 until 35) {
+            val cx = 20f + cell * (i % 7) + cell / 2
+            val cy = 52f + 34f * (i / 7) + 14f
+            if (i == 17) {
+                paint.color = Nihil.INK
+                canvas.drawCircle(cx, cy, 11f, paint)
+            }
+            bar(canvas, paint, cx - 5f, cy - 4f, 10f, 8f, if (i == 17) Nihil.VOID else Nihil.INK)
+            if (i == 9 || i == 17 || i == 24) {
+                paint.color = Nihil.DIM
+                canvas.drawCircle(cx, 52f + 34f * (i / 7 + 1) - 4f, 2f, paint)
+            }
+        }
+        for (r in 0 until 3) {
+            val y = 52f + 34f * 6 + 12f + r * 22f
+            bar(canvas, paint, 20f, y, 64f, 8f, Nihil.DIM)
+            bar(canvas, paint, 128f, y, minOf(150f, w - 148f), 8f, Nihil.INK)
         }
     }
 

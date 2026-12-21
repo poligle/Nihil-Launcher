@@ -28,6 +28,9 @@
   the memory and the storage in rows of dots; a column of the board, as many cards as fit, that
   opens Tasks; and the computer the deck is paired with, what plays there, its volume and the
   deck's keys, asked every 10 s by the network only while in sight.
+- **The phone's calendar.** The month with a dot under the days that have something and today in
+  a circle, and what comes next, from the calendars the phone shows; read on the phone, with the
+  calendar permission asked for by its key, and opened at today with a tap.
 - **What plays on the phone.** The music widget shows the cover in dots, the app, the title and
   the artist, how far it has gone, and previous, play and next, from any player; it reads them
   with the notification access the light has, and asks for it with a key where it's missing.

@@ -7,6 +7,7 @@
 | `REQUEST_DELETE_PACKAGES`      | "Uninstall" in the app menu                                       |
 | `INTERNET`                     | The deck, only ever to the computer it was paired with            |
 | `POST_NOTIFICATIONS`           | What came over Vector, and that something was or wasn't sent      |
+| `READ_CALENDAR`, optional      | The calendar widget: the phone's own calendars, read on the phone, asked for by its key |
 | `CAMERA`                       | The deck, to read the computer's pairing QR                       |
 | `BLUETOOTH_SCAN`               | The deck, to find the paired computer when no network reaches it  |
 | `BLUETOOTH_CONNECT`            | The deck, to open a channel to that computer                      |

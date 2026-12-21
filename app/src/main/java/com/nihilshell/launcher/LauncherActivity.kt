@@ -56,6 +56,7 @@ import com.nihilshell.launcher.core.Webs
 import com.nihilshell.launcher.deck.Vector
 import com.nihilshell.launcher.home.AppsWidget
 import com.nihilshell.launcher.home.Arrange
+import com.nihilshell.launcher.home.CalendarWidget
 import com.nihilshell.launcher.home.Catalog
 import com.nihilshell.launcher.home.HomeStore
 import com.nihilshell.launcher.home.Kinds
@@ -984,6 +985,15 @@ class LauncherActivity :
         home.updateAlarm(nextAlarmText()?.let { getString(R.string.alarm_next, it) })
     }
 
+    override fun askCalendar() {
+        requestPermissions(arrayOf(android.Manifest.permission.READ_CALENDAR), REQUEST_CALENDAR)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_CALENDAR) CalendarWidget.permissionChanged()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         photoFor?.let { outState.putString(PHOTO_FOR, it) }
@@ -998,6 +1008,7 @@ class LauncherActivity :
         const val DAY = 24L * 60 * 60 * 1000
         const val DEFAULT_WALLPAPER = "wallpapers/night.jpg"
         const val REQUEST_PHOTO = 21
+        const val REQUEST_CALENDAR = 22
         const val PHOTO_FOR = "photo.for"
     }
 }

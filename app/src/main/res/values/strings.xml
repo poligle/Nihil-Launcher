@@ -49,6 +49,15 @@
     <string name="system_storage">Storage</string>
     <string name="system_degrees">%1$d°</string>
     <string name="deck_widget_away">Not answering</string>
+    <string name="widget_calendar">Calendar</string>
+    <string name="calendar_allow">Allow the calendar</string>
+    <string name="cal_now">Now</string>
+    <string name="cal_today">Today</string>
+    <string name="cal_today_at">Today, %1$s</string>
+    <string name="cal_tomorrow">Tomorrow</string>
+    <string name="cal_tomorrow_at">Tomorrow, %1$s</string>
+    <string name="cal_nothing">Nothing coming up</string>
+    <string name="cal_untitled">Untitled</string>
     <string name="note_write">Write</string>
     <string name="note_another">Another note</string>
     <string name="note_placeholder">Write something</string>

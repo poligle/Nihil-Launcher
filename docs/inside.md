@@ -38,6 +38,7 @@ app/src/main/java/com/nihilshell/launcher/
 │   ├── SystemWidget.kt    the battery, its temperature, the memory and the storage in dots
 │   ├── TasksWidget.kt     a column of the board, that opens Tasks
 │   ├── DeckWidget.kt      the paired computer: what plays, the volume and the deck's keys
+│   ├── CalendarWidget.kt  the phone's calendar: the month and what comes next (core/Agenda.kt)
 │   ├── Arrange.kt         arranging, as the desktop's widgets: drag, corner, cross, sides, keys, TalkBack
 │   └── Catalog.kt         what + can put on the home: the sheet, each drawn small
 ├── core/
