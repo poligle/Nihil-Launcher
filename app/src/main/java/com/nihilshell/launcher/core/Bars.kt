@@ -46,7 +46,9 @@ object Bars {
 
     /** From a window's `onCreate` and `onResume`: the bars as the preferences say. */
     fun apply(window: Window, context: Context) {
-        val controller = window.insetsController ?: return
+        // Through the decor view, which makes itself when asked for: before setContentView the window has
+        // none yet, and window.insetsController throws instead of saying null.
+        val controller = window.decorView.windowInsetsController ?: return
         val prefs = Prefs.get(context)
         controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (hides(prefs.statusBar)) controller.hide(WindowInsets.Type.statusBars()) else controller.show(WindowInsets.Type.statusBars())

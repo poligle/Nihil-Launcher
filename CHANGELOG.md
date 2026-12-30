@@ -1,5 +1,8 @@
 # Changelog
 
+- NIHIL opens again. Since 0.5.2 the home, Preferences, the deck, the tasks and the wallpaper
+  crashed as they opened, asking Android for the window's bars before the window had anything
+  in it.
 - Screen time on the home: a week of 7 × 24 dots, lighter the longer the screen was on in that
   hour, and today's total, read on the phone from when Android says the screen went on and off,
   every 5 minutes at most while in sight. Its key opens Android's Usage access; Shizuku's Grant

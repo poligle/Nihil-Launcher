@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class BarsTest {
     @Test
@@ -30,6 +31,16 @@ class BarsTest {
         assertEquals(Send.SHOW, Bars.send(Bars.SHOWN, sent = true, shell = true))
         assertEquals(Send.NOTHING, Bars.send(Bars.HIDDEN, sent = false, shell = true))
         assertEquals(Send.NOTHING, Bars.send(Bars.SHOWN, sent = false, shell = true))
+    }
+
+    // Windows apply their bars in onCreate before setContentView, where window.insetsController throws.
+    @Test
+    fun theBarsDontNeedTheContentFirst() {
+        val path = "src/main/java/com/nihilshell/launcher/core/Bars.kt"
+        val source = listOf(File(path), File("app", path)).first { it.exists() }
+        val code = source.readLines().filterNot { it.trim().startsWith("//") }.joinToString("\n")
+        assertFalse("window.insetsController" in code)
+        assertTrue("window.decorView.windowInsetsController" in code)
     }
 
     @Test
